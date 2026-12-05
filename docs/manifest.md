@@ -32,11 +32,11 @@ does not know rather than guessing.
 |---|---|---|
 | `schema` | `"deadlock-skins.mod/1"` | a schema change |
 | `id` | The listing id, the folder's name and DMM's id for the mod. Permanent. | never |
-| `status` | `"released"`, or `"early"`: the store and DMM say "Early release" with what it is proven on and what is pending | maintainer |
+| `status` | `"released"`; `"early"`: the store and DMM say "Early release" with what it is proven on and what is pending; or `"upcoming"`: announced, not out yet (see below) | maintainer |
 | `rights` | `"cleared"` (the author reviewed what ships and publishes it) or `"unreviewed"` (a warning, not a block) | maintainer |
 | `source.repo`, `source.mod_toml` | The private source repository (`owner/name`) and the path of the mod's `mod.toml` in it; its `proofs.tsv` sits beside it | maintainer |
-| `listing.*` | What the store and DMM show: `name`, `author`, `hero` (display), `hero_id` and `content_type` (DMM's taxonomy ids, checked against `taxonomy.json`), `nsfw`, `description` (one line), `tags`, `link`, `tagline`, `blurb` (the card), `links` (`kind` `"same"` for the mod on another site, `"video"` for a trailer), `page` (the copy file), `sections` (README sections of the zip to append), `preselect` (optional components ticked by default), `made` (how each picture was made, see below), and optionally `alternatives` (see below) | maintainer |
-| `releases[]` | Oldest first; the last one is what is offered | maintainer, except the three fields below |
+| `listing.*` | What the store and DMM show: `name`, `author`, `hero` (display), `hero_id` and `content_type` (DMM's taxonomy ids, checked against `taxonomy.json`), `nsfw`, `description` (one line), `tags`, `link`, `tagline`, `blurb` (the card), `links` (`kind` `"same"` for the mod on another site, `"video"` for a trailer), `page` (the copy file), `sections` (README sections of the zip to append), `preselect` (optional components ticked by default), `made` (how each picture was made, see below), and optionally `alternatives` and `teaser` (see below) | maintainer |
+| `releases[]` | Oldest first; the last one is what is offered. Empty while the mod is coming | maintainer, except the three fields below |
 | `releases[].proven_on` | The builds a complete proof holds every pak of this release on. Must equal what `proofs` says. | **routine** |
 | `releases[].pending_on` | Builds a re-prove is waiting on. Never also in `proven_on`. | **routine** |
 | `releases[].valve_check` | The Valve check, re-run against a newer build's baseline | **routine** |
@@ -80,6 +80,21 @@ not a collision a player suffers: they pick one. `listing.alternatives` says so:
 other mods this one is used instead of. The collision check lets a pair share slots and paths only when each names
 the other and both have the same `hero_id`; a one-sided or cross-hero claim is refused, so no mod can wave itself past
 the check alone, and a third mod still collides with both.
+
+### A mod that is coming
+
+A mod can be announced before it is out: `status` `"upcoming"`, no releases and no proofs, and `listing.teaser`: its
+`image` (a JPEG or PNG in its folder, at most 1 MiB, since the repository holds it), the `date` it was announced and
+optionally `when` ("Soon", "This winter"). `listing.made` says how that one picture was made, and `page.html` is its
+copy as it can be said before release. It has no zip yet, so `sections` and `preselect` are empty, and it claims no
+build.
+
+The store shows it under "Coming" on the front page, and DMM lists it with its picture and copy and nothing to
+install (DMM's `unavailable`, with a line saying it is not out yet). From the Magician release after 0.4.0 it also has
+its own page at `/<id>/`, with the button that adds the source. Its first release is recorded the usual way:
+`record --write` makes it released ("early" is the other choice), takes the teaser out of the listing and deletes its
+picture, and the release's own pictures replace it. The id, the DMM listing and the page's address stay the same, so a
+player who saw it coming gets the download in place, and a link shared before the release keeps working.
 
 ### How a picture was made
 

@@ -1,7 +1,7 @@
 # How the store works
 
 This repository is woflo's Deadlock skin store: the pages at https://woflo.dev/deadlock-skins/ and the mod source
-Deadlock Mod Manager (DMM) players add. It holds finished, released mods only. Every pipe is below; nothing is done
+Deadlock Mod Manager (DMM) players add. It holds finished, released mods, and the ones announced as coming. Every pipe is below; nothing is done
 by hand twice.
 
 ## The pipes
@@ -75,8 +75,9 @@ folder instead of GitHub; `--allow-draft` accepts a draft release when your toke
 
 ## The privacy wall
 
-Only released mods ever appear here: in files, zips, the built site, pull request titles and bodies, branch names
-and commit messages. `check` fails on any name of unreleased work. The names are not in this repository; CI reads them
+Only released mods, and mods woflo has announced as coming (`"upcoming"`, docs/manifest.md), ever appear here: in
+files, zips, the built site, pull request titles and bodies, branch names and commit messages. `check` fails on any
+name of unannounced work. Announcing a mod takes its names off the wall first. The names are not in this repository; CI reads them
 from the `PRIVACY_WALL` secret, a maintainer's machine from a file (`--privacy-file`). The check says where a name is,
 never which name.
 

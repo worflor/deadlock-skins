@@ -9,7 +9,7 @@
   "properties": {
     "schema": {"const": "deadlock-skins.mod/1"},
     "id": {"$ref": "#/$defs/id"},
-    "status": {"enum": ["released", "early"]},
+    "status": {"enum": ["released", "early", "upcoming"]},
     "rights": {"enum": ["cleared", "unreviewed"]},
     "source": {
       "type": "object",
@@ -54,6 +54,17 @@
         "sections": {"type": "array", "items": {"$ref": "#/$defs/text"}},
         "preselect": {"type": "array", "items": {"$ref": "#/$defs/id"}},
         "alternatives": {"type": "array", "items": {"$ref": "#/$defs/id"}},
+        "teaser": {
+          "description": "A mod that is coming (status upcoming): its picture, a file in its folder, and the day it was announced. Gone on its first release.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["image", "date"],
+          "properties": {
+            "image": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*\\.(jpg|jpeg|png)$"},
+            "date": {"$ref": "#/$defs/date"},
+            "when": {"$ref": "#/$defs/text"}
+          }
+        },
         "made": {
           "description": "How each picture the releases show was made, by file name: the badge on it in the store.",
           "type": "object",
@@ -62,9 +73,8 @@
       }
     },
     "releases": {
-      "description": "Oldest first. The last one is what the store and the mod manager offer.",
+      "description": "Oldest first. The last one is what the store and the mod manager offer. None while the mod is coming.",
       "type": "array",
-      "minItems": 1,
       "items": {"$ref": "#/$defs/release"}
     },
     "proofs": {
