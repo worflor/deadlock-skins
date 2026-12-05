@@ -259,6 +259,59 @@ class Collisions(Fixture):
         store.check_collisions([a, b], {("demo", 0): ia, ("other", 0): ib}, p)
         self.assertEqual(p.items, [])
 
+    def two_skins(self, hero_b="lash"):
+        a, ia = manifest_for(self.zip, mod="demo")
+        z2 = os.path.join(self.dir, "Other_1.0.0.zip")
+        bundle_zip(z2, mod="other", files={"models/demo/demo.vmdl_c": b"theirs"})
+        b, ib = manifest_for(z2, mod="other")
+        b["listing"]["hero_id"] = hero_b
+        return a, b, {("demo", 0): ia, ("other", 0): ib}
+
+    def test_alternatives_named_both_ways_may_share_a_slot_and_paths(self):
+        a, b, infos = self.two_skins()
+        a["listing"]["alternatives"], b["listing"]["alternatives"] = ["other"], ["demo"]
+        p = store.Problems()
+        store.check_collisions([a, b], infos, p)
+        self.assertEqual(p.items, [])
+
+    def test_a_one_sided_claim_waves_nothing_through(self):
+        a, b, infos = self.two_skins()
+        a["listing"]["alternatives"] = ["other"]
+        p = store.Problems()
+        store.check_collisions([a, b], infos, p)
+        self.assertTrue(any("does not name demo back" in x for x in p.items), p.items)
+        self.assertTrue(any("pak10 is claimed by" in x for x in p.items), p.items)
+        self.assertTrue(any("is shipped by demo, other" in x for x in p.items), p.items)
+
+    def test_alternatives_must_be_for_one_hero_and_in_the_store(self):
+        a, b, infos = self.two_skins(hero_b="haze")
+        a["listing"]["alternatives"], b["listing"]["alternatives"] = ["other", "ghost"], ["demo"]
+        p = store.Problems()
+        store.check_collisions([a, b], infos, p)
+        self.assertTrue(any("a mod for another hero" in x for x in p.items), p.items)
+        self.assertTrue(any("names ghost, which is not in the store" in x for x in p.items), p.items)
+        self.assertTrue(any("pak10 is claimed by" in x for x in p.items), p.items)
+
+    def test_a_third_mod_still_collides_with_a_pair_of_alternatives(self):
+        a, b, infos = self.two_skins()
+        a["listing"]["alternatives"], b["listing"]["alternatives"] = ["other"], ["demo"]
+        z3 = os.path.join(self.dir, "Third_1.0.0.zip")
+        bundle_zip(z3, mod="third", files={"models/third/third.vmdl_c": b"x"})
+        c, ic = manifest_for(z3, mod="third")
+        p = store.Problems()
+        store.check_collisions([a, b, c], {**infos, ("third", 0): ic}, p)
+        self.assertTrue(any("pak10 is claimed by demo/demo, other/other, third/third" in x for x in p.items), p.items)
+
+    def test_the_schema_takes_alternatives(self):
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        schema = store.load_json(os.path.join(root, "schema", "mod.schema.json"))
+        a, _, _ = self.two_skins()
+        m = {k: v for k, v in a.items() if not k.startswith("_")}
+        m["listing"]["alternatives"] = ["other"]
+        self.assertEqual(store.validate(m, schema, schema), [])
+        m["listing"]["alternatives"] = ["Not An Id"]
+        self.assertNotEqual(store.validate(m, schema, schema), [])
+
 
 class PrivacyWall(unittest.TestCase):
     TERMS = ["secretname", "hushed"]
