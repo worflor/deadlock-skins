@@ -40,9 +40,9 @@
   "releases": [
     {
       "version": "1.0.0",
-      "date": "2026-11-29",
+      "date": "2026-12-05",
       "build": "release1",
-      "built_for": 6883,
+      "built_for": 6897,
       "components": [
         {
           "id": "lash-grey-sweatpants",
@@ -52,8 +52,8 @@
           "optional": false,
           "pak": "files/0000-lash-grey-sweatpants/pak10_dir.vpk",
           "slot": 10,
-          "sha256": "b8f414b7ad6ae1632cc9b4a3123948bd3dc8b9a82826dba7284ebd8cbbd5bbf8",
-          "size": 37099802
+          "sha256": "dbb4b059c3949b28c0b25c9830a4c350fcf5702c86d319e52a9dd8e72e4f39c5",
+          "size": 37099471
         }
       ],
       "scenes": [],
@@ -71,19 +71,17 @@
         "tag": "lash-grey-sweatpants-1.0.0",
         "name": "LashGreySweatpants_1.0.0.zip",
         "url": "https://github.com/worflor/deadlock-skins/releases/download/lash-grey-sweatpants-1.0.0/LashGreySweatpants_1.0.0.zip",
-        "size": 25871638,
-        "sha256": "40b76644dc1e96f6ffcecae5e6d6a58167c6c020815d59b5ed296adc6d0eb55d"
+        "size": 25870771,
+        "sha256": "e9068b3a062fb663618b5f766d0b662bd611710ac8489629771a6ee4ae522c66"
       },
       "served": "https://woflo.dev/deadlock-skins/files/LashGreySweatpants_1.0.0.zip",
       "valve_check": {
         "baseline_build": 6897,
         "files": 145,
-        "listing_sha256": "6bc5555f15297b37280173a44da0a9059067be09ec69644d8b6239db165de582",
+        "listing_sha256": "9d90ed6b9559eb864ecf8ca2c8f2a830b01884db59c5766e4b7488f1628484d4",
         "identical": 0
       },
       "proven_on": [
-        6883,
-        6889,
         6897
       ],
       "pending_on": []
@@ -109,6 +107,16 @@
       "crc32": "32503d15",
       "sha256": "b8f414b7ad6ae1632cc9b4a3123948bd3dc8b9a82826dba7284ebd8cbbd5bbf8",
       "evidence_sha256": "71a9a29507f6dd2b5393e71e2db594e476bf7e348cfafd0bb956be2a90e6bf6d"
+    },
+    {
+      "build": 6897,
+      "date": "2026-12-05",
+      "proof": "7496868e42e49b86",
+      "owner": "lash_grey_sweatpants",
+      "file": "pak10_dir.vpk",
+      "crc32": "9701f484",
+      "sha256": "dbb4b059c3949b28c0b25c9830a4c350fcf5702c86d319e52a9dd8e72e4f39c5",
+      "evidence_sha256": "47f262163e593227b8f3303e71bb8a1fb31bb8ac38a7c76a8a27eade9f0dce07"
     },
     {
       "build": 6897,
