@@ -34,7 +34,16 @@
     "links": [],
     "page": "page.html",
     "sections": [],
-    "preselect": []
+    "preselect": [],
+    "made": {
+      "cover.png": "game",
+      "viscous-hero.png": "game",
+      "viscous-puddle-punch.png": "game",
+      "viscous-splatter.png": "game",
+      "viscous-cube.png": "game",
+      "viscous-goo-ball.png": "game",
+      "viscous-hud-portrait.png": "game"
+    }
   },
   "releases": [
     {

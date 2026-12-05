@@ -138,10 +138,12 @@ def validate(value, schema, root, where="$"):
         for k in schema.get("required", []):
             if k not in value:
                 out.append(f"{where}: missing {k}")
-        if schema.get("additionalProperties") is False:
-            for k in value:
-                if k not in props:
-                    out.append(f"{where}: unknown field {k}")
+        extra = schema.get("additionalProperties")
+        for k in value:
+            if k not in props and extra is False:
+                out.append(f"{where}: unknown field {k}")
+            elif k not in props and isinstance(extra, dict):
+                out += validate(value[k], extra, root, f"{where}.{k}")
         for k, v in value.items():
             if k in props:
                 out += validate(v, props[k], root, f"{where}.{k}")
@@ -216,6 +218,11 @@ def check_conventions(spec, m, problems):
         problems.add(where, "release dates must not go backwards")
     if not os.path.isfile(os.path.join(m["_dir"], m["listing"]["page"])):
         problems.add(where, f"listing.page {m['listing']['page']} is not in the folder")
+    shown = {p for r in m["releases"] for p in r["previews"]}
+    for p in sorted(shown - set(m["listing"]["made"])):
+        problems.add(where, f"listing.made does not say how {p} was made")
+    for p in sorted(set(m["listing"]["made"]) - shown):
+        problems.add(where, f"listing.made names {p}, which no release shows")
     for i, r in enumerate(m["releases"]):
         w = f"{where} releases[{i}] ({r['version']})"
         if r["asset"]["tag"] != f"{m['id']}-{r['version']}":
@@ -873,7 +880,8 @@ def derived_inputs(spec, mods, step, work, assets):
                   "content_type": L["content_type"], "tags": L["tags"],
                   "mods": [{"slug": c["id"], "name": c["name"], "order": c["order"], "description": c["description"],
                             "optional": c["optional"]} for c in r["components"]],
-                  "scenes": [{"hero": s} for s in r["scenes"]], "previews": [{"out": p} for p in r["previews"]]}
+                  "scenes": [{"hero": s} for s in r["scenes"]],
+                  "previews": [{"out": p, "made": L["made"][p]} for p in r["previews"]]}
         with open(os.path.join(d, "package", "bundle.json"), "w", encoding="utf-8", newline="\n") as f:
             f.write(dump_json(bundle))
         with open(os.path.join(d, "mod.toml"), "w", encoding="utf-8", newline="\n") as f:

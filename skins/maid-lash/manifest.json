@@ -48,7 +48,14 @@
     "preselect": [],
     "alternatives": [
       "lash-grey-sweatpants"
-    ]
+    ],
+    "made": {
+      "cover.jpg": "game",
+      "lash-front.png": "game",
+      "lash-back.png": "game",
+      "lash-side.png": "game",
+      "lash-apron.png": "game"
+    }
   },
   "releases": [
     {
