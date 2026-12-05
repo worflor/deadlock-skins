@@ -45,7 +45,10 @@
     ],
     "page": "page.html",
     "sections": [],
-    "preselect": []
+    "preselect": [],
+    "alternatives": [
+      "lash-grey-sweatpants"
+    ]
   },
   "releases": [
     {

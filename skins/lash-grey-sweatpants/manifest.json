@@ -1,0 +1,124 @@
+{
+  "schema": "deadlock-skins.mod/1",
+  "id": "lash-grey-sweatpants",
+  "status": "released",
+  "rights": "cleared",
+  "source": {
+    "repo": "worflor/deadlock-lash-grey-sweatpants",
+    "mod_toml": "model-replacements/lash-grey-sweatpants/mod.toml"
+  },
+  "listing": {
+    "name": "Lash in nothing but grey sweatpants",
+    "author": "woflo",
+    "hero": "Lash",
+    "hero_id": "lash",
+    "content_type": "skins",
+    "nsfw": false,
+    "description": "lash but the only thing he owns is grey sweatpants. Glass gauntlet, gym chalk on his slams, a ghost rope and whip, new HUD art. Cosmetic only.",
+    "tags": [
+      "lash",
+      "skin",
+      "sweatpants",
+      "shirtless",
+      "vfx",
+      "hud",
+      "animations",
+      "hero-page",
+      "cosmetic"
+    ],
+    "link": "https://woflo.dev/deadlock-skins/",
+    "tagline": "it's grey sweatpants season.",
+    "blurb": "Lash in grey sweatpants, bare feet and a gauntlet made of glass. He checks himself out in it every time he reloads.",
+    "links": [],
+    "page": "page.html",
+    "sections": [],
+    "preselect": [],
+    "alternatives": [
+      "maid-lash"
+    ]
+  },
+  "releases": [
+    {
+      "version": "1.0.0",
+      "date": "2026-11-29",
+      "build": "release1",
+      "built_for": 6883,
+      "components": [
+        {
+          "id": "lash-grey-sweatpants",
+          "name": "Lash in nothing but grey sweatpants",
+          "description": "Lash skin: the sweatpants, the glass gauntlet, chalk and glass effects, the spectral rope, cables and whip, hero cards and his animations. Cosmetic only.",
+          "order": 0,
+          "optional": false,
+          "pak": "files/0000-lash-grey-sweatpants/pak10_dir.vpk",
+          "slot": 10,
+          "sha256": "b8f414b7ad6ae1632cc9b4a3123948bd3dc8b9a82826dba7284ebd8cbbd5bbf8",
+          "size": 37099802
+        }
+      ],
+      "scenes": [],
+      "previews": [
+        "cover.jpg",
+        "lash-between-rounds.png",
+        "lash-admiring-the-glass.png",
+        "lash-death-slam.png",
+        "lash-ground-strike.png",
+        "lash-flog.png",
+        "lash-grapple.png",
+        "cold-shoulder.jpg"
+      ],
+      "asset": {
+        "tag": "lash-grey-sweatpants-1.0.0",
+        "name": "LashGreySweatpants_1.0.0.zip",
+        "url": "https://github.com/worflor/deadlock-skins/releases/download/lash-grey-sweatpants-1.0.0/LashGreySweatpants_1.0.0.zip",
+        "size": 25871638,
+        "sha256": "40b76644dc1e96f6ffcecae5e6d6a58167c6c020815d59b5ed296adc6d0eb55d"
+      },
+      "served": "https://woflo.dev/deadlock-skins/files/LashGreySweatpants_1.0.0.zip",
+      "valve_check": {
+        "baseline_build": 6897,
+        "files": 145,
+        "listing_sha256": "6bc5555f15297b37280173a44da0a9059067be09ec69644d8b6239db165de582",
+        "identical": 0
+      },
+      "proven_on": [
+        6883,
+        6889,
+        6897
+      ],
+      "pending_on": []
+    }
+  ],
+  "proofs": [
+    {
+      "build": 6883,
+      "date": "2026-11-29",
+      "proof": "c01e9d55d828b02b",
+      "owner": "lash_grey_sweatpants",
+      "file": "pak10_dir.vpk",
+      "crc32": "32503d15",
+      "sha256": "b8f414b7ad6ae1632cc9b4a3123948bd3dc8b9a82826dba7284ebd8cbbd5bbf8",
+      "evidence_sha256": "edf2b55ce1aa87fe577eeeb01ac5d881df26a94bda685566c04c1201e2651aac"
+    },
+    {
+      "build": 6889,
+      "date": "2026-11-30",
+      "proof": "2586c9ce76ed1a8f",
+      "owner": "lash_grey_sweatpants",
+      "file": "pak10_dir.vpk",
+      "crc32": "32503d15",
+      "sha256": "b8f414b7ad6ae1632cc9b4a3123948bd3dc8b9a82826dba7284ebd8cbbd5bbf8",
+      "evidence_sha256": "71a9a29507f6dd2b5393e71e2db594e476bf7e348cfafd0bb956be2a90e6bf6d"
+    },
+    {
+      "build": 6897,
+      "date": "2026-12-05",
+      "proof": "cc6b65cb6ad1779f",
+      "owner": "lash_grey_sweatpants",
+      "file": "pak10_dir.vpk",
+      "crc32": "32503d15",
+      "sha256": "b8f414b7ad6ae1632cc9b4a3123948bd3dc8b9a82826dba7284ebd8cbbd5bbf8",
+      "evidence_sha256": "de7ad176d5fc81af5a1ebb5b29d5d18276b05600398410c22789ea5d04e9b22f"
+    }
+  ]
+}
