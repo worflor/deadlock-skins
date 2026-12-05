@@ -89,26 +89,6 @@
   ],
   "proofs": [
     {
-      "build": 6883,
-      "date": "2026-11-29",
-      "proof": "c01e9d55d828b02b",
-      "owner": "lash_grey_sweatpants",
-      "file": "pak10_dir.vpk",
-      "crc32": "32503d15",
-      "sha256": "b8f414b7ad6ae1632cc9b4a3123948bd3dc8b9a82826dba7284ebd8cbbd5bbf8",
-      "evidence_sha256": "edf2b55ce1aa87fe577eeeb01ac5d881df26a94bda685566c04c1201e2651aac"
-    },
-    {
-      "build": 6889,
-      "date": "2026-11-30",
-      "proof": "2586c9ce76ed1a8f",
-      "owner": "lash_grey_sweatpants",
-      "file": "pak10_dir.vpk",
-      "crc32": "32503d15",
-      "sha256": "b8f414b7ad6ae1632cc9b4a3123948bd3dc8b9a82826dba7284ebd8cbbd5bbf8",
-      "evidence_sha256": "71a9a29507f6dd2b5393e71e2db594e476bf7e348cfafd0bb956be2a90e6bf6d"
-    },
-    {
       "build": 6897,
       "date": "2026-12-05",
       "proof": "7496868e42e49b86",
@@ -117,16 +97,6 @@
       "crc32": "9701f484",
       "sha256": "dbb4b059c3949b28c0b25c9830a4c350fcf5702c86d319e52a9dd8e72e4f39c5",
       "evidence_sha256": "47f262163e593227b8f3303e71bb8a1fb31bb8ac38a7c76a8a27eade9f0dce07"
-    },
-    {
-      "build": 6897,
-      "date": "2026-12-05",
-      "proof": "cc6b65cb6ad1779f",
-      "owner": "lash_grey_sweatpants",
-      "file": "pak10_dir.vpk",
-      "crc32": "32503d15",
-      "sha256": "b8f414b7ad6ae1632cc9b4a3123948bd3dc8b9a82826dba7284ebd8cbbd5bbf8",
-      "evidence_sha256": "de7ad176d5fc81af5a1ebb5b29d5d18276b05600398410c22789ea5d04e9b22f"
     }
   ]
 }

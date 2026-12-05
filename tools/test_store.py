@@ -218,6 +218,22 @@ class Proofs(Fixture):
         self.assertNotIn("private", json.dumps(rows))
 
 
+    def test_a_proof_of_a_pak_a_rerecord_replaced_goes(self):
+        old = proof_rows(6868, "7" * 64)
+        m, _ = manifest_for(self.zip, proofs=old)
+        ledger = os.path.join(self.dir, "proofs.tsv")
+        pid = store.proof_id(6897, [("demo", self.sha)])
+        open(ledger, "w").write(
+            "# magician proofs/1\nbuild\tdate\tproof\towner\tfile\tcrc32\tsha256\tevidence\tevidence_sha256\n"
+            f"6897\t2026-12-05\t{pid}\tdemo\tpak10_dir.vpk\tabcd0123\t{self.sha}\tD:\\x\t{'5' * 64}\n")
+        rows = store.public_proofs(m, store.read_ledger(ledger))
+        self.assertEqual([(r["build"], r["proof"]) for r in rows], [(6897, pid)])
+        m["proofs"] = rows
+        m["releases"][0]["proven_on"] = [6897]
+        p = store.Problems()
+        store.check_proofs(m, p)
+        self.assertEqual(p.items, [])
+
 class Claims(unittest.TestCase):
     def test_what_counts_as_a_claim(self):
         self.assertEqual(store.claims("Tested on Deadlock builds 6865 and 6866."), {6865, 6866})
