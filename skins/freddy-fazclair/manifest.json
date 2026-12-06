@@ -1,0 +1,54 @@
+{
+  "schema": "deadlock-skins.mod/1",
+  "id": "freddy-fazclair",
+  "status": "upcoming",
+  "rights": "cleared",
+  "source": {
+    "repo": "worflor/deadlock-freddy-fazclair",
+    "mod_toml": "model-replacements/freddy-fazclair/mod.toml"
+  },
+  "listing": {
+    "name": "Freddy Fazclair",
+    "author": "woflo",
+    "hero": "Sinclair",
+    "hero_id": "sinclair",
+    "content_type": "skins",
+    "nsfw": false,
+    "description": "Sinclair as the endoskeleton that climbed out of a showtime bear suit, with the empty suit as his assistant and a matching kit. Cosmetic only.",
+    "tags": [
+      "sinclair",
+      "skin",
+      "animatronic",
+      "parody",
+      "outfit",
+      "cloth",
+      "vfx",
+      "hud",
+      "sounds",
+      "voice",
+      "animations",
+      "hero-page",
+      "cosmetic"
+    ],
+    "link": "https://woflo.dev/deadlock-skins/",
+    "tagline": "The show must go on. Unfortunately.",
+    "blurb": "Sinclair is the endoskeleton that climbed out of a showtime bear, leaving the bear to finish the show.",
+    "links": [],
+    "page": "page.html",
+    "sections": [],
+    "preselect": [],
+    "made": {
+      "teaser.jpg": "blender"
+    },
+    "teaser": {
+      "image": "teaser.jpg",
+      "date": "2026-12-06",
+      "when": "Soon"
+    },
+    "alternatives": [
+      "fazclair-light-stick"
+    ]
+  },
+  "releases": [],
+  "proofs": []
+}
