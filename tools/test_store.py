@@ -328,6 +328,11 @@ def read_json(path):
         return json.load(f)
 
 
+def write_text(path, text):
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+
+
 class ListingPictures(Fixture):
     """A released mod's own pictures, held in its folder: the store shows them in place of the zip's previews."""
 
