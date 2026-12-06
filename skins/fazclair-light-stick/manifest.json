@@ -1,0 +1,48 @@
+{
+  "schema": "deadlock-skins.mod/1",
+  "id": "fazclair-light-stick",
+  "status": "upcoming",
+  "rights": "cleared",
+  "source": {
+    "repo": "worflor/deadlock-freddy-fazclair",
+    "mod_toml": "model-replacements/freddy-fazclair/light-stick/mod.toml"
+  },
+  "listing": {
+    "name": "Official Light Stick",
+    "author": "woflo",
+    "hero": "Sinclair",
+    "hero_id": "sinclair",
+    "content_type": "skins",
+    "nsfw": false,
+    "description": "Sinclair carries an official concert light-stick with its own shots, sounds and weapon card. Cosmetic only.",
+    "tags": [
+      "sinclair",
+      "weapon",
+      "light-stick",
+      "concert",
+      "vfx",
+      "sounds",
+      "cosmetic"
+    ],
+    "link": "https://woflo.dev/deadlock-skins/",
+    "tagline": "Available in the lobby after the show.",
+    "blurb": "The show's official concert light-stick, on its own for any Sinclair.",
+    "links": [],
+    "page": "page.html",
+    "sections": [],
+    "preselect": [],
+    "alternatives": [
+      "freddy-fazclair"
+    ],
+    "made": {
+      "teaser.jpg": "blender"
+    },
+    "teaser": {
+      "image": "teaser.jpg",
+      "date": "2026-12-06",
+      "when": "Soon"
+    }
+  },
+  "releases": [],
+  "proofs": []
+}
