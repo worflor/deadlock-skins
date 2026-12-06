@@ -85,6 +85,53 @@
         6880
       ],
       "pending_on": []
+    },
+    {
+      "version": "1.0.1",
+      "date": "2026-12-05",
+      "build": "release6",
+      "built_for": 6897,
+      "components": [
+        {
+          "id": "loops-viscous",
+          "name": "Lööps Viscous",
+          "description": "Viscous skin: the cat, milk, kit, dispenser, VFX, HUD art, sounds and animations. Cosmetic only.",
+          "order": 0,
+          "optional": false,
+          "pak": "files/0000-loops-viscous/pak20_dir.vpk",
+          "slot": 20,
+          "sha256": "815512dd53dbf5ffe1f872d5772d38b026183ec7782af8c0166c74364a16877c",
+          "size": 62529902
+        }
+      ],
+      "scenes": [],
+      "previews": [
+        "cover.png",
+        "viscous-hero.png",
+        "viscous-puddle-punch.png",
+        "viscous-splatter.png",
+        "viscous-cube.png",
+        "viscous-goo-ball.png",
+        "viscous-hud-portrait.png"
+      ],
+      "asset": {
+        "tag": "loops-viscous-1.0.1",
+        "name": "LoopsViscous_1.0.1.zip",
+        "url": "https://github.com/worflor/deadlock-skins/releases/download/loops-viscous-1.0.1/LoopsViscous_1.0.1.zip",
+        "size": 54249188,
+        "sha256": "341382aab822612eccfce5a9171c9ede44cb61cfc9f6b7960443f66cec395ffb"
+      },
+      "served": "https://woflo.dev/deadlock-skins/files/LoopsViscous_1.0.1.zip",
+      "valve_check": {
+        "baseline_build": 6897,
+        "files": 468,
+        "listing_sha256": "256982aa5d3a896f5c4d238c8316b23e907812a4da3003f9a05bb33b0c477c13",
+        "identical": 0
+      },
+      "proven_on": [
+        6897
+      ],
+      "pending_on": []
     }
   ],
   "proofs": [
@@ -117,6 +164,16 @@
       "crc32": "c4e6ad87",
       "sha256": "eb958dce1eff9b960943542306e190d8ee71a5b4283dcac5bbf7909fd33dd009",
       "evidence_sha256": "0dbf05b311ef7082439914b964eca9978e39867440890e0898fbd3cf876d6057"
+    },
+    {
+      "build": 6897,
+      "date": "2026-12-06",
+      "proof": "a030747a08533669",
+      "owner": "loops_viscous",
+      "file": "pak20_dir.vpk",
+      "crc32": "9928c40a",
+      "sha256": "815512dd53dbf5ffe1f872d5772d38b026183ec7782af8c0166c74364a16877c",
+      "evidence_sha256": "352835d7c2a9b4c98f4e7c5cb5fb8b8694d202b311e0447c5e7584cb8c635323"
     }
   ]
 }
