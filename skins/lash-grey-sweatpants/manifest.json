@@ -45,9 +45,15 @@
       "lash-ground-strike.jpg": "game",
       "lash-flog.jpg": "game",
       "lash-grapple.jpg": "game",
-      "cold-shoulder.jpg": "blender"
+      "cold-shoulder.jpg": "blender",
+      "standing.jpg": "game",
+      "turned.jpg": "game",
+      "crouch.jpg": "game"
     },
     "pictures": [
+      "standing.jpg",
+      "turned.jpg",
+      "crouch.jpg",
       "cover.jpg",
       "glass-act.jpg",
       "lash-between-rounds.jpg",
@@ -107,9 +113,62 @@
         6897
       ],
       "pending_on": []
+    },
+    {
+      "version": "1.0.1",
+      "date": "2026-12-06",
+      "build": "heather",
+      "built_for": 6897,
+      "components": [
+        {
+          "id": "lash-grey-sweatpants",
+          "name": "Lash in nothing but grey sweatpants",
+          "description": "Lash skin: the sweatpants, the glass gauntlet, chalk and glass effects, the spectral rope, cables and whip, hero cards and his animations. Cosmetic only.",
+          "order": 0,
+          "optional": false,
+          "pak": "files/0000-lash-grey-sweatpants/pak10_dir.vpk",
+          "slot": 10,
+          "sha256": "4bcf6e7912355358abc9d4caefc1e10e61c5b1a18a1c525a83a212deeb213be6",
+          "size": 48227784
+        }
+      ],
+      "scenes": [],
+      "previews": [
+        "standing.jpg",
+        "crouch.jpg",
+        "turned.jpg"
+      ],
+      "asset": {
+        "tag": "lash-grey-sweatpants-1.0.1",
+        "name": "LashGreySweatpants_1.0.1.zip",
+        "url": "https://github.com/worflor/deadlock-skins/releases/download/lash-grey-sweatpants-1.0.1/LashGreySweatpants_1.0.1.zip",
+        "size": 23180417,
+        "sha256": "415eddd964ca73d0ddb450605e0edc2d6cbdd29c2567bcabf02016685232dfff"
+      },
+      "served": "https://woflo.dev/deadlock-skins/files/LashGreySweatpants_1.0.1.zip",
+      "valve_check": {
+        "baseline_build": 6897,
+        "files": 149,
+        "listing_sha256": "c98c977c730d7983e84c2b6f13a0bb3be62b71b949b65b7eeece27a502792fb7",
+        "identical": 0
+      },
+      "proven_on": [
+        6897
+      ],
+      "pending_on": []
     }
   ],
   "proofs": [
+    {
+      "build": 6897,
+      "date": "2026-12-06",
+      "proof": "582e338867bc07c4",
+      "owner": "lash_grey_sweatpants",
+      "file": "pak10_dir.vpk",
+      "crc32": "9a716953",
+      "sha256": "4bcf6e7912355358abc9d4caefc1e10e61c5b1a18a1c525a83a212deeb213be6",
+      "evidence_sha256": "db1d34e414409b7d106ce169d3ec298b60bd27ae48eb4df049a6146a680744de"
+    },
     {
       "build": 6897,
       "date": "2026-12-05",
