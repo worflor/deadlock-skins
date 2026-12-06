@@ -535,5 +535,13 @@ class RoutineGuard(Fixture):
         self.assertTrue(store.routine_diff("x", before, json.dumps(m)))
 
 
+class Build(unittest.TestCase):
+    def test_a_build_for_another_address_needs_a_whole_http_address(self):
+        for bad in ("localhost:8377/x/", "http://localhost:8377/x", "ftp://host/x/"):
+            with self.assertRaises(SystemExit) as c, unittest.mock.patch.object(store, "say"):
+                store.cmd_build(["--out", "unused", "--base-url", bad])
+            self.assertEqual(c.exception.code, 2, bad)
+
+
 if __name__ == "__main__":
     unittest.main()

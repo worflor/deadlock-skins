@@ -1175,11 +1175,17 @@ def report(problems):
 
 
 def cmd_build(args):
-    o = parse(args, ["--out", "--assets", "--magician"], ["--allow-draft", "--offline"])
+    """The served tree, into --out. --base-url builds it for another address, such as a local server the mod manager
+    can add as a source to try the store before it ships; every link and download then points there."""
+    o = parse(args, ["--out", "--assets", "--magician", "--base-url"], ["--allow-draft", "--offline"])
     if not o["--out"]:
         die("build needs --out DIR", 2)
     problems = Problems()
     spec = store_spec()
+    if o["--base-url"]:
+        if not re.fullmatch(r"https?://[^\s?#]+/", o["--base-url"]):
+            die("--base-url needs an http(s) address ending in /", 2)
+        spec = dict(spec, base_url=o["--base-url"])
     mods = load_manifests(problems)
     infos, assets = gather(spec, mods, o, problems, need_zips=True)
     if problems:
