@@ -644,8 +644,41 @@ def public_proofs(m, ledger_rows):
 
 # ---------------------------------------------------------------------------------------------------- collisions
 
+def alternative_pairs(mods, problems):
+    """The pairs of mods that are alternatives: two looks for one hero, used one at a time (two Lash skins). Each
+    must name the other in listing.alternatives, and both must be for the same hero; then they may share pak numbers
+    and paths, because a player picks one. A one-sided or cross-hero claim is refused, so no mod can wave its way
+    past the collision check alone."""
+    by_id = {m["id"]: m for m in mods}
+    pairs = set()
+    for m in mods:
+        for other in m["listing"].get("alternatives", []):
+            where = m["_rel"]
+            if other == m["id"]:
+                problems.add(where, "listing.alternatives names the mod itself")
+            elif other not in by_id:
+                problems.add(where, f"listing.alternatives names {other}, which is not in the store")
+            elif m["id"] not in by_id[other]["listing"].get("alternatives", []):
+                problems.add(where, f"listing.alternatives names {other}, which does not name {m['id']} back")
+            elif by_id[other]["listing"]["hero_id"] != m["listing"]["hero_id"]:
+                problems.add(where, f"listing.alternatives names {other}, a mod for another hero")
+            else:
+                pairs.add(frozenset((m["id"], other)))
+    return pairs
+
+
 def check_collisions(mods, infos, problems):
-    """No two mods may claim one pak number or ship one path: a player who has both would lose one of them."""
+    """No two mods may claim one pak number or ship one path: a player who has both would lose one of them. Mods
+    that name each other as alternatives (alternative_pairs) are the exception: a player has one of them."""
+    pairs = alternative_pairs(mods, problems)
+
+    def clash(who):
+        owners = [w.split("/")[0] for w in who]
+        ids = sorted(set(owners))
+        if len(ids) != len(owners):
+            return True  # one mod's two components on one pak number
+        return any(frozenset((a, b)) not in pairs for i, a in enumerate(ids) for b in ids[i + 1:])
+
     slots, paths = {}, {}
     for m in mods:
         i = len(m["releases"]) - 1
@@ -660,9 +693,9 @@ def check_collisions(mods, infos, problems):
         for p in claimed:
             paths.setdefault(p, set()).add(m["id"])
     for slot, who in sorted(slots.items()):
-        if len(who) > 1:
+        if len(who) > 1 and clash(who):
             problems.add("store", f"pak{slot:02d} is claimed by {', '.join(who)}")
-    shared = sorted(p for p, who in paths.items() if len(who) > 1)
+    shared = sorted(p for p, who in paths.items() if len(who) > 1 and clash(who))
     for p in shared[:20]:
         problems.add("store", f"{p} is shipped by {', '.join(sorted(paths[p]))}")
     if len(shared) > 20:

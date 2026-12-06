@@ -52,7 +52,8 @@
         },
         "page": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*\\.(html|md)$"},
         "sections": {"type": "array", "items": {"$ref": "#/$defs/text"}},
-        "preselect": {"type": "array", "items": {"$ref": "#/$defs/id"}}
+        "preselect": {"type": "array", "items": {"$ref": "#/$defs/id"}},
+        "alternatives": {"type": "array", "items": {"$ref": "#/$defs/id"}}
       }
     },
     "releases": {

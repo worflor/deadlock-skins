@@ -35,7 +35,7 @@ does not know rather than guessing.
 | `status` | `"released"`, or `"early"`: the store and DMM say "Early release" with what it is proven on and what is pending | maintainer |
 | `rights` | `"cleared"` (the author reviewed what ships and publishes it) or `"unreviewed"` (a warning, not a block) | maintainer |
 | `source.repo`, `source.mod_toml` | The private source repository (`owner/name`) and the path of the mod's `mod.toml` in it; its `proofs.tsv` sits beside it | maintainer |
-| `listing.*` | What the store and DMM show: `name`, `author`, `hero` (display), `hero_id` and `content_type` (DMM's taxonomy ids, checked against `taxonomy.json`), `nsfw`, `description` (one line), `tags`, `link`, `tagline`, `blurb` (the card), `links` (`kind` `"same"` for the mod on another site, `"video"` for a trailer), `page` (the copy file), `sections` (README sections of the zip to append), `preselect` (optional components ticked by default) | maintainer |
+| `listing.*` | What the store and DMM show: `name`, `author`, `hero` (display), `hero_id` and `content_type` (DMM's taxonomy ids, checked against `taxonomy.json`), `nsfw`, `description` (one line), `tags`, `link`, `tagline`, `blurb` (the card), `links` (`kind` `"same"` for the mod on another site, `"video"` for a trailer), `page` (the copy file), `sections` (README sections of the zip to append), `preselect` (optional components ticked by default), and optionally `alternatives` (see below) | maintainer |
 | `releases[]` | Oldest first; the last one is what is offered | maintainer, except the three fields below |
 | `releases[].proven_on` | The builds a complete proof holds every pak of this release on. Must equal what `proofs` says. | **routine** |
 | `releases[].pending_on` | Builds a re-prove is waiting on. Never also in `proven_on`. | **routine** |
@@ -73,6 +73,14 @@ The source ledger stays the record; the manifest's rows are its public copy, the
 claim without reading a private repository. `store.py proofs --mod <id> --ledger <proofs.tsv> --write` merges new
 rows in and restates `proven_on`.
 
+### Alternatives
+
+Two skins for one hero replace the same model, so they share paths, and both may use the same pak number. That is
+not a collision a player suffers: they pick one. `listing.alternatives` says so: a list of the ids of the store's
+other mods this one is used instead of. The collision check lets a pair share slots and paths only when each names
+the other and both have the same `hero_id`; a one-sided or cross-hero claim is refused, so no mod can wave itself past
+the check alone, and a third mod still collides with both.
+
 ## Downloads
 
 Each release's zip is the single asset of the GitHub release `<id>-<version>` in this repository. The repository
@@ -89,7 +97,8 @@ Everything here needs no game files:
 - each manifest parses and matches the schema, its folder is its id, and its names agree (tag, URLs, pak paths);
 - each release's asset exists on a published GitHub release, with GitHub's size and sha256 equal to the manifest's,
   and the downloaded bytes too; every pak, preview, scene, version and build field equals what the zip says;
-- no two mods claim the same pak slot, and no two ship the same file path (scene targets included);
+- no two mods claim the same pak slot, and no two ship the same file path (scene targets included), unless they are
+  alternatives (below);
 - the Valve check (below) was recorded for exactly these paks and found nothing;
 - every proof adds up to its id, every `proven_on` equals what the proofs say, and every "proven", "tested",
   "works" or "verified" on a build in the tagline, blurb, the description the store shows, or a release's notes
