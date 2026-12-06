@@ -50,12 +50,25 @@
       "lash-grey-sweatpants"
     ],
     "made": {
-      "cover.jpg": "game",
-      "lash-front.png": "game",
-      "lash-back.png": "game",
-      "lash-side.png": "game",
-      "lash-apron.png": "game"
-    }
+      "break-the-internet.jpg": "blender",
+      "service-for-one.jpg": "game",
+      "rising-fist.jpg": "game",
+      "dinner-with-bebop.jpg": "game",
+      "death-slam-lift.jpg": "game",
+      "slam-landing.jpg": "game",
+      "hero-page.jpg": "game",
+      "kisses-xoxo.jpg": "game"
+    },
+    "pictures": [
+      "break-the-internet.jpg",
+      "service-for-one.jpg",
+      "rising-fist.jpg",
+      "dinner-with-bebop.jpg",
+      "death-slam-lift.jpg",
+      "slam-landing.jpg",
+      "hero-page.jpg",
+      "kisses-xoxo.jpg"
+    ]
   },
   "releases": [
     {
