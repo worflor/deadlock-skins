@@ -35,7 +35,7 @@ does not know rather than guessing.
 | `status` | `"released"`; `"early"`: the store and DMM say "Early release" with what it is proven on and what is pending; or `"upcoming"`: announced, not out yet (see below) | maintainer |
 | `rights` | `"cleared"` (the author reviewed what ships and publishes it) or `"unreviewed"` (a warning, not a block) | maintainer |
 | `source.repo`, `source.mod_toml` | The private source repository (`owner/name`) and the path of the mod's `mod.toml` in it; its `proofs.tsv` sits beside it | maintainer |
-| `listing.*` | What the store and DMM show: `name`, `author`, `hero` (display), `hero_id` and `content_type` (DMM's taxonomy ids, checked against `taxonomy.json`), `nsfw`, `description` (one line), `tags`, `link`, `tagline`, `blurb` (the card), `links` (`kind` `"same"` for the mod on another site, `"video"` for a trailer), `page` (the copy file), `sections` (README sections of the zip to append), `preselect` (optional components ticked by default), `made` (how each picture was made, see below), and optionally `alternatives` and `teaser` (see below) | maintainer |
+| `listing.*` | What the store and DMM show: `name`, `author`, `hero` (display), `hero_id` and `content_type` (DMM's taxonomy ids, checked against `taxonomy.json`), `nsfw`, `description` (one line), `tags`, `link`, `tagline`, `blurb` (the card), `links` (`kind` `"same"` for the mod on another site, `"video"` for a trailer), `page` (the copy file), `sections` (README sections of the zip to append), `preselect` (optional components ticked by default), `made` (how each picture was made, see below), and optionally `alternatives`, `pictures` and `teaser` (see below) | maintainer |
 | `releases[]` | Oldest first; the last one is what is offered. Empty while the mod is coming | maintainer, except the three fields below |
 | `releases[].proven_on` | The builds a complete proof holds every pak of this release on. Must equal what `proofs` says. | **routine** |
 | `releases[].pending_on` | Builds a re-prove is waiting on. Never also in `proven_on`. | **routine** |
@@ -96,13 +96,28 @@ its own page at `/<id>/`, with the button that adds the source. Its first releas
 picture, and the release's own pictures replace it. The id, the DMM listing and the page's address stay the same, so a
 player who saw it coming gets the download in place, and a link shared before the release keeps working.
 
+### The listing's own pictures
+
+A released mod shows its release's previews, the pictures in its zip, unless `listing.pictures` lists pictures of its
+own: files in its folder (JPEG or PNG, at most 1 MiB each, since the repository holds them), shown in that order on
+its page, on its card and in DMM. The zip keeps its previews for its README. A picture belongs to the listing, not
+the release, so new pictures need no new release, and DMM offers no update for them.
+
+### The lead picture
+
+Every mod leads with a promo render, and the leads are one set: 1920x1080, no baked-in type (the store and DMM print
+the name; a meme's own caption, where the caption is the joke, is the exception), the subject in the middle of the
+frame, and the same fine film grain. The middle matters: DMM cuts the first picture to the middle on its store card
+(192 px tall) and behind the title on the mod's page (about 4:1); only the gallery shows it whole.
+`python tools/lead.py <render> <out.jpg> [--focus X]` frames it, grains it and keeps it under the size limit.
+
 ### How a picture was made
 
-Every picture a release shows carries a small badge in the store saying how it was made, so a player can tell what
+Every picture the store shows carries a small badge in the store saying how it was made, so a player can tell what
 the skin looks like in their own game from a staged picture of it. `listing.made` maps each picture file to one of:
 `game` (In game: a screenshot, a SourceTV or replay frame), `viewer` (Source 2 Viewer), `tools` (Valve's Workshop
 Tools), `sfm` (Source Filmmaker), `blender` (Blender render), `render` (another 3D renderer), `drawn`, `ai`
-(AI-generated, or changed by an AI model). Every picture of every release must have an entry and every entry a
+(AI-generated, or changed by an AI model). Every picture the store shows must have an entry and every entry a
 picture; anything else is refused. The words and the badge are Magician's (`made` on a bundle preview).
 
 ## Downloads

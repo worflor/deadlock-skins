@@ -50,12 +50,25 @@
       "lash-grey-sweatpants"
     ],
     "made": {
-      "cover.jpg": "game",
-      "lash-front.png": "game",
-      "lash-back.png": "game",
-      "lash-side.png": "game",
-      "lash-apron.png": "game"
-    }
+      "break-the-internet.jpg": "blender",
+      "service-for-one.jpg": "game",
+      "rising-fist.jpg": "game",
+      "dinner-with-bebop.jpg": "game",
+      "death-slam-lift.jpg": "game",
+      "slam-landing.jpg": "game",
+      "hero-page.jpg": "game",
+      "kisses-xoxo.jpg": "game"
+    },
+    "pictures": [
+      "break-the-internet.jpg",
+      "service-for-one.jpg",
+      "rising-fist.jpg",
+      "dinner-with-bebop.jpg",
+      "death-slam-lift.jpg",
+      "slam-landing.jpg",
+      "hero-page.jpg",
+      "kisses-xoxo.jpg"
+    ]
   },
   "releases": [
     {
@@ -202,6 +215,53 @@
         6880
       ],
       "pending_on": []
+    },
+    {
+      "version": "1.0.3",
+      "date": "2026-12-05",
+      "build": "b46",
+      "built_for": 6897,
+      "components": [
+        {
+          "id": "maid-lash",
+          "name": "Maid Lash: N°7, Grand Service",
+          "description": "Lash skin: outfit, cloth, VFX, HUD art, sounds and animations. Cosmetic only.",
+          "order": 0,
+          "optional": false,
+          "pak": "files/0000-maid-lash/pak10_dir.vpk",
+          "slot": 10,
+          "sha256": "2375b239b9047c48fff4f84ff4ce902d7c393fd6e3090ba6792628e78602e8a2",
+          "size": 111232104
+        }
+      ],
+      "scenes": [
+        "lash"
+      ],
+      "previews": [
+        "cover.jpg",
+        "lash-front.png",
+        "lash-back.png",
+        "lash-side.png",
+        "lash-apron.png"
+      ],
+      "asset": {
+        "tag": "maid-lash-1.0.3",
+        "name": "MaidLash_N7-Grand-Service_1.0.3.zip",
+        "url": "https://github.com/worflor/deadlock-skins/releases/download/maid-lash-1.0.3/MaidLash_N7-Grand-Service_1.0.3.zip",
+        "size": 46192502,
+        "sha256": "beadbb9e63fb67cbb35d2b24ad4fd024e52e55a34d8b078e3b1d232bd949a154"
+      },
+      "served": "https://woflo.dev/deadlock-skins/files/MaidLash_N7-Grand-Service_1.0.3.zip",
+      "valve_check": {
+        "baseline_build": 6897,
+        "files": 644,
+        "listing_sha256": "0f2d530c1f822223506c069b19e4db1cf68ec0b88ca0b857ac0cd19e669c0164",
+        "identical": 0
+      },
+      "proven_on": [
+        6897
+      ],
+      "pending_on": []
     }
   ],
   "proofs": [
@@ -334,6 +394,26 @@
       "crc32": "edfd3beb",
       "sha256": "c19e2aca79be00271b555b684d68cf02be59f39aba4da5027f7ab4d1d3033c33",
       "evidence_sha256": "35795873f4fdf69701c77a43db276a59121cc9b07dda20f1d24e81ff6e6edbb0"
+    },
+    {
+      "build": 6897,
+      "date": "2026-12-06",
+      "proof": "88fe0c072f97d814",
+      "owner": "lash_showcase",
+      "file": "maps/ui/hero_prefabs/lash.vpk",
+      "crc32": "d287ca64",
+      "sha256": "81f9345a8a8558441816ba799a92c26d1190f7486bfee316d1db8497ad8f2df9",
+      "evidence_sha256": "0f697946d35e81633217983313c1ee735bda4e63cf09c1add1c4be5f399e0414"
+    },
+    {
+      "build": 6897,
+      "date": "2026-12-06",
+      "proof": "88fe0c072f97d814",
+      "owner": "maid_lash",
+      "file": "pak10_dir.vpk",
+      "crc32": "d3771fd1",
+      "sha256": "2375b239b9047c48fff4f84ff4ce902d7c393fd6e3090ba6792628e78602e8a2",
+      "evidence_sha256": "0f697946d35e81633217983313c1ee735bda4e63cf09c1add1c4be5f399e0414"
     }
   ]
 }

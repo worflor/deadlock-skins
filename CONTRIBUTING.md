@@ -84,3 +84,11 @@ never which name.
 ## Commits
 
 Plain messages saying what changed, one change per pull request, squash-merged.
+
+To try the store in the mod manager before it ships, build it for a local address, serve the folder above it, and add
+the source there:
+
+```
+python tools/store.py build --out <root>/deadlock-skins --base-url http://localhost:8377/deadlock-skins/
+python -m http.server 8377 --bind 127.0.0.1 --directory <root>
+```
