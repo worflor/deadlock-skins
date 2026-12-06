@@ -18,6 +18,7 @@ CI on GitHub runs `check` on every pull request and on main, then deploys exactl
 runs the same `check` on a candidate checkout before it pushes a branch.
 """
 import hashlib
+import html
 import io
 import json
 import os
@@ -41,6 +42,8 @@ CACHE = os.path.join(ROOT, ".cache")
 UA = "deadlock-skins-store-check"
 # The fields a routine pull request may change: proofs and the compatibility each release claims from them.
 ROUTINE_RELEASE_FIELDS = {"proven_on", "pending_on", "valve_check"}
+# A teaser picture lives in the repository (a release's pictures live in its zip), so it stays small.
+TEASER_MAX = 1024 * 1024
 # "proven on build 6868", "tested on Deadlock builds 6865 and 6866", "works on build 6871": a claim that bytes were
 # seen working on a build. "Built for build N" is not one (it says what the release was made against).
 CLAIM = re.compile(r"\b(?:proven|tested|works|working|verified)\b[^.\n]{0,60}?\bbuilds?\s+"
@@ -192,9 +195,16 @@ def load_manifests(problems, root=ROOT):
         m["_dir"] = os.path.join(base, d)
         m["_rel"] = rel
         mods.append(m)
-    # catalog order: oldest mod first, so a new mod joins at the end and the front page does not reshuffle
-    mods.sort(key=lambda m: (m["releases"][0]["date"], m["id"]))
+    # catalog order: oldest mod first, so a new mod joins at the end and the front page does not reshuffle; what is
+    # coming after everything out, in the order it was announced
+    mods.sort(key=lambda m: (0, m["releases"][0]["date"], m["id"]) if m["releases"]
+              else (1, (m["listing"].get("teaser") or {}).get("date", ""), m["id"]))
     return mods
+
+
+def released(mods):
+    """The mods that have a release: everything but what is coming."""
+    return [m for m in mods if m["releases"]]
 
 
 def asset_url(spec, m, r):
@@ -205,9 +215,47 @@ def served_url(spec, r):
     return spec["base_url"] + "files/" + urllib.parse.quote(r["asset"]["name"])
 
 
+def check_coming(m, problems):
+    """A mod that is coming: announced, with a picture and its copy, and nothing to install yet."""
+    where, L = m["_rel"], m["listing"]
+    if m["releases"] or m["proofs"]:
+        problems.add(where, "a mod that is coming has no releases or proofs yet: `record` its first release, which makes "
+                            "it released")
+    if L["sections"] or L["preselect"]:
+        problems.add(where, "listing.sections and listing.preselect come with a release's zip; a mod that is coming has "
+                            "neither yet")
+    t = L.get("teaser")
+    if not t:
+        problems.add(where, "a mod that is coming needs listing.teaser: its picture and the day it was announced")
+        return
+    p = os.path.join(m["_dir"], t["image"])
+    if not os.path.isfile(p):
+        problems.add(where, f"listing.teaser.image {t['image']} is not in the folder")
+    else:
+        head = open(p, "rb").read(8)
+        if not (head.startswith(b"\xff\xd8\xff") or head.startswith(b"\x89PNG\r\n\x1a\n")):
+            problems.add(where, f"{t['image']} is not a JPEG or PNG")
+        if os.path.getsize(p) > TEASER_MAX:
+            problems.add(where, f"{t['image']} is over {TEASER_MAX // 1024} KiB: the repository holds it, so keep it small "
+                                "(the store serves it as a JPEG of at most 1920 px either way)")
+    if set(L["made"]) != {t["image"]}:
+        problems.add(where, f"listing.made must say how {t['image']} was made, and name nothing else")
+
+
 def check_conventions(spec, m, problems):
     """What the schema cannot say: names that must agree with each other."""
     where = m["_rel"]
+    if not os.path.isfile(os.path.join(m["_dir"], m["listing"]["page"])):
+        problems.add(where, f"listing.page {m['listing']['page']} is not in the folder")
+    if m["status"] == "upcoming":
+        check_coming(m, problems)
+        return
+    if "teaser" in m["listing"]:
+        problems.add(where, "listing.teaser is for a mod that is coming; once it is out its release's pictures take its "
+                            "place: remove listing.teaser and its picture")
+    if not m["releases"]:
+        problems.add(where, f"a {m['status']} mod needs a release (a mod that is not out yet is \"upcoming\")")
+        return
     versions = [r["version"] for r in m["releases"]]
     if len(set(versions)) != len(versions):
         problems.add(where, "two releases share a version")
@@ -216,8 +264,6 @@ def check_conventions(spec, m, problems):
         problems.add(where, "releases must be oldest first")
     if [r["date"] for r in m["releases"]] != sorted(r["date"] for r in m["releases"]):
         problems.add(where, "release dates must not go backwards")
-    if not os.path.isfile(os.path.join(m["_dir"], m["listing"]["page"])):
-        problems.add(where, f"listing.page {m['listing']['page']} is not in the folder")
     shown = {p for r in m["releases"] for p in r["previews"]}
     for p in sorted(shown - set(m["listing"]["made"])):
         problems.add(where, f"listing.made does not say how {p} was made")
@@ -604,7 +650,7 @@ def claims(text):
 
 def check_claims(m, infos, problems):
     """Every 'works on build X' the store shows must be a build a complete proof holds these bytes on."""
-    cur = m["releases"][-1]
+    cur = m["releases"][-1] if m["releases"] else {"version": "a mod that is not out", "proven_on": []}
     # the page copy is checked as the store shows it, after the build (check_site): a block the build leaves out
     # (the Install block) is not a claim anyone reads
     for what, text in (("listing.tagline", m["listing"]["tagline"]), ("listing.blurb", m["listing"]["blurb"])):
@@ -688,7 +734,7 @@ def check_collisions(mods, infos, problems):
         return any(frozenset((a, b)) not in pairs for i, a in enumerate(ids) for b in ids[i + 1:])
 
     slots, paths = {}, {}
-    for m in mods:
+    for m in released(mods):
         i = len(m["releases"]) - 1
         r = m["releases"][i]
         for c in r["components"]:
@@ -866,9 +912,11 @@ def join_and(xs):
 def derived_inputs(spec, mods, step, work, assets):
     """The inputs Magician's `source` tool reads, written from the manifests for one step of the replay: each mod at
     its step-th release (or its last), so the release history is built oldest first and comes out the same every
-    time from nothing but the manifests and the zips."""
+    time from nothing but the manifests and the zips. A mod that is coming is an `upcoming` entry at every step:
+    a card, a listing DMM shows with nothing to install, and (from the Magician release after 0.4.0, which 0.4.0
+    ignores) a page of its own at the address its release takes over."""
     entries = []
-    for m in mods:
+    for m in released(mods):
         i = min(step, len(m["releases"]) - 1)
         r = m["releases"][i]
         L = m["listing"]
@@ -907,8 +955,24 @@ def derived_inputs(spec, mods, step, work, assets):
         if m["status"] == "early":
             e["badge"] = "early"  # a pill beside the version, from the Magician release after 0.2.0 (0.2.0 ignores it)
         entries.append(e)
+    upcoming = []
+    for m in mods:
+        if m["releases"]:
+            continue
+        L, t = m["listing"], m["listing"]["teaser"]
+        u = {"title": L["name"], "id": m["id"], "hero": L["hero"], "hero_id": L["hero_id"], "author": L["author"],
+             "nsfw": L["nsfw"], "content_type": L["content_type"], "tags": L["tags"], "note": L["blurb"],
+             "links": L["links"], "page": os.path.join(m["_dir"], L["page"]), "image": os.path.join(m["_dir"], t["image"]),
+             "made": L["made"][t["image"]], "date": t["date"], "in_manager": True}
+        if L["tagline"]:
+            u["tagline"] = L["tagline"]
+        if t.get("when"):
+            u["when"] = t["when"]
+        upcoming.append(u)
     src = {k: spec[k] for k in ("source_id", "name", "base_url", "authors")}
     src["mods"] = entries
+    if upcoming:
+        src["upcoming"] = upcoming
     src["taxonomy"] = os.path.join(ROOT, spec["taxonomy"])
     src["icon"] = os.path.join(ROOT, spec["icon"])
     src["page"] = {k: (os.path.join(ROOT, v) if k in ("css", "head", "header", "footer") else v)
@@ -928,7 +992,7 @@ def build_site(spec, mods, assets, out, home):
     os.makedirs(CACHE, exist_ok=True)
     work = tempfile.mkdtemp(prefix="store-build-", dir=CACHE)
     env = dict(os.environ, MAGICIAN_PYTHON=sys.executable, MAGICIAN_HOME=home, PYTHONUTF8="1")
-    steps = max(len(m["releases"]) for m in mods)
+    steps = max((len(m["releases"]) for m in mods), default=1)
     try:
         for step in range(steps):
             spec_path = derived_inputs(spec, mods, step, work, assets)
@@ -942,10 +1006,32 @@ def build_site(spec, mods, assets, out, home):
         shutil.rmtree(work, ignore_errors=True)
 
 
+def check_coming_site(m, out, files, front, problems):
+    """A mod that is coming is on the front page and in DMM with its picture, and offers nothing to install."""
+    rel = f"mods/{m['id']}.json"
+    if rel not in files:
+        problems.add("site", f"{rel} is not written: DMM would not show what is coming")
+        return
+    listing = load_json(os.path.join(out, *rel.split("/")))
+    if listing.get("availability") != "unavailable" or "release" in listing:
+        problems.add("site", f"{rel} must be unavailable, with nothing to install")
+    if not listing.get("images") or f"media/{m['id']}/teaser.jpg" not in files:
+        problems.add("site", f"{m['id']}'s teaser picture is not served")
+    bad = sorted(claims(listing.get("description", "")))
+    if bad:
+        problems.add("site", f"the {m['id']} description claims build(s) {bad}, and it has nothing out to prove")
+    if html.escape(m["listing"]["name"], quote=False) not in front:
+        problems.add("site", f"the front page does not show {m['id']}")
+
+
 def check_site(spec, mods, out, problems, previous=None):
     """The built tree must serve what the manifests say, and everything the live store served before."""
     files = set(open(os.path.join(out, ".dmm-source-files"), encoding="utf-8").read().split())
+    front = open(os.path.join(out, "index.html"), encoding="utf-8").read()
     for m in mods:
+        if not m["releases"]:
+            check_coming_site(m, out, files, front, problems)
+            continue
         for r in m["releases"]:
             p = os.path.join(out, "files", r["asset"]["name"])
             if not os.path.isfile(p) or sha256_file(p) != r["asset"]["sha256"]:
@@ -972,8 +1058,12 @@ def check_site(spec, mods, out, problems, previous=None):
         except (urllib.error.URLError, OSError) as e:
             problems.add("site", f"could not read what the live store serves ({e})")
             return
+        # A teaser's picture goes when its mod comes out: the release's own pictures take its place.
+        out_now = {m["id"] for m in released(mods)}
+        gone = lambda rel: re.fullmatch(r"media/([a-z0-9-]+)/teaser\.jpg", rel) and rel.split("/")[1] in out_now
         for rel in sorted(before - files):
-            problems.add("site", f"{rel} is served now and would disappear")
+            if not gone(rel):
+                problems.add("site", f"{rel} is served now and would disappear")
 
 
 # ---------------------------------------------------------------------------------------------------- commands
@@ -1298,6 +1388,17 @@ def cmd_record(args):
             m["releases"][old[r["version"]]] = r
         else:
             m["releases"].append(r)
+        if m["status"] == "upcoming":
+            # Its first release: the mod is out, and the release's pictures take the teaser's place.
+            m["status"] = "released"
+            t = m["listing"].pop("teaser", None)
+            if t:
+                m["listing"]["made"].pop(t["image"], None)
+                pic = os.path.join(os.path.dirname(path), t["image"])
+                if os.path.isfile(pic):
+                    os.remove(pic)
+                say(f"it was coming and is released now (\"early\" is the other choice); its teaser {t['image']} is "
+                    "removed: say in listing.made how each of the release's pictures was made")
         with open(path, "w", encoding="utf-8", newline="\n") as f:
             f.write(dump_json(m))
         say(f"wrote {r['version']} into skins/{o['--mod']}/manifest.json")

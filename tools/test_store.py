@@ -8,6 +8,7 @@ import struct
 import sys
 import tempfile
 import unittest
+import unittest.mock
 import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -208,6 +209,118 @@ class TheSchema(Fixture):
         src = json.load(open(path, encoding="utf-8"))
         bundle = json.load(open(src["mods"][0]["bundle"], encoding="utf-8"))
         self.assertEqual(bundle["previews"], [{"out": "cover.jpg", "made": "blender"}])
+
+
+def coming(folder, mod="next"):
+    """A mod that is coming: a teaser picture and its copy in its folder, no releases."""
+    with open(os.path.join(folder, "teaser.jpg"), "wb") as f:
+        f.write(b"\xff\xd8\xff\xe0 a teaser")
+    with open(os.path.join(folder, "page.html"), "w", encoding="utf-8") as f:
+        f.write("<h1>Next</h1>\n<p>Soon.</p>\n")
+    return {"schema": store.SCHEMA_ID, "id": mod, "status": "upcoming", "rights": "cleared",
+            "source": {"repo": f"someone/deadlock-{mod}", "mod_toml": "mod.toml"},
+            "listing": {"name": "Next", "author": "someone", "hero": "Abrams", "hero_id": "abrams",
+                        "content_type": "skins", "nsfw": False, "description": "The next one.", "tags": ["abrams"],
+                        "link": "https://example.dev/skins/", "tagline": "Wait for it.", "blurb": "Something is coming.",
+                        "links": [], "page": "page.html", "sections": [], "preselect": [],
+                        "made": {"teaser.jpg": "blender"},
+                        "teaser": {"image": "teaser.jpg", "date": "2026-12-05", "when": "Soon"}},
+            "releases": [], "proofs": [], "_rel": f"skins/{mod}/manifest.json", "_dir": folder}
+
+
+class Coming(Fixture):
+    def setUp(self):
+        super().setUp()
+        self.schema = json.load(open(os.path.join(store.ROOT, "schema", "mod.schema.json"), encoding="utf-8"))
+        self.next = coming(self.dir)
+
+    def problems(self, m):
+        p = store.Problems()
+        store.check_conventions(SPEC, m, p)
+        store.check_proofs(m, p)
+        store.check_claims(m, {}, p)
+        return [str(x) for x in p.items]
+
+    def test_a_mod_that_is_coming_is_valid_with_no_releases(self):
+        m = {k: v for k, v in self.next.items() if not k.startswith("_")}
+        self.assertEqual(store.validate(m, self.schema, self.schema), [])
+        self.assertEqual(self.problems(self.next), [])
+
+    def test_it_needs_its_teaser_and_only_that_picture_and_nothing_to_install(self):
+        m = copy.deepcopy(self.next)
+        del m["listing"]["teaser"]
+        self.assertTrue(any("needs listing.teaser" in x for x in self.problems(m)))
+        m = copy.deepcopy(self.next)
+        m["listing"]["made"]["cover.jpg"] = "game"
+        self.assertTrue(any("name nothing else" in x for x in self.problems(m)))
+        m = copy.deepcopy(self.next)
+        m["listing"]["preselect"] = ["voice"]
+        self.assertTrue(any("come with a release's zip" in x for x in self.problems(m)))
+        with open(os.path.join(self.dir, "teaser.jpg"), "wb") as f:
+            f.write(b"GIF89a not a jpeg")
+        self.assertTrue(any("not a JPEG or PNG" in x for x in self.problems(self.next)))
+        with open(os.path.join(self.dir, "teaser.jpg"), "wb") as f:
+            f.write(b"\xff\xd8\xff" + b"0" * store.TEASER_MAX)
+        self.assertTrue(any("KiB" in x for x in self.problems(self.next)))
+
+    def test_it_claims_no_build(self):
+        m = copy.deepcopy(self.next)
+        m["listing"]["blurb"] = "Proven on build 6897."
+        self.assertTrue(any("claims build(s) [6897]" in x for x in self.problems(m)))
+
+    def test_a_released_mod_has_a_release_and_no_teaser(self):
+        m = copy.deepcopy(self.next)
+        m["status"] = "released"
+        self.assertTrue(any("needs a release" in x for x in self.problems(m)))
+        r, _ = manifest_for(self.zip)
+        r["_dir"] = self.dir
+        r["listing"]["teaser"] = {"image": "teaser.jpg", "date": "2026-12-05"}
+        self.assertTrue(any("listing.teaser is for a mod that is coming" in x for x in self.problems(r)))
+
+    def test_it_comes_after_what_is_out_and_collides_with_nothing(self):
+        out, _ = manifest_for(self.zip)
+        p = store.Problems()
+        store.check_collisions([self.next, out], {}, p)
+        self.assertEqual(p.items, [])
+        self.assertEqual([m["id"] for m in store.released([self.next, out])], ["demo"])
+
+    def test_the_site_gets_it_as_an_upcoming_listing_with_its_page(self):
+        out, _ = manifest_for(self.zip)
+        out["_dir"] = os.path.join(self.dir, "demo")
+        os.makedirs(out["_dir"])
+        open(os.path.join(out["_dir"], "page.html"), "w").write("<h1>Demo</h1>")
+        spec = dict(SPEC, source_id="s", name="S", authors={}, taxonomy="taxonomy.json", icon="icon.png", page={})
+        path = store.derived_inputs(spec, [out, self.next], 0, os.path.join(self.dir, "work"), {("demo", 0): self.zip})
+        src = json.load(open(path, encoding="utf-8"))
+        self.assertEqual([e["id"] for e in src["mods"]], ["demo"])
+        u = src["upcoming"][0]
+        self.assertEqual((u["id"], u["title"], u["hero_id"], u["made"], u["date"], u["when"], u["in_manager"]),
+                         ("next", "Next", "abrams", "blender", "2026-12-05", "Soon", True))
+        self.assertEqual((u["note"], u["tagline"]), ("Something is coming.", "Wait for it."))
+        self.assertTrue(os.path.isfile(u["page"]) and os.path.isfile(u["image"]))
+
+    def test_its_first_release_makes_it_released_and_retires_the_teaser(self):
+        folder = os.path.join(store.ROOT, "skins", "zz-test-coming")
+        os.makedirs(folder)
+        try:
+            m = coming(folder, "zz-test-coming")
+            with open(os.path.join(folder, "manifest.json"), "w", encoding="utf-8") as f:
+                f.write(store.dump_json({k: v for k, v in m.items() if not k.startswith("_")}))
+            baseline = os.path.join(self.dir, "baseline.tsv")
+            with open(baseline, "w", encoding="utf-8") as f:
+                f.write("# magician baseline build=6897\nvalve/other.vmdl_c\t0000abcd\t4\n")
+            out = io.StringIO()
+            with unittest.mock.patch("sys.stdout", out):
+                store.cmd_record(["--mod", "zz-test-coming", "--zip", self.zip, "--baseline", baseline, "--write"])
+            got = json.load(open(os.path.join(folder, "manifest.json"), encoding="utf-8"))
+            self.assertEqual((got["status"], len(got["releases"])), ("released", 1))
+            self.assertNotIn("teaser", got["listing"])
+            self.assertNotIn("teaser.jpg", got["listing"]["made"])
+            self.assertFalse(os.path.exists(os.path.join(folder, "teaser.jpg")))
+            self.assertIn("it was coming", out.getvalue())
+        finally:
+            import shutil
+            shutil.rmtree(folder)
 
 
 class Proofs(Fixture):
