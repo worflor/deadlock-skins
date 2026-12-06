@@ -196,7 +196,7 @@ class TheSchema(Fixture):
         store.check_conventions(SPEC, m, p)
         said = " ".join(map(str, p.items))
         self.assertIn("does not say how shot.png was made", said)
-        self.assertIn("names old.png, which no release shows", said)
+        self.assertIn("names old.png, which the store does not show", said)
 
     def test_the_site_gets_how_each_picture_was_made(self):
         m = copy.deepcopy(self.m)
@@ -260,7 +260,7 @@ class Coming(Fixture):
             f.write(b"GIF89a not a jpeg")
         self.assertTrue(any("not a JPEG or PNG" in x for x in self.problems(self.next)))
         with open(os.path.join(self.dir, "teaser.jpg"), "wb") as f:
-            f.write(b"\xff\xd8\xff" + b"0" * store.TEASER_MAX)
+            f.write(b"\xff\xd8\xff" + b"0" * store.PICTURE_MAX)
         self.assertTrue(any("KiB" in x for x in self.problems(self.next)))
 
     def test_it_claims_no_build(self):
@@ -321,6 +321,60 @@ class Coming(Fixture):
         finally:
             import shutil
             shutil.rmtree(folder)
+
+
+class ListingPictures(Fixture):
+    """A released mod's own pictures, held in its folder: the store shows them in place of the zip's previews."""
+
+    def setUp(self):
+        super().setUp()
+        self.schema = read_json(os.path.join(store.ROOT, "schema", "mod.schema.json"))
+        self.m, _ = manifest_for(self.zip)
+        self.m["_dir"] = self.dir
+        write_text(os.path.join(self.dir, "page.html"), "<h1>Demo</h1>")
+        for name in ("hero.jpg", "detail.png"):
+            with open(os.path.join(self.dir, name), "wb") as f:
+                f.write(b"\xff\xd8\xff\xe0 a picture" if name.endswith(".jpg") else b"\x89PNG\r\n\x1a\n a picture")
+        self.m["listing"]["pictures"] = ["hero.jpg", "detail.png"]
+        self.m["listing"]["made"] = {"hero.jpg": "blender", "detail.png": "blender"}
+
+    def problems(self, m):
+        p = store.Problems()
+        store.check_conventions(SPEC, m, p)
+        return [str(x) for x in p.items]
+
+    def test_they_stand_in_for_the_previews_and_made_says_how_each_was_made(self):
+        m = {k: v for k, v in self.m.items() if not k.startswith("_")}
+        self.assertEqual(store.validate(m, self.schema, self.schema), [])
+        self.assertEqual(self.problems(self.m), [])
+        self.assertEqual(store.shown_pictures(self.m), ["hero.jpg", "detail.png"])
+        m = copy.deepcopy(self.m)
+        m["listing"]["made"] = {p: "game" for p in self.m["releases"][0]["previews"]}
+        got = self.problems(m)
+        self.assertTrue(any("does not say how hero.jpg was made" in x for x in got), got)
+        self.assertTrue(any("which the store does not show" in x for x in got), "the zip's previews are not shown now")
+
+    def test_each_is_a_small_jpeg_or_png_in_the_folder(self):
+        m = copy.deepcopy(self.m)
+        m["listing"]["pictures"].append("gone.jpg")
+        m["listing"]["made"]["gone.jpg"] = "blender"
+        self.assertTrue(any("gone.jpg is not in the folder" in x for x in self.problems(m)))
+        with open(os.path.join(self.dir, "hero.jpg"), "wb") as f:
+            f.write(b"\xff\xd8\xff" + b"0" * store.PICTURE_MAX)
+        self.assertTrue(any("KiB" in x for x in self.problems(self.m)))
+
+    def test_a_mod_that_is_coming_shows_its_teaser_instead(self):
+        n = coming(self.dir)
+        n["listing"]["pictures"] = ["hero.jpg"]
+        self.assertTrue(any("shows its teaser" in x for x in self.problems(n)))
+
+    def test_magician_gets_them_with_how_each_was_made(self):
+        spec = dict(SPEC, source_id="s", name="S", authors={}, taxonomy="taxonomy.json", icon="icon.png", page={})
+        path = store.derived_inputs(spec, [self.m], 0, os.path.join(self.dir, "work"), {("demo", 0): self.zip})
+        e = read_json(path)["mods"][0]
+        self.assertEqual([(os.path.basename(p["image"]), p["made"]) for p in e["pictures"]],
+                         [("hero.jpg", "blender"), ("detail.png", "blender")])
+        self.assertTrue(all(os.path.isfile(p["image"]) for p in e["pictures"]))
 
 
 class Proofs(Fixture):

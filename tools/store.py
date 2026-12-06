@@ -42,8 +42,9 @@ CACHE = os.path.join(ROOT, ".cache")
 UA = "deadlock-skins-store-check"
 # The fields a routine pull request may change: proofs and the compatibility each release claims from them.
 ROUTINE_RELEASE_FIELDS = {"proven_on", "pending_on", "valve_check"}
-# A teaser picture lives in the repository (a release's pictures live in its zip), so it stays small.
-TEASER_MAX = 1024 * 1024
+# A picture the repository holds (a teaser, or a listing's own pictures) stays small. A release's previews live in
+# its zip.
+PICTURE_MAX = 1024 * 1024
 # "proven on build 6868", "tested on Deadlock builds 6865 and 6866", "works on build 6871": a claim that bytes were
 # seen working on a build. "Built for build N" is not one (it says what the release was made against).
 CLAIM = re.compile(r"\b(?:proven|tested|works|working|verified)\b[^.\n]{0,60}?\bbuilds?\s+"
@@ -85,6 +86,16 @@ def load_json(path):
         return json.load(f)
 
 
+def read_text(path):
+    with open(path, encoding="utf-8") as f:
+        return f.read()
+
+
+def read_bytes(path):
+    with open(path, "rb") as f:
+        return f.read()
+
+
 def dump_json(value):
     return json.dumps(value, indent=2, ensure_ascii=False) + "\n"
 
@@ -96,7 +107,7 @@ def validate(value, schema, root, where="$"):
     can never say more than this checks."""
     known = {"$schema", "$id", "title", "description", "$defs", "$ref", "type", "properties", "required",
              "additionalProperties", "items", "enum", "const", "pattern", "minLength", "minItems", "maxItems",
-             "minimum", "maximum"}
+             "uniqueItems", "minimum", "maximum"}
     unknown = set(schema) - known
     if unknown:
         raise ValueError(f"the schema uses {sorted(unknown)}, which tools/store.py does not check")
@@ -133,6 +144,8 @@ def validate(value, schema, root, where="$"):
             out.append(f"{where}: needs at least {schema['minItems']} item(s)")
         if "maxItems" in schema and len(value) > schema["maxItems"]:
             out.append(f"{where}: at most {schema['maxItems']} item(s)")
+        if schema.get("uniqueItems") and len({json.dumps(v, sort_keys=True) for v in value}) != len(value):
+            out.append(f"{where}: must not repeat an item")
         if "items" in schema:
             for i, v in enumerate(value):
                 out += validate(v, schema["items"], root, f"{where}[{i}]")
@@ -224,22 +237,36 @@ def check_coming(m, problems):
     if L["sections"] or L["preselect"]:
         problems.add(where, "listing.sections and listing.preselect come with a release's zip; a mod that is coming has "
                             "neither yet")
+    if "pictures" in L:
+        problems.add(where, "listing.pictures are a released mod's; a mod that is coming shows its teaser")
     t = L.get("teaser")
     if not t:
         problems.add(where, "a mod that is coming needs listing.teaser: its picture and the day it was announced")
         return
-    p = os.path.join(m["_dir"], t["image"])
-    if not os.path.isfile(p):
-        problems.add(where, f"listing.teaser.image {t['image']} is not in the folder")
-    else:
-        head = open(p, "rb").read(8)
-        if not (head.startswith(b"\xff\xd8\xff") or head.startswith(b"\x89PNG\r\n\x1a\n")):
-            problems.add(where, f"{t['image']} is not a JPEG or PNG")
-        if os.path.getsize(p) > TEASER_MAX:
-            problems.add(where, f"{t['image']} is over {TEASER_MAX // 1024} KiB: the repository holds it, so keep it small "
-                                "(the store serves it as a JPEG of at most 1920 px either way)")
+    check_picture(m, t["image"], "listing.teaser.image", problems)
     if set(L["made"]) != {t["image"]}:
         problems.add(where, f"listing.made must say how {t['image']} was made, and name nothing else")
+
+
+def check_picture(m, name, field, problems):
+    """A picture the repository holds: in the mod's folder, a JPEG or PNG, and small."""
+    where, p = m["_rel"], os.path.join(m["_dir"], name)
+    if not os.path.isfile(p):
+        problems.add(where, f"{field} {name} is not in the folder")
+        return
+    with open(p, "rb") as f:
+        head = f.read(8)
+    if not (head.startswith(b"\xff\xd8\xff") or head.startswith(b"\x89PNG\r\n\x1a\n")):
+        problems.add(where, f"{name} is not a JPEG or PNG")
+    if os.path.getsize(p) > PICTURE_MAX:
+        problems.add(where, f"{name} is over {PICTURE_MAX // 1024} KiB: the repository holds it, so keep it small "
+                            "(the store serves it as a JPEG of at most 1920 px either way)")
+
+
+def shown_pictures(m):
+    """The pictures the store and DMM show for a released mod: the listing's own, or else its releases' previews."""
+    L = m["listing"]
+    return list(L["pictures"]) if L.get("pictures") else [p for r in m["releases"] for p in r["previews"]]
 
 
 def check_conventions(spec, m, problems):
@@ -264,11 +291,13 @@ def check_conventions(spec, m, problems):
         problems.add(where, "releases must be oldest first")
     if [r["date"] for r in m["releases"]] != sorted(r["date"] for r in m["releases"]):
         problems.add(where, "release dates must not go backwards")
-    shown = {p for r in m["releases"] for p in r["previews"]}
+    for p in m["listing"].get("pictures", []):
+        check_picture(m, p, "listing.pictures:", problems)
+    shown = set(shown_pictures(m))
     for p in sorted(shown - set(m["listing"]["made"])):
         problems.add(where, f"listing.made does not say how {p} was made")
     for p in sorted(set(m["listing"]["made"]) - shown):
-        problems.add(where, f"listing.made names {p}, which no release shows")
+        problems.add(where, f"listing.made names {p}, which the store does not show")
     for i, r in enumerate(m["releases"]):
         w = f"{where} releases[{i}] ({r['version']})"
         if r["asset"]["tag"] != f"{m['id']}-{r['version']}":
@@ -769,7 +798,7 @@ def withheld_terms(privacy_file=None):
     from the PRIVACY_WALL secret, a maintainer's machine from a file. Without them the wall fails closed."""
     raw = os.environ.get("PRIVACY_WALL", "")
     if privacy_file:
-        raw += "\n" + open(privacy_file, encoding="utf-8").read()
+        raw += "\n" + read_text(privacy_file)
     terms = sorted({fold(t) for t in re.split(r"[\n,]", raw) if fold(t)})
     return terms
 
@@ -815,7 +844,7 @@ def repo_sources(root=ROOT):
     for rel in sorted(x for x in r.stdout.decode().split("\0") if x):
         p = os.path.join(root, rel)
         if os.path.isfile(p):
-            yield rel, rel + "\n" + readable(open(p, "rb").read())
+            yield rel, rel + "\n" + readable(read_bytes(p))
 
 
 def tree_sources(out):
@@ -825,7 +854,7 @@ def tree_sources(out):
             rel = os.path.relpath(p, out).replace(os.sep, "/")
             if f.endswith(".zip"):
                 continue  # the zips are scanned as assets
-            yield f"site/{rel}", rel + "\n" + readable(open(p, "rb").read())
+            yield f"site/{rel}", rel + "\n" + readable(read_bytes(p))
 
 
 def event_sources(event_path, root=ROOT):
@@ -867,7 +896,7 @@ def pinned_magician():
     a = lock["assets"][key]
     home = os.path.join(CACHE, "magician", f"{lock['version']}-{key}")
     stamp = os.path.join(home, ".sha256")
-    if os.path.isfile(stamp) and open(stamp).read().strip() == a["sha256"]:
+    if os.path.isfile(stamp) and read_text(stamp).strip() == a["sha256"]:
         return home
     url = f"https://github.com/{lock['repo']}/releases/download/{lock['tag']}/{a['name']}"
     with http(url, timeout=300) as r:
@@ -885,7 +914,8 @@ def pinned_magician():
     exe = os.path.join(home, "magician.exe" if key.startswith("windows") else "magician")
     if not key.startswith("windows"):
         os.chmod(exe, 0o755)
-    open(stamp, "w").write(a["sha256"] + "\n")
+    with open(stamp, "w", encoding="utf-8", newline="\n") as f:
+        f.write(a["sha256"] + "\n")
     return home
 
 
@@ -935,7 +965,8 @@ def derived_inputs(spec, mods, step, work, assets):
                   "mods": [{"slug": c["id"], "name": c["name"], "order": c["order"], "description": c["description"],
                             "optional": c["optional"]} for c in r["components"]],
                   "scenes": [{"hero": s} for s in r["scenes"]],
-                  "previews": [{"out": p, "made": L["made"][p]} for p in r["previews"]]}
+                  # With pictures of its own, the listing does not show the zip's previews, so they say nothing.
+                  "previews": [{"out": p, "made": L["made"].get(p)} for p in r["previews"]]}
         with open(os.path.join(d, "package", "bundle.json"), "w", encoding="utf-8", newline="\n") as f:
             f.write(dump_json(bundle))
         with open(os.path.join(d, "mod.toml"), "w", encoding="utf-8", newline="\n") as f:
@@ -945,7 +976,7 @@ def derived_inputs(spec, mods, step, work, assets):
             for p in m["proofs"]:
                 f.write(f"{p['build']}\t{p['date']}\t{p['proof']}\t{p['owner']}\t{p['file']}\t{p['crc32']}\t"
                         f"{p['sha256']}\t-\t{p['evidence_sha256']}\n")
-        page = open(os.path.join(m["_dir"], L["page"]), encoding="utf-8").read()
+        page = read_text(os.path.join(m["_dir"], L["page"]))
         blurb = L["blurb"]
         if m["status"] == "early":
             note = status_line(m)
@@ -958,6 +989,9 @@ def derived_inputs(spec, mods, step, work, assets):
              "tagline": L["tagline"], "blurb": blurb, "links": L["links"], "mod_toml": os.path.join(d, "mod.toml")}
         if not L["tagline"]:
             del e["tagline"]
+        if L.get("pictures"):
+            # The listing's own pictures stand in for the zip's previews: a new picture is no new release.
+            e["pictures"] = [{"image": os.path.join(m["_dir"], p), "made": L["made"][p]} for p in L["pictures"]]
         if m["status"] == "early":
             e["badge"] = "early"  # a pill beside the version, from the Magician release after 0.2.0 (0.2.0 ignores it)
         entries.append(e)
@@ -1032,8 +1066,8 @@ def check_coming_site(m, out, files, front, problems):
 
 def check_site(spec, mods, out, problems, previous=None):
     """The built tree must serve what the manifests say, and everything the live store served before."""
-    files = set(open(os.path.join(out, ".dmm-source-files"), encoding="utf-8").read().split())
-    front = open(os.path.join(out, "index.html"), encoding="utf-8").read()
+    files = set(read_text(os.path.join(out, ".dmm-source-files")).split())
+    front = read_text(os.path.join(out, "index.html"))
     for m in mods:
         if not m["releases"]:
             check_coming_site(m, out, files, front, problems)
