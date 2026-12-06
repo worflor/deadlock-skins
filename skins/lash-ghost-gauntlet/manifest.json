@@ -1,0 +1,100 @@
+{
+  "schema": "deadlock-skins.mod/1",
+  "id": "lash-ghost-gauntlet",
+  "status": "released",
+  "rights": "cleared",
+  "source": {
+    "repo": "worflor/deadlock-lash-grey-sweatpants",
+    "mod_toml": "model-replacements/lash-grey-sweatpants/ghost-gauntlet/mod.toml"
+  },
+  "listing": {
+    "name": "Lash's Ghost Gauntlet",
+    "author": "woflo",
+    "hero": "Lash",
+    "hero_id": "lash",
+    "content_type": "skins",
+    "nsfw": false,
+    "description": "Lash's gauntlet as see-through ghost glass with teal light in its creases, for any Lash. Cosmetic only.",
+    "tags": [
+      "lash",
+      "weapon",
+      "gauntlet",
+      "glass",
+      "cosmetic"
+    ],
+    "link": "https://woflo.dev/deadlock-skins/",
+    "tagline": "You can see his hand through it.",
+    "blurb": "The grey-sweatpants skin's glass gauntlet, on its own, for any Lash.",
+    "links": [],
+    "page": "page.html",
+    "sections": [],
+    "preselect": [],
+    "made": {
+      "lead-fragrance.jpg": "blender",
+      "close.jpg": "game",
+      "inspect.jpg": "game"
+    },
+    "pictures": [
+      "lead-fragrance.jpg",
+      "close.jpg",
+      "inspect.jpg"
+    ]
+  },
+  "releases": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-05",
+      "build": "release1",
+      "built_for": 6897,
+      "components": [
+        {
+          "id": "lash-ghost-gauntlet",
+          "name": "Lash's Ghost Gauntlet",
+          "description": "Lash's gauntlet as see-through ghost glass with glowing creases. The gauntlet's material only: it goes on any Lash. Cosmetic only.",
+          "order": 0,
+          "optional": false,
+          "pak": "files/0000-lash-ghost-gauntlet/pak09_dir.vpk",
+          "slot": 9,
+          "sha256": "9ec5d2babdb7c1d4ea005b6e09aa6caa79ccb43cdfbb15a5d36a4abb05819681",
+          "size": 8406787
+        }
+      ],
+      "scenes": [],
+      "previews": [
+        "cover.jpg",
+        "in-game-close.jpg",
+        "in-game-turn.jpg"
+      ],
+      "asset": {
+        "tag": "lash-ghost-gauntlet-1.0.0",
+        "name": "LashGhostGauntlet_1.0.0.zip",
+        "url": "https://github.com/worflor/deadlock-skins/releases/download/lash-ghost-gauntlet-1.0.0/LashGhostGauntlet_1.0.0.zip",
+        "size": 1570583,
+        "sha256": "ac1ca0f825d29aee9ec1f904810a492d55fbf18b01e72de6b6dcca7ade813bdf"
+      },
+      "served": "https://woflo.dev/deadlock-skins/files/LashGhostGauntlet_1.0.0.zip",
+      "valve_check": {
+        "baseline_build": 6897,
+        "files": 7,
+        "listing_sha256": "adc23ca7c223a31b499e86e5348e1589768089caee90592fa10269f45222b8ac",
+        "identical": 0
+      },
+      "proven_on": [
+        6897
+      ],
+      "pending_on": []
+    }
+  ],
+  "proofs": [
+    {
+      "build": 6897,
+      "date": "2026-12-06",
+      "proof": "2c046c210bda4c14",
+      "owner": "lash_ghost_gauntlet",
+      "file": "pak09_dir.vpk",
+      "crc32": "a3a44f55",
+      "sha256": "9ec5d2babdb7c1d4ea005b6e09aa6caa79ccb43cdfbb15a5d36a4abb05819681",
+      "evidence_sha256": "ac26f14ce32280ada5771e9115854f6f2df349289c236affe20c7ef391c6df12"
+    }
+  ]
+}
