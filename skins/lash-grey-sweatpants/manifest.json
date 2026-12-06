@@ -1,0 +1,102 @@
+{
+  "schema": "deadlock-skins.mod/1",
+  "id": "lash-grey-sweatpants",
+  "status": "released",
+  "rights": "cleared",
+  "source": {
+    "repo": "worflor/deadlock-lash-grey-sweatpants",
+    "mod_toml": "model-replacements/lash-grey-sweatpants/mod.toml"
+  },
+  "listing": {
+    "name": "Lash in nothing but grey sweatpants",
+    "author": "woflo",
+    "hero": "Lash",
+    "hero_id": "lash",
+    "content_type": "skins",
+    "nsfw": false,
+    "description": "lash but the only thing he owns is grey sweatpants. Glass gauntlet, gym chalk on his slams, a ghost rope and whip, new HUD art. Cosmetic only.",
+    "tags": [
+      "lash",
+      "skin",
+      "sweatpants",
+      "shirtless",
+      "vfx",
+      "hud",
+      "animations",
+      "hero-page",
+      "cosmetic"
+    ],
+    "link": "https://woflo.dev/deadlock-skins/",
+    "tagline": "it's grey sweatpants season.",
+    "blurb": "Lash in grey sweatpants, bare feet and a gauntlet made of glass. He checks himself out in it every time he reloads.",
+    "links": [],
+    "page": "page.html",
+    "sections": [],
+    "preselect": [],
+    "alternatives": [
+      "maid-lash"
+    ]
+  },
+  "releases": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-05",
+      "build": "release1",
+      "built_for": 6897,
+      "components": [
+        {
+          "id": "lash-grey-sweatpants",
+          "name": "Lash in nothing but grey sweatpants",
+          "description": "Lash skin: the sweatpants, the glass gauntlet, chalk and glass effects, the spectral rope, cables and whip, hero cards and his animations. Cosmetic only.",
+          "order": 0,
+          "optional": false,
+          "pak": "files/0000-lash-grey-sweatpants/pak10_dir.vpk",
+          "slot": 10,
+          "sha256": "dbb4b059c3949b28c0b25c9830a4c350fcf5702c86d319e52a9dd8e72e4f39c5",
+          "size": 37099471
+        }
+      ],
+      "scenes": [],
+      "previews": [
+        "cover.jpg",
+        "lash-between-rounds.png",
+        "lash-admiring-the-glass.png",
+        "lash-death-slam.png",
+        "lash-ground-strike.png",
+        "lash-flog.png",
+        "lash-grapple.png",
+        "cold-shoulder.jpg"
+      ],
+      "asset": {
+        "tag": "lash-grey-sweatpants-1.0.0",
+        "name": "LashGreySweatpants_1.0.0.zip",
+        "url": "https://github.com/worflor/deadlock-skins/releases/download/lash-grey-sweatpants-1.0.0/LashGreySweatpants_1.0.0.zip",
+        "size": 25870771,
+        "sha256": "e9068b3a062fb663618b5f766d0b662bd611710ac8489629771a6ee4ae522c66"
+      },
+      "served": "https://woflo.dev/deadlock-skins/files/LashGreySweatpants_1.0.0.zip",
+      "valve_check": {
+        "baseline_build": 6897,
+        "files": 145,
+        "listing_sha256": "9d90ed6b9559eb864ecf8ca2c8f2a830b01884db59c5766e4b7488f1628484d4",
+        "identical": 0
+      },
+      "proven_on": [
+        6897
+      ],
+      "pending_on": []
+    }
+  ],
+  "proofs": [
+    {
+      "build": 6897,
+      "date": "2026-12-05",
+      "proof": "7496868e42e49b86",
+      "owner": "lash_grey_sweatpants",
+      "file": "pak10_dir.vpk",
+      "crc32": "9701f484",
+      "sha256": "dbb4b059c3949b28c0b25c9830a4c350fcf5702c86d319e52a9dd8e72e4f39c5",
+      "evidence_sha256": "47f262163e593227b8f3303e71bb8a1fb31bb8ac38a7c76a8a27eade9f0dce07"
+    }
+  ]
+}

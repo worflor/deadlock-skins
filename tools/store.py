@@ -631,11 +631,12 @@ def read_ledger(path):
 
 def public_proofs(m, ledger_rows):
     """Every row of every proof that holds one of the manifest's paks, merged with what the manifest has (a row
-    stands alone, so a union is the merge), sorted."""
+    stands alone, so a union is the merge), sorted. A proof the manifest had for a pak no release ships any more (an
+    unpublished release recorded again with rebuilt paks) goes: check refuses it, and it proves nothing shipped."""
     shipped = {c["sha256"] for r in m["releases"] for c in r["components"]}
-    groups = proofs_by_id(ledger_rows)
-    keep = {k for k, pairs in groups.items() if {s for _, s in pairs} & shipped}
-    rows = {tuple(sorted(p.items())): p for p in m["proofs"]}
+    holds = lambda rows: {k for k, pairs in proofs_by_id(rows).items() if {s for _, s in pairs} & shipped}
+    keep, still = holds(ledger_rows), holds(m["proofs"])
+    rows = {tuple(sorted(p.items())): p for p in m["proofs"] if (p["build"], p["proof"]) in still}
     for p in ledger_rows:
         if (p["build"], p["proof"]) in keep:
             rows.setdefault(tuple(sorted(p.items())), p)
