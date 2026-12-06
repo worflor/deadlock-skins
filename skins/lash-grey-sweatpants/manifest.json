@@ -38,14 +38,26 @@
     ],
     "made": {
       "cover.jpg": "blender",
-      "lash-between-rounds.png": "game",
-      "lash-admiring-the-glass.png": "game",
-      "lash-death-slam.png": "game",
-      "lash-ground-strike.png": "game",
-      "lash-flog.png": "game",
-      "lash-grapple.png": "game",
+      "glass-act.jpg": "blender",
+      "lash-between-rounds.jpg": "game",
+      "lash-admiring-the-glass.jpg": "game",
+      "lash-death-slam.jpg": "game",
+      "lash-ground-strike.jpg": "game",
+      "lash-flog.jpg": "game",
+      "lash-grapple.jpg": "game",
       "cold-shoulder.jpg": "blender"
-    }
+    },
+    "pictures": [
+      "cover.jpg",
+      "glass-act.jpg",
+      "lash-between-rounds.jpg",
+      "lash-admiring-the-glass.jpg",
+      "lash-death-slam.jpg",
+      "lash-ground-strike.jpg",
+      "lash-flog.jpg",
+      "lash-grapple.jpg",
+      "cold-shoulder.jpg"
+    ]
   },
   "releases": [
     {

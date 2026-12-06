@@ -36,14 +36,27 @@
     "sections": [],
     "preselect": [],
     "made": {
-      "cover.png": "game",
-      "viscous-hero.png": "game",
-      "viscous-puddle-punch.png": "game",
-      "viscous-splatter.png": "game",
-      "viscous-cube.png": "game",
-      "viscous-goo-ball.png": "game",
-      "viscous-hud-portrait.png": "game"
-    }
+      "meme-wide.jpg": "blender",
+      "hero-showcase.jpg": "blender",
+      "goo-ball-studio.jpg": "blender",
+      "in-game-hero-fire.jpg": "game",
+      "in-game-puddle-punch.jpg": "game",
+      "in-game-splatter.jpg": "game",
+      "in-game-cube.jpg": "game",
+      "in-game-goo-ball.jpg": "game",
+      "face-lead.jpg": "blender"
+    },
+    "pictures": [
+      "meme-wide.jpg",
+      "face-lead.jpg",
+      "hero-showcase.jpg",
+      "goo-ball-studio.jpg",
+      "in-game-hero-fire.jpg",
+      "in-game-puddle-punch.jpg",
+      "in-game-splatter.jpg",
+      "in-game-cube.jpg",
+      "in-game-goo-ball.jpg"
+    ]
   },
   "releases": [
     {
