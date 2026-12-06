@@ -103,6 +103,14 @@ own: files in its folder (JPEG or PNG, at most 1 MiB each, since the repository 
 its page, on its card and in DMM. The zip keeps its previews for its README. A picture belongs to the listing, not
 the release, so new pictures need no new release, and DMM offers no update for them.
 
+### The lead picture
+
+Every mod leads with a promo render, and the leads are one set: 1920x1080, no baked-in type (the store and DMM print
+the name; a meme's own caption, where the caption is the joke, is the exception), the subject in the middle of the
+frame, and the same fine film grain. The middle matters: DMM cuts the first picture to the middle on its store card
+(192 px tall) and behind the title on the mod's page (about 4:1); only the gallery shows it whole.
+`python tools/lead.py <render> <out.jpg> [--focus X]` frames it, grains it and keeps it under the size limit.
+
 ### How a picture was made
 
 Every picture the store shows carries a small badge in the store saying how it was made, so a player can tell what
