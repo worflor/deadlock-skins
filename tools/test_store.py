@@ -378,6 +378,13 @@ class ListingPictures(Fixture):
         n["listing"]["pictures"] = ["hero.jpg"]
         self.assertTrue(any("shows its teaser" in x for x in self.problems(n)))
 
+    def test_magician_gets_the_source_description(self):
+        spec = dict(SPEC, source_id="s", name="S", authors={}, taxonomy="taxonomy.json", icon="icon.png",
+                    page={}, description="Cosmetic skins and weapon mods for Deadlock.")
+        work = os.path.join(self.dir, "work")
+        path = store.derived_inputs(spec, [self.m], 0, work, {("demo", 0): self.zip})
+        self.assertEqual(read_json(path)["description"], spec["description"])
+
     def test_magician_gets_them_with_how_each_was_made(self):
         spec = dict(SPEC, source_id="s", name="S", authors={}, taxonomy="taxonomy.json", icon="icon.png", page={})
         path = store.derived_inputs(spec, [self.m], 0, os.path.join(self.dir, "work"), {("demo", 0): self.zip})

@@ -1010,6 +1010,8 @@ def derived_inputs(spec, mods, step, work, assets):
             u["when"] = t["when"]
         upcoming.append(u)
     src = {k: spec[k] for k in ("source_id", "name", "base_url", "authors")}
+    if "description" in spec:
+        src["description"] = spec["description"]
     src["mods"] = entries
     if upcoming:
         src["upcoming"] = upcoming
