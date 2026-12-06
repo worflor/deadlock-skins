@@ -320,13 +320,19 @@ class StripAuthOnRedirect(urllib.request.HTTPRedirectHandler):
         return new
 
 
-def http(url, token=None, accept=None, timeout=60):
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise urllib.error.HTTPError(req.full_url, code, f"redirects to {newurl}", headers, fp)
+
+
+def http(url, token=None, accept=None, timeout=60, follow=True):
+    """GET `url`. With follow=False a redirect is an error: what the store serves must answer where it says it is."""
     headers = {"User-Agent": UA}
     if accept:
         headers["Accept"] = accept
     if token:
         headers["Authorization"] = f"Bearer {token}"
-    opener = urllib.request.build_opener(StripAuthOnRedirect())
+    opener = urllib.request.build_opener(StripAuthOnRedirect() if follow else NoRedirect())
     return opener.open(urllib.request.Request(url, headers=headers), timeout=timeout)
 
 
@@ -1312,9 +1318,7 @@ def cmd_smoke(args):
         for rel in paths:
             url = base + urllib.parse.quote(rel)
             try:
-                req = urllib.request.Request(url, headers={"User-Agent": UA})
-                opener = urllib.request.build_opener(NoRedirect())
-                with opener.open(req, timeout=300) as r:
+                with http(url, timeout=300, follow=False) as r:
                     if rel.startswith("files/") and rel.endswith(".zip"):
                         h = hashlib.sha256()
                         for b in iter(lambda: r.read(1 << 20), b""):
@@ -1338,11 +1342,6 @@ def cmd_smoke(args):
         say(f"{len(problems.items)} problem(s); trying again in 30 s")
         time.sleep(30)
     report(problems)
-
-
-class NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        raise urllib.error.HTTPError(req.full_url, code, f"redirects to {newurl}", headers, fp)
 
 
 def find_manifest(mod_id):
