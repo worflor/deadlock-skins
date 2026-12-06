@@ -72,7 +72,7 @@ def manifest_for(zip_path, mod="demo", proofs=()):
          "listing": {"name": "Demo", "author": "someone", "hero": "Lash", "hero_id": "lash", "content_type": "skins",
                      "nsfw": False, "description": "A demo.", "tags": ["demo"], "link": "https://example.dev/skins/",
                      "tagline": "", "blurb": "A demo skin.", "links": [], "page": "page.html", "sections": [],
-                     "preselect": []},
+                     "preselect": [], "made": {p: "game" for p in r["previews"]}},
          "releases": [r], "proofs": list(proofs), "_rel": f"skins/{mod}/manifest.json"}
     return m, info
 
@@ -180,6 +180,34 @@ class TheSchema(Fixture):
         p = store.Problems()
         store.check_conventions(SPEC, m, p)
         self.assertEqual(len(p.items), 3, p.items)
+
+    def test_every_picture_says_how_it_was_made_from_a_closed_list(self):
+        m = copy.deepcopy(self.m)
+        m["releases"][0]["previews"] = ["cover.jpg", "shot.png"]
+        m["listing"]["made"] = {"cover.jpg": "blender", "shot.png": "game"}
+        self.assertEqual(store.validate(m, self.schema, self.schema), [])
+        m["listing"]["made"]["shot.png"] = "photoshop"
+        self.assertTrue(any("made.shot.png" in e for e in store.validate(m, self.schema, self.schema)))
+        m["_rel"], m["_dir"] = "skins/demo/manifest.json", self.dir
+        open(os.path.join(self.dir, "page.html"), "w").write("<h1>Demo</h1>")
+        m["listing"]["made"] = {"cover.jpg": "blender", "old.png": "game"}
+        p = store.Problems()
+        store.check_conventions(SPEC, m, p)
+        said = " ".join(map(str, p.items))
+        self.assertIn("does not say how shot.png was made", said)
+        self.assertIn("names old.png, which no release shows", said)
+
+    def test_the_site_gets_how_each_picture_was_made(self):
+        m = copy.deepcopy(self.m)
+        m["_dir"], m["releases"][0]["previews"] = self.dir, ["cover.jpg"]
+        m["listing"]["made"] = {"cover.jpg": "blender"}
+        open(os.path.join(self.dir, "page.html"), "w").write("<h1>Demo</h1>")
+        spec = dict(SPEC, source_id="s", name="S", authors={}, taxonomy="taxonomy.json", icon="icon.png", page={})
+        work = os.path.join(self.dir, "work")
+        path = store.derived_inputs(spec, [m], 0, work, {("demo", 0): self.zip})
+        src = json.load(open(path, encoding="utf-8"))
+        bundle = json.load(open(src["mods"][0]["bundle"], encoding="utf-8"))
+        self.assertEqual(bundle["previews"], [{"out": "cover.jpg", "made": "blender"}])
 
 
 class Proofs(Fixture):

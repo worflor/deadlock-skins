@@ -35,7 +35,7 @@ does not know rather than guessing.
 | `status` | `"released"`, or `"early"`: the store and DMM say "Early release" with what it is proven on and what is pending | maintainer |
 | `rights` | `"cleared"` (the author reviewed what ships and publishes it) or `"unreviewed"` (a warning, not a block) | maintainer |
 | `source.repo`, `source.mod_toml` | The private source repository (`owner/name`) and the path of the mod's `mod.toml` in it; its `proofs.tsv` sits beside it | maintainer |
-| `listing.*` | What the store and DMM show: `name`, `author`, `hero` (display), `hero_id` and `content_type` (DMM's taxonomy ids, checked against `taxonomy.json`), `nsfw`, `description` (one line), `tags`, `link`, `tagline`, `blurb` (the card), `links` (`kind` `"same"` for the mod on another site, `"video"` for a trailer), `page` (the copy file), `sections` (README sections of the zip to append), `preselect` (optional components ticked by default), and optionally `alternatives` (see below) | maintainer |
+| `listing.*` | What the store and DMM show: `name`, `author`, `hero` (display), `hero_id` and `content_type` (DMM's taxonomy ids, checked against `taxonomy.json`), `nsfw`, `description` (one line), `tags`, `link`, `tagline`, `blurb` (the card), `links` (`kind` `"same"` for the mod on another site, `"video"` for a trailer), `page` (the copy file), `sections` (README sections of the zip to append), `preselect` (optional components ticked by default), `made` (how each picture was made, see below), and optionally `alternatives` (see below) | maintainer |
 | `releases[]` | Oldest first; the last one is what is offered | maintainer, except the three fields below |
 | `releases[].proven_on` | The builds a complete proof holds every pak of this release on. Must equal what `proofs` says. | **routine** |
 | `releases[].pending_on` | Builds a re-prove is waiting on. Never also in `proven_on`. | **routine** |
@@ -80,6 +80,15 @@ not a collision a player suffers: they pick one. `listing.alternatives` says so:
 other mods this one is used instead of. The collision check lets a pair share slots and paths only when each names
 the other and both have the same `hero_id`; a one-sided or cross-hero claim is refused, so no mod can wave itself past
 the check alone, and a third mod still collides with both.
+
+### How a picture was made
+
+Every picture a release shows carries a small badge in the store saying how it was made, so a player can tell what
+the skin looks like in their own game from a staged picture of it. `listing.made` maps each picture file to one of:
+`game` (In game: a screenshot, a SourceTV or replay frame), `viewer` (Source 2 Viewer), `tools` (Valve's Workshop
+Tools), `sfm` (Source Filmmaker), `blender` (Blender render), `render` (another 3D renderer), `drawn`, `ai`
+(AI-generated, or changed by an AI model). Every picture of every release must have an entry and every entry a
+picture; anything else is refused. The words and the badge are Magician's (`made` on a bundle preview).
 
 ## Downloads
 
@@ -157,7 +166,9 @@ Trimmed from `skins/maid-lash/manifest.json` (one release shown, hashes shortene
     "tags": ["lash", "skin", "maid"], "link": "https://woflo.dev/deadlock-skins/",
     "tagline": "Dinner is served.", "blurb": "Lash, dressed for service: ...",
     "links": [{"label": "Trailer", "url": "https://youtu.be/N_zcC4oYzOI", "kind": "video"}],
-    "page": "page.html", "sections": [], "preselect": []
+    "page": "page.html", "sections": [], "preselect": [],
+    "made": {"cover.jpg": "game", "lash-front.png": "game", "lash-back.png": "game", "lash-side.png": "game",
+             "lash-apron.png": "game"}
   },
   "releases": [
     {

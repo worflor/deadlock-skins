@@ -35,7 +35,17 @@
     "preselect": [],
     "alternatives": [
       "maid-lash"
-    ]
+    ],
+    "made": {
+      "cover.jpg": "blender",
+      "lash-between-rounds.png": "game",
+      "lash-admiring-the-glass.png": "game",
+      "lash-death-slam.png": "game",
+      "lash-ground-strike.png": "game",
+      "lash-flog.png": "game",
+      "lash-grapple.png": "game",
+      "cold-shoulder.jpg": "blender"
+    }
   },
   "releases": [
     {

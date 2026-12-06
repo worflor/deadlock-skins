@@ -24,7 +24,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["name", "author", "hero", "hero_id", "content_type", "nsfw", "description", "tags", "link",
-                   "tagline", "blurb", "links", "page", "sections", "preselect"],
+                   "tagline", "blurb", "links", "page", "sections", "preselect", "made"],
       "properties": {
         "name": {"$ref": "#/$defs/text"},
         "author": {"$ref": "#/$defs/text"},
@@ -53,7 +53,12 @@
         "page": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*\\.(html|md)$"},
         "sections": {"type": "array", "items": {"$ref": "#/$defs/text"}},
         "preselect": {"type": "array", "items": {"$ref": "#/$defs/id"}},
-        "alternatives": {"type": "array", "items": {"$ref": "#/$defs/id"}}
+        "alternatives": {"type": "array", "items": {"$ref": "#/$defs/id"}},
+        "made": {
+          "description": "How each picture the releases show was made, by file name: the badge on it in the store.",
+          "type": "object",
+          "additionalProperties": {"enum": ["game", "viewer", "tools", "sfm", "blender", "render", "drawn", "ai"]}
+        }
       }
     },
     "releases": {
