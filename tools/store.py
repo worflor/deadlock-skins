@@ -1001,8 +1001,6 @@ def derived_inputs(spec, mods, step, work, assets):
         e = {"bundle": os.path.join(d, "package", "bundle.json"), "zip": assets[(m["id"], i)], "id": m["id"],
              "page": os.path.join(d, "page.html"), "sections": L["sections"], "preselect": L["preselect"],
              "tagline": L["tagline"], "blurb": blurb, "links": L["links"], "mod_toml": os.path.join(d, "mod.toml")}
-        if "release_notes" in r:
-            e["release_notes"] = r["release_notes"]
         if not L["tagline"]:
             del e["tagline"]
         if L.get("pictures"):
@@ -1118,11 +1116,7 @@ def build_site(spec, mods, assets, out, home):
     try:
         for step in range(steps):
             spec_path = derived_inputs(spec, mods, step, work, assets)
-            source = [magician_exe(home), "source"]
-            if any("release_notes" in entry for entry in load_json(spec_path)["mods"]):
-                source = [sys.executable, "-I", os.path.join(ROOT, "tools", "source_notes.py"),
-                          os.path.join(home, "tools", "source.py")]
-            r = subprocess.run([*source, spec_path, "--out", out], env=env,
+            r = subprocess.run([magician_exe(home), "source", spec_path, "--out", out], env=env,
                                capture_output=True, text=True, encoding="utf-8")
             if r.returncode:
                 die(f"magician source (step {step + 1} of {steps}) failed:\n{r.stdout}{r.stderr}")
@@ -1524,8 +1518,6 @@ def cmd_record(args):
         if r["version"] in old:
             keep = m["releases"][old[r["version"]]]
             r["pending_on"] = keep["pending_on"]
-            if "release_notes" in keep:
-                r["release_notes"] = keep["release_notes"]
             m["releases"][old[r["version"]]] = r
         else:
             m["releases"].append(r)

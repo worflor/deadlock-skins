@@ -61,8 +61,6 @@ only Understudy's bot may open one. Everything else is a reviewed change.
 | `valve_check` | `baseline_build`, `files`, `listing_sha256`, `identical` (see below) | the paks in the zip |
 | `proven_on`, `pending_on` | See above | `proofs` |
 
-A release can set `release_notes` to correct its published wording. The site, feed and DMM display that note. Omitting it uses the changelog inside the original download.
-
 ### A proof row
 
 `build`, `date`, `proof` (Magician's proof id), `owner`, `file`, `crc32`, `sha256`, `evidence_sha256`: a row of the
