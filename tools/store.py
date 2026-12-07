@@ -292,6 +292,10 @@ def check_conventions(spec, m, problems):
     where = m["_rel"]
     if not os.path.isfile(os.path.join(m["_dir"], m["listing"]["page"])):
         problems.add(where, f"listing.page {m['listing']['page']} is not in the folder")
+    known_components = {c["id"] for r in m["releases"] for c in r["components"]}
+    for cid in m["listing"].get("component_copy", {}):
+        if cid not in known_components:
+            problems.add(where, f"listing.component_copy names unknown component {cid}")
     if m["status"] == "upcoming":
         check_coming(m, problems)
         return
@@ -976,7 +980,8 @@ def derived_inputs(spec, mods, step, work, assets):
                   "description": L["description"], "version": r["build"], "release": r["version"], "date": r["date"],
                   "game_build": r["built_for"], "nsfw": L["nsfw"], "link": L["link"], "hero_id": L["hero_id"],
                   "content_type": L["content_type"], "tags": L["tags"],
-                  "mods": [{"slug": c["id"], "name": c["name"], "order": c["order"], "description": c["description"],
+                  "mods": [{"slug": c["id"], "name": c["name"], "order": c["order"],
+                            "description": L.get("component_copy", {}).get(c["id"], c["description"]),
                             "optional": c["optional"]} for c in r["components"]],
                   "scenes": [{"hero": s} for s in r["scenes"]],
                   # With pictures of its own, the listing does not show the zip's previews, so they say nothing.
@@ -1045,19 +1050,44 @@ def teaser_media(m):
     return [base + ".jpg", *(f"{base}-{os.path.splitext(p)[0]}.jpg" for p in shown_pictures(m)[1:])]
 
 
-def extend_teaser_galleries(spec, mods, out, home):
-    """Magician 0.5.0 writes one picture per teaser. Complete those galleries after the release replay using the
-    pinned generator's image processing and gallery template, so both kinds of gallery work the same way."""
-    galleries = [m for m in mods if m["status"] == "upcoming" and len(shown_pictures(m)) > 1]
-    if not galleries:
-        return
+def finish_listings(spec, mods, out, home):
+    """Apply storefront presentation to the pages and catalog produced by the pinned generator."""
     module = importlib.util.spec_from_file_location("store_magician_source", os.path.join(home, "tools", "source.py"))
     source = importlib.util.module_from_spec(module)
     module.loader.exec_module(source)
     site = Path(out)
     manifest = site / source.MANIFEST
     files = set(manifest.read_text(encoding="utf-8").splitlines())
-    for m in galleries:
+    for m in mods:
+        mid = m["id"]
+        page_path = site / mid / "index.html"
+        page = page_path.read_text(encoding="utf-8")
+        if m["status"] != "upcoming":
+            release = m["releases"][-1]
+            build, version = release["built_for"], release["version"]
+            # Both facts are distinct when a release was tested on other builds.
+            if release["proven_on"] == [build]:
+                prior = f"Version {version}, built for Deadlock build {build}. Proven in game on build {build}."
+                concise = f"Version {version}. Proven in game on Deadlock build {build}."
+                detail_path = site / "mods" / f"{mid}.json"
+                detail = load_json(detail_path)
+                body, separator, tail = detail["description"].rpartition("\n\n")
+                if not separator or not tail.startswith(prior):
+                    die(f"{mid}: the generator's compatibility summary has changed")
+                detail["description"] = body + separator + concise + tail[len(prior):]
+                detail_path.write_text(dump_json(detail), encoding="utf-8", newline="\n")
+                footer = f"<p>{prior}</p>"
+                if footer in page:
+                    page = page.replace(footer, "", 1)
+                else:
+                    # Keep additional information such as an external distribution link.
+                    page = page.replace(f"<p>{prior} ", "<p>", 1)
+                page_path.write_text(page, encoding="utf-8", newline="\n")
+            continue
+        manual = "<p>Every download is a zip you can also install by hand; its README says how.</p>"
+        page_path.write_text(page.replace(manual, "", 1), encoding="utf-8", newline="\n")
+        if len(shown_pictures(m)) == 1:
+            continue
         mid, listing = m["id"], m["listing"]
         pictures = shown_pictures(m)
         paths = teaser_media(m)
@@ -1122,7 +1152,7 @@ def build_site(spec, mods, assets, out, home):
                 die(f"magician source (step {step + 1} of {steps}) failed:\n{r.stdout}{r.stderr}")
             if step == steps - 1:
                 say(r.stdout.rstrip())
-        extend_teaser_galleries(spec, mods, out, home)
+        finish_listings(spec, mods, out, home)
     finally:
         shutil.rmtree(work, ignore_errors=True)
 

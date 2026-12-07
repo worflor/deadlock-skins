@@ -53,6 +53,7 @@
         "page": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*\\.(html|md)$"},
         "sections": {"type": "array", "items": {"$ref": "#/$defs/text"}},
         "preselect": {"type": "array", "items": {"$ref": "#/$defs/id"}},
+        "component_copy": {"type": "object", "additionalProperties": {"$ref": "#/$defs/text"}},
         "alternatives": {"type": "array", "items": {"$ref": "#/$defs/id"}},
         "pictures": {
           "description": "A released mod's own pictures, files in its folder, shown in this order in place of its releases' previews (which stay in the zips). New pictures need no new release.",

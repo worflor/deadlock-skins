@@ -101,6 +101,8 @@ own: files in its folder (JPEG or PNG, at most 1 MiB each, since the repository 
 its page, on its card and in DMM. The zip keeps its previews for its README. A picture belongs to the listing, not
 the release, so new pictures need no new release, and DMM offers no update for them.
 
+An optional `listing.component_copy` maps component IDs to the current installation description. The release record keeps the description from its ZIP.
+
 ### The lead picture
 
 Every mod leads with a promo render, and the leads are one set: 1920x1080, no baked-in type (the store and DMM print

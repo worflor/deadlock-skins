@@ -14,7 +14,7 @@
     "hero_id": "lash",
     "content_type": "skins",
     "nsfw": false,
-    "description": "Lash's gauntlet as see-through ghost glass with teal light in its creases, for any Lash. Cosmetic only.",
+    "description": "A smoked-glass gauntlet for Valve's Lash. Skins that replace the gauntlet can override it. Included with Sweatpants Lash.",
     "tags": [
       "lash",
       "weapon",
@@ -24,7 +24,7 @@
     ],
     "link": "https://woflo.dev/deadlock-skins/",
     "tagline": "You can see his hand through it.",
-    "blurb": "The grey-sweatpants skin's glass gauntlet, on its own, for any Lash.",
+    "blurb": "The smoked-glass gauntlet from Sweatpants Lash, on its own for Valve’s Lash.",
     "links": [],
     "page": "page.html",
     "sections": [],
@@ -38,7 +38,10 @@
       "lead-fragrance.jpg",
       "close.jpg",
       "inspect.jpg"
-    ]
+    ],
+    "component_copy": {
+      "lash-ghost-gauntlet": "Replaces the gauntlet material on Valve's Lash. A skin with its own gauntlet material can take precedence."
+    }
   },
   "releases": [
     {
