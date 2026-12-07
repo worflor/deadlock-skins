@@ -1065,8 +1065,9 @@ def finish_listings(spec, mods, out, home):
     files = set(manifest.read_text(encoding="utf-8").splitlines())
     for m in mods:
         mid = m["id"]
+        prefix = "teaser-" if m["status"] == "upcoming" else ""
         for name in m["listing"].get("archived_pictures", []):
-            relative = f"media/{mid}/{Path(name).stem}.jpg"
+            relative = f"media/{mid}/{prefix}{Path(name).stem}.jpg"
             if relative not in files:
                 jpg, _ = source.jpeg((Path(m["_dir"]) / name).read_bytes(), 1920, source.MEDIA_TARGET)
                 (site / relative).write_bytes(jpg)
