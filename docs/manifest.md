@@ -224,3 +224,5 @@ Trimmed from `skins/maid-lash/manifest.json` (one release shown, hashes shortene
   ]
 }
 ```
+
+The first four gallery pictures are the default DMM selection. Upcoming listings can set `listing.teaser.dmm_count` (1?4) to keep later images exclusive to the website.

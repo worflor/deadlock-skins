@@ -38,14 +38,18 @@
       "teaser.jpg": "blender",
       "bouquet-charcoal.jpg": "blender",
       "solo.jpg": "blender",
-      "tray.jpg": "blender"
+      "tray.jpg": "blender",
+      "equipped-inspect.jpg": "game",
+      "firing.jpg": "game"
     },
     "teaser": {
       "image": "teaser.jpg",
       "date": "2026-12-06",
       "when": "Soon",
       "pictures": [
+        "equipped-inspect.jpg",
         "bouquet-charcoal.jpg",
+        "firing.jpg",
         "solo.jpg",
         "tray.jpg"
       ]
