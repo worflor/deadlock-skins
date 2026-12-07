@@ -110,6 +110,7 @@
       "required": ["version", "date", "build", "built_for", "components", "scenes", "previews", "asset", "served",
                    "valve_check", "proven_on", "pending_on"],
       "properties": {
+        "release_notes": {"type": "string", "minLength": 1, "pattern": "^.{1,4096}$"},
         "version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"},
         "date": {"$ref": "#/$defs/date"},
         "build": {"type": "string", "pattern": "^[A-Za-z0-9._-]+$"},
