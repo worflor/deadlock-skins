@@ -45,8 +45,7 @@
       "the-chair-routine.jpg": "blender",
       "lash-admiring-the-glass.jpg": "game",
       "lash-flog.jpg": "game",
-      "lash-grapple.jpg": "game",
-      "lash-death-slam.jpg": "game"
+      "lash-grapple.jpg": "game"
     },
     "pictures": [
       "cover.jpg",
@@ -57,12 +56,12 @@
       "crouch.jpg",
       "make-it-rain-routine.jpg",
       "the-chair-routine.jpg",
-      "lash-grapple.jpg",
-      "lash-death-slam.jpg"
+      "lash-grapple.jpg"
     ],
     "archived_pictures": [
       "lash-between-rounds.jpg",
-      "lash-ground-strike.jpg"
+      "lash-ground-strike.jpg",
+      "lash-death-slam.jpg"
     ]
   },
   "releases": [
