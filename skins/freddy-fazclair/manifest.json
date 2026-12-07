@@ -38,24 +38,20 @@
     "sections": [],
     "preselect": [],
     "made": {
-      "teaser.jpg": "blender",
-      "basement-portrait.jpg": "blender",
-      "henry.jpg": "game",
-      "understudy.jpg": "game"
+      "teaser.jpg": "blender"
     },
     "teaser": {
       "image": "teaser.jpg",
       "date": "2026-12-06",
-      "when": "Soon",
-      "pictures": [
-        "henry.jpg",
-        "understudy.jpg",
-        "basement-portrait.jpg"
-      ],
-      "dmm_count": 3
+      "when": "Soon"
     },
     "alternatives": [
       "fazclair-light-stick"
+    ],
+    "archived_pictures": [
+      "henry.jpg",
+      "understudy.jpg",
+      "basement-portrait.jpg"
     ]
   },
   "releases": [],
