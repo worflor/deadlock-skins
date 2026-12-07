@@ -246,13 +246,13 @@ class Coming(Fixture):
         self.assertEqual(store.validate(m, self.schema, self.schema), [])
         self.assertEqual(self.problems(self.next), [])
 
-    def test_it_needs_its_teaser_and_only_that_picture_and_nothing_to_install(self):
+    def test_it_needs_its_teaser_with_provenance_and_nothing_to_install(self):
         m = copy.deepcopy(self.next)
         del m["listing"]["teaser"]
         self.assertTrue(any("needs listing.teaser" in x for x in self.problems(m)))
         m = copy.deepcopy(self.next)
         m["listing"]["made"]["cover.jpg"] = "game"
-        self.assertTrue(any("name nothing else" in x for x in self.problems(m)))
+        self.assertTrue(any("cover.jpg, which the store does not show" in x for x in self.problems(m)))
         m = copy.deepcopy(self.next)
         m["listing"]["preselect"] = ["voice"]
         self.assertTrue(any("come with a release's zip" in x for x in self.problems(m)))
@@ -262,6 +262,53 @@ class Coming(Fixture):
         with open(os.path.join(self.dir, "teaser.jpg"), "wb") as f:
             f.write(b"\xff\xd8\xff" + b"0" * store.PICTURE_MAX)
         self.assertTrue(any("KiB" in x for x in self.problems(self.next)))
+
+    def test_teaser_pictures_are_checked_and_follow_the_lead(self):
+        m = copy.deepcopy(self.next)
+        listing = m["listing"]
+        listing["teaser"]["pictures"] = ["wide.jpg", "detail.png"]
+        with open(os.path.join(self.dir, "wide.jpg"), "wb") as f:
+            f.write(b"\xff\xd8\xff a picture")
+        with open(os.path.join(self.dir, "detail.png"), "wb") as f:
+            f.write(b"\x89PNG\r\n\x1a\n a picture")
+        self.assertTrue(any("does not say how wide.jpg was made" in x for x in self.problems(m)))
+        listing["made"].update({"wide.jpg": "blender", "detail.png": "render"})
+        self.assertEqual(self.problems(m), [])
+        public = {k: v for k, v in m.items() if not k.startswith("_")}
+        self.assertEqual(store.validate(public, self.schema, self.schema), [])
+        self.assertEqual(store.shown_pictures(m), ["teaser.jpg", "wide.jpg", "detail.png"])
+        self.assertEqual(store.teaser_media(m), ["media/next/teaser.jpg", "media/next/teaser-wide.jpg",
+                                                 "media/next/teaser-detail.jpg"])
+        listing["teaser"]["pictures"] += ["wide.png", "teaser.jpg"]
+        self.assertTrue(any("need distinct file stems" in x for x in self.problems(m)))
+        self.assertTrue(any("wide.png is not in the folder" in x for x in self.problems(m)))
+
+    def test_site_shows_every_teaser_picture_and_caps_dmm_at_four(self):
+        m = copy.deepcopy(self.next)
+        m["listing"]["teaser"]["pictures"] = ["two.jpg", "three.jpg", "four.jpg", "five.jpg"]
+        pictures = store.teaser_media(m)
+        out = os.path.join(self.dir, "site")
+        os.makedirs(os.path.join(out, "media", "next"))
+        os.mkdir(os.path.join(out, "mods"))
+        os.mkdir(os.path.join(out, "next"))
+        for p in pictures:
+            write_text(os.path.join(out, p), "image")
+        files = set(pictures + ["mods/next.json", "next/index.html"])
+        hrefs = ["../" + p for p in pictures]
+        detail = {"availability": "unavailable", "images": hrefs[:4]}
+        listing = os.path.join(out, "mods", "next.json")
+        page = os.path.join(out, "next", "index.html")
+        write_text(listing, json.dumps(detail))
+        write_text(page, "".join(f'<a href="{p}">picture</a>' for p in hrefs))
+        errors = store.Problems()
+        store.check_coming_site(m, out, files, "Next", errors)
+        self.assertEqual(errors.items, [])
+        write_text(listing, json.dumps(dict(detail, images=hrefs)))
+        write_text(page, "".join(f'<a href="{p}">picture</a>' for p in hrefs[:4]))
+        store.check_coming_site(m, out, files - {pictures[-1]}, "Next", errors)
+        self.assertTrue(any("first four teaser pictures" in x for x in errors.items))
+        self.assertTrue(any("teaser-five.jpg is not served" in x for x in errors.items))
+        self.assertTrue(any("does not link its teaser pictures" in x for x in errors.items))
 
     def test_it_claims_no_build(self):
         m = copy.deepcopy(self.next)
@@ -304,6 +351,10 @@ class Coming(Fixture):
         os.makedirs(folder)
         try:
             m = coming(folder, "zz-test-coming")
+            m["listing"]["teaser"]["pictures"] = ["detail.jpg"]
+            m["listing"]["made"]["detail.jpg"] = "blender"
+            with open(os.path.join(folder, "detail.jpg"), "wb") as f:
+                f.write(b"\xff\xd8\xff a picture")
             with open(os.path.join(folder, "manifest.json"), "w", encoding="utf-8") as f:
                 f.write(store.dump_json({k: v for k, v in m.items() if not k.startswith("_")}))
             baseline = os.path.join(self.dir, "baseline.tsv")
@@ -315,8 +366,9 @@ class Coming(Fixture):
             got = json.load(open(os.path.join(folder, "manifest.json"), encoding="utf-8"))
             self.assertEqual((got["status"], len(got["releases"])), ("released", 1))
             self.assertNotIn("teaser", got["listing"])
-            self.assertNotIn("teaser.jpg", got["listing"]["made"])
-            self.assertFalse(os.path.exists(os.path.join(folder, "teaser.jpg")))
+            self.assertEqual(got["listing"]["made"], {})
+            for p in ("teaser.jpg", "detail.jpg"):
+                self.assertFalse(os.path.exists(os.path.join(folder, p)))
             self.assertIn("it was coming", out.getvalue())
         finally:
             import shutil

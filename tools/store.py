@@ -19,6 +19,7 @@ runs the same `check` on a candidate checkout before it pushes a branch.
 """
 import hashlib
 import html
+import importlib.util
 import io
 import json
 import os
@@ -35,6 +36,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
+from pathlib import Path
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCHEMA_ID = "deadlock-skins.mod/1"
@@ -229,7 +231,7 @@ def served_url(spec, r):
 
 
 def check_coming(m, problems):
-    """A mod that is coming: announced, with a picture and its copy, and nothing to install yet."""
+    """A mod that is coming: announced, with pictures and copy, and nothing to install yet."""
     where, L = m["_rel"], m["listing"]
     if m["releases"] or m["proofs"]:
         problems.add(where, "a mod that is coming has no releases or proofs yet: `record` its first release, which makes "
@@ -244,8 +246,12 @@ def check_coming(m, problems):
         problems.add(where, "a mod that is coming needs listing.teaser: its picture and the day it was announced")
         return
     check_picture(m, t["image"], "listing.teaser.image", problems)
-    if set(L["made"]) != {t["image"]}:
-        problems.add(where, f"listing.made must say how {t['image']} was made, and name nothing else")
+    extras = t.get("pictures", [])
+    if t["image"] in extras or len({os.path.splitext(p)[0] for p in extras}) != len(extras):
+        problems.add(where, "listing.teaser.pictures need distinct file stems and cannot repeat the lead image")
+    for p in extras:
+        check_picture(m, p, "listing.teaser.pictures", problems)
+    check_made(m, problems)
 
 
 def check_picture(m, name, field, problems):
@@ -264,9 +270,21 @@ def check_picture(m, name, field, problems):
 
 
 def shown_pictures(m):
-    """The pictures the store and DMM show for a released mod: the listing's own, or else its releases' previews."""
+    """The store's pictures in order: a teaser gallery, a released listing's own, or the release previews."""
     L = m["listing"]
+    if m["status"] == "upcoming":
+        t = L.get("teaser")
+        return [t["image"], *t.get("pictures", [])] if t else []
     return list(L["pictures"]) if L.get("pictures") else [p for r in m["releases"] for p in r["previews"]]
+
+
+def check_made(m, problems):
+    shown = set(shown_pictures(m))
+    made = set(m["listing"]["made"])
+    for p in sorted(shown - made):
+        problems.add(m["_rel"], f"listing.made does not say how {p} was made")
+    for p in sorted(made - shown):
+        problems.add(m["_rel"], f"listing.made names {p}, which the store does not show")
 
 
 def check_conventions(spec, m, problems):
@@ -293,11 +311,7 @@ def check_conventions(spec, m, problems):
         problems.add(where, "release dates must not go backwards")
     for p in m["listing"].get("pictures", []):
         check_picture(m, p, "listing.pictures:", problems)
-    shown = set(shown_pictures(m))
-    for p in sorted(shown - set(m["listing"]["made"])):
-        problems.add(where, f"listing.made does not say how {p} was made")
-    for p in sorted(set(m["listing"]["made"]) - shown):
-        problems.add(where, f"listing.made names {p}, which the store does not show")
+    check_made(m, problems)
     for i, r in enumerate(m["releases"]):
         w = f"{where} releases[{i}] ({r['version']})"
         if r["asset"]["tag"] != f"{m['id']}-{r['version']}":
@@ -1025,6 +1039,70 @@ def derived_inputs(spec, mods, step, work, assets):
     return path
 
 
+def teaser_media(m):
+    """The lead URL comes from Magician. The other pictures keep their stems, under the same teaser namespace."""
+    base = f"media/{m['id']}/teaser"
+    return [base + ".jpg", *(f"{base}-{os.path.splitext(p)[0]}.jpg" for p in shown_pictures(m)[1:])]
+
+
+def extend_teaser_galleries(spec, mods, out, home):
+    """Magician 0.5.0 writes one picture per teaser. Complete those galleries after the release replay using the
+    pinned generator's image processing and gallery template, so both kinds of gallery work the same way."""
+    galleries = [m for m in mods if m["status"] == "upcoming" and len(shown_pictures(m)) > 1]
+    if not galleries:
+        return
+    module = importlib.util.spec_from_file_location("store_magician_source", os.path.join(home, "tools", "source.py"))
+    source = importlib.util.module_from_spec(module)
+    module.loader.exec_module(source)
+    site = Path(out)
+    manifest = site / source.MANIFEST
+    files = set(manifest.read_text(encoding="utf-8").splitlines())
+    for m in galleries:
+        mid, listing = m["id"], m["listing"]
+        pictures = shown_pictures(m)
+        paths = teaser_media(m)
+        made = [(listing["made"][p], False) for p in pictures]
+        lead = source.gallery_html(listing["name"], ["../" + paths[0]], made[:1])
+        page_path = site / mid / "index.html"
+        page = page_path.read_text(encoding="utf-8")
+        ld = re.search(r'<script type="application/ld\+json">\n(.*?)\n</script>', page, re.S)
+        if page.count(lead) != 1 or ld is None:
+            die(f"{mid}: missing the expected Magician teaser gallery or structured data")
+        metadata = json.loads(ld[1])
+        image_objects = metadata["@graph"][0]["image"]
+        for p, rel, label in zip(pictures[1:], paths[1:], made[1:]):
+            if rel in files or (site / rel).exists():
+                die(f"{mid}: two teaser pictures would write {rel}")
+            jpg, (width, height) = source.jpeg((Path(m["_dir"]) / p).read_bytes(), 1920, source.MEDIA_TARGET)
+            (site / rel).write_bytes(jpg)
+            files.add(rel)
+            image_objects.append({"@type": "ImageObject", "contentUrl": spec["base_url"] + rel,
+                                  "width": width, "height": height, "caption": source.made_label(label),
+                                  "digitalSourceType": source.made_source_type(label)})
+        page = page.replace(ld[0], source.ld_script(metadata), 1)
+        gallery = source.gallery_html(listing["name"], ["../" + rel for rel in paths], made)
+        page_path.write_text(page.replace(lead, gallery, 1), encoding="utf-8", newline="\n")
+
+        rel = f"mods/{mid}.json"
+        detail = load_json(site / rel)
+        original_provenance = source.pictures_line(made[:1]) + "\n"
+        if not detail["description"].endswith(original_provenance):
+            die(f"{mid}: missing the expected Magician teaser provenance")
+        limit = source.DMM_PICTURES
+        detail["images"] = [source.rel_url(rel, p) for p in paths[:limit]]
+        detail["description"] = (detail["description"].removesuffix(original_provenance)
+                                 + source.pictures_line(made[:limit]) + "\n")
+        (site / rel).write_text(dump_json(detail), encoding="utf-8", newline="\n")
+
+    catalog_path = site / "catalog.json"
+    catalog = load_json(catalog_path)
+    items = catalog["items"]
+    listings = [load_json(site / "mods" / f"{item['id']}.json") for item in items]
+    catalog["snapshotId"] = hashlib.sha256(json.dumps([items, listings], sort_keys=True).encode()).hexdigest()[:16]
+    catalog_path.write_text(dump_json(catalog), encoding="utf-8", newline="\n")
+    manifest.write_text("".join(rel + "\n" for rel in sorted(files)), encoding="utf-8", newline="\n")
+
+
 def build_site(spec, mods, assets, out, home):
     """The whole served tree from the manifests, through the pinned Magician's `source` tool, replayed one release
     at a time so every earlier release is in the history and its zip is still served."""
@@ -1044,21 +1122,34 @@ def build_site(spec, mods, assets, out, home):
                 die(f"magician source (step {step + 1} of {steps}) failed:\n{r.stdout}{r.stderr}")
             if step == steps - 1:
                 say(r.stdout.rstrip())
+        extend_teaser_galleries(spec, mods, out, home)
     finally:
         shutil.rmtree(work, ignore_errors=True)
 
 
 def check_coming_site(m, out, files, front, problems):
-    """A mod that is coming is on the front page and in DMM with its picture, and offers nothing to install."""
+    """An upcoming mod has its ordered pictures on the website and in DMM, and offers nothing to install."""
     rel = f"mods/{m['id']}.json"
     if rel not in files:
         problems.add("site", f"{rel} is not written: DMM would not show what is coming")
         return
     listing = load_json(os.path.join(out, *rel.split("/")))
-    if listing.get("availability") != "unavailable" or "release" in listing:
+    if listing.get("availability") != "unavailable" or "release" in listing or "releaseHistoryUrl" in listing:
         problems.add("site", f"{rel} must be unavailable, with nothing to install")
-    if not listing.get("images") or f"media/{m['id']}/teaser.jpg" not in files:
-        problems.add("site", f"{m['id']}'s teaser picture is not served")
+    pictures = teaser_media(m)
+    if listing.get("images") != ["../" + p for p in pictures[:4]]:
+        problems.add("site", f"{rel} must list the first four teaser pictures in gallery order (or every picture if fewer)")
+    for p in pictures:
+        if p not in files or not (Path(out) / p).is_file():
+            problems.add("site", f"{p} is not served")
+    page_rel = f"{m['id']}/index.html"
+    if page_rel not in files or not (Path(out) / page_rel).is_file():
+        problems.add("site", f"{page_rel} is not served")
+    else:
+        page = (Path(out) / page_rel).read_text(encoding="utf-8")
+        positions = [page.find(f'href="../{p}"') for p in pictures]
+        if -1 in positions or positions != sorted(positions):
+            problems.add("site", f"{page_rel} does not link its teaser pictures in gallery order")
     bad = sorted(claims(listing.get("description", "")))
     if bad:
         problems.add("site", f"the {m['id']} description claims build(s) {bad}, and it has nothing out to prove")
@@ -1100,9 +1191,10 @@ def check_site(spec, mods, out, problems, previous=None):
         except (urllib.error.URLError, OSError) as e:
             problems.add("site", f"could not read what the live store serves ({e})")
             return
-        # A teaser's picture goes when its mod comes out: the release's own pictures take its place.
+        # Teaser pictures go when their mod comes out: the release's pictures take their place.
         out_now = {m["id"] for m in released(mods)}
-        gone = lambda rel: re.fullmatch(r"media/([a-z0-9-]+)/teaser\.jpg", rel) and rel.split("/")[1] in out_now
+        gone = lambda rel: (re.fullmatch(r"media/[a-z0-9-]+/teaser(?:-[a-z0-9][a-z0-9._-]*)?\.jpg", rel)
+                            and rel.split("/")[1] in out_now)
         for rel in sorted(before - files):
             if not gone(rel):
                 problems.add("site", f"{rel} is served now and would disappear")
@@ -1431,15 +1523,16 @@ def cmd_record(args):
             m["releases"].append(r)
         if m["status"] == "upcoming":
             # Its first release: the mod is out, and the release's pictures take the teaser's place.
+            pictures = shown_pictures(m)
             m["status"] = "released"
-            t = m["listing"].pop("teaser", None)
-            if t:
-                m["listing"]["made"].pop(t["image"], None)
-                pic = os.path.join(os.path.dirname(path), t["image"])
+            m["listing"].pop("teaser", None)
+            for p in pictures:
+                m["listing"]["made"].pop(p, None)
+                pic = os.path.join(os.path.dirname(path), p)
                 if os.path.isfile(pic):
                     os.remove(pic)
-                say(f"it was coming and is released now (\"early\" is the other choice); its teaser {t['image']} is "
-                    "removed: say in listing.made how each of the release's pictures was made")
+            say('it was coming and is released now ("early" is the other choice). Say in listing.made how each '
+                "of the release's pictures was made.")
         with open(path, "w", encoding="utf-8", newline="\n") as f:
             f.write(dump_json(m))
         say(f"wrote {r['version']} into skins/{o['--mod']}/manifest.json")

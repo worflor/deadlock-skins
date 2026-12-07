@@ -62,12 +62,18 @@
           "items": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*\\.(jpg|jpeg|png)$"}
         },
         "teaser": {
-          "description": "A mod that is coming (status upcoming): its picture, a file in its folder, and the day it was announced. Gone on its first release.",
+          "description": "A mod that is coming (status upcoming): its lead picture, optional gallery pictures, and the day it was announced. Gone on its first release.",
           "type": "object",
           "additionalProperties": false,
           "required": ["image", "date"],
           "properties": {
             "image": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*\\.(jpg|jpeg|png)$"},
+            "pictures": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*\\.(jpg|jpeg|png)$"}
+            },
             "date": {"$ref": "#/$defs/date"},
             "when": {"$ref": "#/$defs/text"}
           }
