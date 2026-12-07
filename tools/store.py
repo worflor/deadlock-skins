@@ -1063,6 +1063,12 @@ def finish_listings(spec, mods, out, home):
         page_path = site / mid / "index.html"
         page = page_path.read_text(encoding="utf-8")
         if m["status"] != "upcoming":
+            manual_tip = "Without it, download the zip: its README has the steps, by hand or by import."
+            install_tip = ("The ZIP’s README covers manual install and import. When copying files by hand, "
+                           "check for an existing VPK with the same filename before you copy.")
+            if page.count(manual_tip) != 1:
+                die(f"{mid}: the generator's manual-install instructions have changed")
+            page = page.replace(manual_tip, install_tip, 1)
             release = m["releases"][-1]
             build, version = release["built_for"], release["version"]
             # Both facts are distinct when a release was tested on other builds.
@@ -1082,7 +1088,7 @@ def finish_listings(spec, mods, out, home):
                 else:
                     # Keep additional information such as an external distribution link.
                     page = page.replace(f"<p>{prior} ", "<p>", 1)
-                page_path.write_text(page, encoding="utf-8", newline="\n")
+            page_path.write_text(page, encoding="utf-8", newline="\n")
             continue
         manual = "<p>Every download is a zip you can also install by hand; its README says how.</p>"
         page_path.write_text(page.replace(manual, "", 1), encoding="utf-8", newline="\n")
