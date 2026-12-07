@@ -62,6 +62,13 @@
           "uniqueItems": true,
           "items": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*\\.(jpg|jpeg|png)$"}
         },
+        "archived_pictures": {
+          "description": "Former gallery pictures kept at their existing media URLs.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*\\.(jpg|jpeg|png)$"}
+        },
         "teaser": {
           "description": "A mod that is coming (status upcoming): its lead picture, optional gallery pictures, and the day it was announced. Gone on its first release.",
           "type": "object",
