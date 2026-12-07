@@ -175,7 +175,6 @@
     },
     {
       "version": "1.0.2",
-      "release_notes": "Fixed skin showing through the inseam when Lash crouches or slides.",
       "date": "2026-12-07",
       "build": "seat-fix",
       "built_for": 6899,
