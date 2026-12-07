@@ -74,6 +74,7 @@
               "uniqueItems": true,
               "items": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*\\.(jpg|jpeg|png)$"}
             },
+            "dmm_count": {"type": "integer", "minimum": 1, "maximum": 4},
             "date": {"$ref": "#/$defs/date"},
             "when": {"$ref": "#/$defs/text"}
           }

@@ -1088,7 +1088,7 @@ def extend_teaser_galleries(spec, mods, out, home):
         original_provenance = source.pictures_line(made[:1]) + "\n"
         if not detail["description"].endswith(original_provenance):
             die(f"{mid}: missing the expected Magician teaser provenance")
-        limit = source.DMM_PICTURES
+        limit = listing["teaser"].get("dmm_count", source.DMM_PICTURES)
         detail["images"] = [source.rel_url(rel, p) for p in paths[:limit]]
         detail["description"] = (detail["description"].removesuffix(original_provenance)
                                  + source.pictures_line(made[:limit]) + "\n")
@@ -1137,8 +1137,9 @@ def check_coming_site(m, out, files, front, problems):
     if listing.get("availability") != "unavailable" or "release" in listing or "releaseHistoryUrl" in listing:
         problems.add("site", f"{rel} must be unavailable, with nothing to install")
     pictures = teaser_media(m)
-    if listing.get("images") != ["../" + p for p in pictures[:4]]:
-        problems.add("site", f"{rel} must list the first four teaser pictures in gallery order (or every picture if fewer)")
+    limit = m["listing"]["teaser"].get("dmm_count", 4)
+    if listing.get("images") != ["../" + p for p in pictures[:limit]]:
+        problems.add("site", f"{rel} must list the first four teaser pictures in gallery order, or the shorter configured selection")
     for p in pictures:
         if p not in files or not (Path(out) / p).is_file():
             problems.add("site", f"{p} is not served")

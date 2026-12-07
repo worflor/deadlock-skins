@@ -303,6 +303,10 @@ class Coming(Fixture):
         errors = store.Problems()
         store.check_coming_site(m, out, files, "Next", errors)
         self.assertEqual(errors.items, [])
+        m["listing"]["teaser"]["dmm_count"] = 3
+        write_text(listing, json.dumps(dict(detail, images=hrefs[:3])))
+        store.check_coming_site(m, out, files, "Next", errors)
+        self.assertEqual(errors.items, [])
         write_text(listing, json.dumps(dict(detail, images=hrefs)))
         write_text(page, "".join(f'<a href="{p}">picture</a>' for p in hrefs[:4]))
         store.check_coming_site(m, out, files - {pictures[-1]}, "Next", errors)
