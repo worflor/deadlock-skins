@@ -296,6 +296,11 @@ def check_conventions(spec, m, problems):
     for cid in m["listing"].get("component_copy", {}):
         if cid not in known_components:
             problems.add(where, f"listing.component_copy names unknown component {cid}")
+    archived = m["listing"].get("archived_pictures", [])
+    for picture in archived:
+        check_picture(m, picture, "listing.archived_pictures:", problems)
+        if picture in shown_pictures(m):
+            problems.add(where, f"{picture} is both shown and archived")
     if m["status"] == "upcoming":
         check_coming(m, problems)
         return
@@ -1060,6 +1065,12 @@ def finish_listings(spec, mods, out, home):
     files = set(manifest.read_text(encoding="utf-8").splitlines())
     for m in mods:
         mid = m["id"]
+        for name in m["listing"].get("archived_pictures", []):
+            relative = f"media/{mid}/{Path(name).stem}.jpg"
+            if relative not in files:
+                jpg, _ = source.jpeg((Path(m["_dir"]) / name).read_bytes(), 1920, source.MEDIA_TARGET)
+                (site / relative).write_bytes(jpg)
+                files.add(relative)
         page_path = site / mid / "index.html"
         page = page_path.read_text(encoding="utf-8")
         if m["status"] != "upcoming":
