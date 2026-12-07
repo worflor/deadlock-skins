@@ -1,13 +1,13 @@
 {
   "source_id": "woflo-skins",
   "name": "woflo's Deadlock skins",
-  "description": "Cosmetic skins and weapon mods for Deadlock. Full kits include outfits, cloth, effects, HUD art, animation and sound.",
+  "description": "Free cosmetic skins and weapon mods for Deadlock. Full kits include outfits, cloth, effects, HUD art, animation and sound.",
   "base_url": "https://woflo.dev/deadlock-skins/",
   "repo": "worflor/deadlock-skins",
   "taxonomy": "taxonomy.json",
   "page": {
     "title": "Deadlock skins",
-    "intro": "Cosmetic skins and weapon mods for Deadlock, by woflo.",
+    "intro": "Free cosmetic skins and weapon mods for Deadlock, by woflo.",
     "css": "theme/woflo.css",
     "footer": "theme/footer.html",
     "add_source": {

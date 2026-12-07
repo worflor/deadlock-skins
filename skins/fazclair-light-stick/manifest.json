@@ -8,13 +8,13 @@
     "mod_toml": "model-replacements/freddy-fazclair/light-stick/mod.toml"
   },
   "listing": {
-    "name": "Official Light Stick",
+    "name": "Fazclair — Official Light Stick",
     "author": "woflo",
     "hero": "Sinclair",
     "hero_id": "sinclair",
     "content_type": "skins",
     "nsfw": false,
-    "description": "Sinclair carries an official concert light-stick with its own shots, sounds and weapon card. Cosmetic only.",
+    "description": "The Fazclair concert light-stick for Sinclair, with its own shots, sounds and weapon card. Included with Freddy Fazclair.",
     "tags": [
       "sinclair",
       "weapon",
@@ -26,7 +26,7 @@
     ],
     "link": "https://woflo.dev/deadlock-skins/",
     "tagline": "Available in the lobby after the show.",
-    "blurb": "The show's official concert light-stick, on its own for any Sinclair.",
+    "blurb": "The Fazclair show’s official concert light-stick, available on its own.",
     "links": [],
     "page": "page.html",
     "sections": [],
