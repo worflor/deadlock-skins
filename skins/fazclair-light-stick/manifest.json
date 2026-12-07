@@ -35,12 +35,20 @@
       "freddy-fazclair"
     ],
     "made": {
-      "teaser.jpg": "blender"
+      "teaser.jpg": "blender",
+      "bouquet-charcoal.jpg": "blender",
+      "solo.jpg": "blender",
+      "tray.jpg": "blender"
     },
     "teaser": {
       "image": "teaser.jpg",
       "date": "2026-12-06",
-      "when": "Soon"
+      "when": "Soon",
+      "pictures": [
+        "bouquet-charcoal.jpg",
+        "solo.jpg",
+        "tray.jpg"
+      ]
     }
   },
   "releases": [],

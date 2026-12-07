@@ -44,7 +44,8 @@
       "in-game-splatter.jpg": "game",
       "in-game-cube.jpg": "game",
       "in-game-goo-ball.jpg": "game",
-      "face-lead.jpg": "blender"
+      "face-lead.jpg": "blender",
+      "dispenser.jpg": "blender"
     },
     "pictures": [
       "meme-wide.jpg",
@@ -55,7 +56,8 @@
       "in-game-puddle-punch.jpg",
       "in-game-splatter.jpg",
       "in-game-cube.jpg",
-      "in-game-goo-ball.jpg"
+      "in-game-goo-ball.jpg",
+      "dispenser.jpg"
     ]
   },
   "releases": [

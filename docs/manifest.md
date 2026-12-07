@@ -84,17 +84,15 @@ the check alone, and a third mod still collides with both.
 ### A mod that is coming
 
 A mod can be announced before it is out: `status` `"upcoming"`, no releases and no proofs, and `listing.teaser`: its
-`image` (a JPEG or PNG in its folder, at most 1 MiB, since the repository holds it), the `date` it was announced and
-optionally `when` ("Soon", "This winter"). `listing.made` says how that one picture was made, and `page.html` is its
-copy as it can be said before release. It has no zip yet, so `sections` and `preselect` are empty, and it claims no
-build.
+lead `image`, the `date` it was announced, optionally `when` ("Soon", "This winter"), and optional `pictures` in
+the order they follow the lead. Use JPEG or PNG files in the mod's folder, at most 1 MiB each. `listing.made` says
+how each picture was made, and `page.html` gives the copy before release. It has no zip yet, so `sections` and
+`preselect` are empty, and it claims no build.
 
-The store shows it under "Coming" on the front page, and DMM lists it with its picture and copy and nothing to
-install (DMM's `unavailable`, with a line saying it is not out yet). From the Magician release after 0.4.0 it also has
-its own page at `/<id>/`, with the button that adds the source. Its first release is recorded the usual way:
-`record --write` makes it released ("early" is the other choice), takes the teaser out of the listing and deletes its
-picture, and the release's own pictures replace it. The id, the DMM listing and the page's address stay the same, so a
-player who saw it coming gets the download in place, and a link shared before the release keeps working.
+The lead appears under "Coming" on the front page. The mod's page at `/<id>/` shows the full gallery and the
+button that adds the source. DMM shows up to four pictures in the same order, with its copy and nothing to install
+(DMM's `unavailable`). `record --write` makes the first release, retires the teaser and its pictures, and gives
+the same page address and DMM listing to the release.
 
 ### The listing's own pictures
 

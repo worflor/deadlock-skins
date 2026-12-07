@@ -48,7 +48,15 @@
       "cold-shoulder.jpg": "blender",
       "standing.jpg": "game",
       "turned.jpg": "game",
-      "crouch.jpg": "game"
+      "crouch.jpg": "game",
+      "center-stage-studio.jpg": "blender",
+      "make-it-rain-studio.jpg": "blender",
+      "the-chair-studio.jpg": "blender",
+      "the-hold.jpg": "blender",
+      "the-hold-banner.jpg": "blender",
+      "center-stage-routine.jpg": "blender",
+      "make-it-rain-routine.jpg": "blender",
+      "the-chair-routine.jpg": "blender"
     },
     "pictures": [
       "standing.jpg",
@@ -62,7 +70,15 @@
       "lash-ground-strike.jpg",
       "lash-flog.jpg",
       "lash-grapple.jpg",
-      "cold-shoulder.jpg"
+      "cold-shoulder.jpg",
+      "center-stage-studio.jpg",
+      "make-it-rain-studio.jpg",
+      "the-chair-studio.jpg",
+      "the-hold.jpg",
+      "the-hold-banner.jpg",
+      "center-stage-routine.jpg",
+      "make-it-rain-routine.jpg",
+      "the-chair-routine.jpg"
     ]
   },
   "releases": [

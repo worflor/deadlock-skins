@@ -38,12 +38,16 @@
     "sections": [],
     "preselect": [],
     "made": {
-      "teaser.jpg": "blender"
+      "teaser.jpg": "blender",
+      "basement-portrait.jpg": "blender"
     },
     "teaser": {
       "image": "teaser.jpg",
       "date": "2026-12-06",
-      "when": "Soon"
+      "when": "Soon",
+      "pictures": [
+        "basement-portrait.jpg"
+      ]
     },
     "alternatives": [
       "fazclair-light-stick"
