@@ -653,23 +653,70 @@ def check_release_zip(m, i, info, problems, baseline):
 # ---------------------------------------------------------------------------------------------------- proofs
 
 def proof_id(build, pairs):
-    """Magician's proof id (crates/magician/src/proofs.rs): the build and the proof's sorted (owner, sha256) pairs."""
+    """Magician's first proof id (crates/magician/src/proofs.rs, proof_id): the build and the proof's sorted
+    (owner, sha256) pairs."""
     h = hashlib.sha256(str(build).encode())
     for owner, sha in sorted(set(pairs)):
         h.update(f"\n{owner}\t{sha}".encode())
     return h.hexdigest()[:16]
 
 
+def mount_order(files):
+    """Magician's mount order (tools/source.py, mount_order): a pak by its slot only as "pak" (the number is the
+    player's choice, the bytes are not), a hero-page file by its maps/ui/ path, anything else by its name."""
+    def mount(file):
+        leaf = file.rsplit("/", 1)[-1].lower()
+        if re.fullmatch(r"pak(?!00)\d{2}_dir\.vpk", leaf):
+            return leaf, "pak"
+        if "maps/ui/" in file:
+            location = file[file.index("maps/ui/"):]
+            return location, location
+        return leaf, leaf
+    return [(location, sha) for _, location, sha in sorted((*mount(file), sha) for file, sha in files)]
+
+
+def mounted_proof_id(build, files, resources=None):
+    """Magician's mounted proof id (tools/source.py and proofs.rs, mounted_proof_id), what `magician prove` writes
+    now: the build, each (location, sha256) in mount order, then the effective resource digest when it has one."""
+    h = hashlib.sha256(f"magician.proofs/2\n{build}".encode())
+    for location, sha in mount_order(files):
+        h.update(f"\n{location}\t{sha}".encode())
+    if resources is not None:
+        h.update(f"\nresources\t{resources}".encode())
+    return h.hexdigest()[:16]
+
+
 def proofs_by_id(rows):
     out = {}
     for p in rows:
-        out.setdefault((p["build"], p["proof"]), set()).add((p["owner"], p["sha256"]))
+        out.setdefault((p["build"], p["proof"]), []).append(p)
     return out
 
 
-def proven_builds(rows, shas):
-    return sorted({b for (b, pid), pairs in proofs_by_id(rows).items()
-                   if proof_id(b, pairs) == pid and set(shas) <= {s for _, s in pairs}})
+def adds_up(build, pid, rows):
+    """A proof counts only when its rows hash to its id, in either of Magician's forms. A row lost or changed, or a
+    resource digest that differs between its rows, and it counts for nothing."""
+    resources = {p.get("resources") for p in rows}
+    if len(resources) != 1:
+        return False
+    (res,) = resources
+    if mounted_proof_id(build, [(p["file"], p["sha256"]) for p in rows], res) == pid:
+        return True
+    return res is None and proof_id(build, [(p["owner"], p["sha256"]) for p in rows]) == pid
+
+
+def proven_builds(rows, shas, scenes=()):
+    """The builds a complete proof holds exactly these paks on, as Magician's generator counts them: the proof may
+    also hold the hero-page scene maps the release declares (built on the player's machine, so never in the zip),
+    and nothing else."""
+    want = sorted(("pak", s) for s in shas)
+    scene_maps = {f"maps/ui/hero_prefabs/{hero}.vpk" for hero in scenes}
+    out = set()
+    for (b, pid), group in proofs_by_id(rows).items():
+        held = [(loc, sha) for loc, sha in mount_order([(p["file"], p["sha256"]) for p in group]) if loc not in scene_maps]
+        if adds_up(b, pid, group) and sorted(held) == want:
+            out.add(b)
+    return sorted(out)
 
 
 def check_proofs(m, problems):
@@ -681,13 +728,13 @@ def check_proofs(m, problems):
     if rows != sorted(rows, key=lambda p: (p["build"], p["proof"], p["owner"], p["file"])):
         problems.add(where, "proofs must be sorted by build, proof, owner and file (store.py proofs writes them so)")
     shipped = {c["sha256"] for r in m["releases"] for c in r["components"]}
-    for (b, pid), pairs in proofs_by_id(rows).items():
-        if proof_id(b, pairs) != pid:
+    for (b, pid), group in proofs_by_id(rows).items():
+        if not adds_up(b, pid, group):
             problems.add(where, f"proof {pid} on build {b} does not add up to its id: a row is missing or changed")
-        if not {s for _, s in pairs} & shipped:
+        if not {p["sha256"] for p in group} & shipped:
             problems.add(where, f"proof {pid} on build {b} holds none of these releases' paks")
     for i, r in enumerate(m["releases"]):
-        got = proven_builds(rows, [c["sha256"] for c in r["components"]])
+        got = proven_builds(rows, [c["sha256"] for c in r["components"]], r["scenes"])
         if r["proven_on"] != got:
             problems.add(f"{where} releases[{i}] ({r['version']})",
                          f"proven_on says {r['proven_on']}, the proofs prove these paks on {got}")
@@ -727,16 +774,20 @@ def check_claims(m, infos, problems):
 
 
 def read_ledger(path):
-    """A source repository's proofs.tsv (magician proofs/1), as public rows: the evidence path stays private."""
+    """A source repository's proofs.tsv (magician proofs/1), as public rows: the evidence path stays private. A tenth
+    column, where a row has one, is the proof's effective resource digest: public, and part of the proof's id."""
     rows = []
     with open(path, encoding="utf-8") as f:
         lines = f.readlines()
     for line in lines:
         c = line.rstrip("\r\n").split("\t")
-        if line.startswith("#") or len(c) != 9 or not c[0].isdigit():
+        if line.startswith("#") or len(c) not in (9, 10) or not c[0].isdigit():
             continue
-        rows.append({"build": int(c[0]), "date": c[1], "proof": c[2], "owner": c[3], "file": c[4].replace("\\", "/"),
-                     "crc32": c[5], "sha256": c[6], "evidence_sha256": c[8]})
+        row = {"build": int(c[0]), "date": c[1], "proof": c[2], "owner": c[3], "file": c[4].replace("\\", "/"),
+               "crc32": c[5], "sha256": c[6], "evidence_sha256": c[8]}
+        if len(c) == 10 and c[9]:
+            row["resources"] = c[9]
+        rows.append(row)
     return rows
 
 
@@ -745,7 +796,7 @@ def public_proofs(m, ledger_rows):
     stands alone, so a union is the merge), sorted. A proof the manifest had for a pak no release ships any more (an
     unpublished release recorded again with rebuilt paks) goes: check refuses it, and it proves nothing shipped."""
     shipped = {c["sha256"] for r in m["releases"] for c in r["components"]}
-    holds = lambda rows: {k for k, pairs in proofs_by_id(rows).items() if {s for _, s in pairs} & shipped}
+    holds = lambda rows: {k for k, group in proofs_by_id(rows).items() if {p["sha256"] for p in group} & shipped}
     keep, still = holds(ledger_rows), holds(m["proofs"])
     rows = {tuple(sorted(p.items())): p for p in m["proofs"] if (p["build"], p["proof"]) in still}
     for p in ledger_rows:
@@ -999,7 +1050,8 @@ def derived_inputs(spec, mods, step, work, assets):
             f.write("build\tdate\tproof\towner\tfile\tcrc32\tsha256\tevidence\tevidence_sha256\n")
             for p in m["proofs"]:
                 f.write(f"{p['build']}\t{p['date']}\t{p['proof']}\t{p['owner']}\t{p['file']}\t{p['crc32']}\t"
-                        f"{p['sha256']}\t-\t{p['evidence_sha256']}\n")
+                        f"{p['sha256']}\t-\t{p['evidence_sha256']}"
+                        + (f"\t{p['resources']}" if "resources" in p else "") + "\n")
         page = read_text(os.path.join(m["_dir"], L["page"]))
         blurb = L["blurb"]
         if m["status"] == "early":
@@ -1553,7 +1605,7 @@ def cmd_record(args):
                         "identical": len(valve_identical(r, info, files))}
     path = find_manifest(o["--mod"])
     m = load_json(path) if path else None
-    r["proven_on"] = proven_builds(m["proofs"], [c["sha256"] for c in r["components"]]) if m else []
+    r["proven_on"] = proven_builds(m["proofs"], [c["sha256"] for c in r["components"]], r["scenes"]) if m else []
     r["pending_on"] = []
     order = ["version", "date", "build", "built_for", "components", "scenes", "previews", "asset", "served",
              "valve_check", "proven_on", "pending_on"]
@@ -1602,7 +1654,7 @@ def cmd_proofs(args):
     before = dump_json(m)
     m["proofs"] = public_proofs(m, read_ledger(o["--ledger"]))
     for r in m["releases"]:
-        r["proven_on"] = proven_builds(m["proofs"], [c["sha256"] for c in r["components"]])
+        r["proven_on"] = proven_builds(m["proofs"], [c["sha256"] for c in r["components"]], r["scenes"])
         r["pending_on"] = [b for b in r["pending_on"] if b not in r["proven_on"]]
     after = dump_json(m)
     if after == before:

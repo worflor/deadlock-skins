@@ -456,6 +456,28 @@ class Proofs(Fixture):
         sha = "d67cb5d8ace272cad62c696783d3005836722b1223fad8604eb4979339ef5e47"
         self.assertEqual(store.proof_id(6864, [("maid_lash", sha)]), "a6f98cf84f567a6b")
 
+    def test_mounted_proof_ids_are_magicians(self):
+        # a row of XOXO, Witch's ledger: build 6899, one pak and its effective resource digest (a tenth column)
+        sha = "2997b735de6ed7b4fb6030e0f35092a31a1f9e3f727b492df20fef6fc62f58fc"
+        res = "520143ad4f1a4af7dbb331c680446d943263bc7d77f7ed9590c736612f20e627"
+        self.assertEqual(store.mounted_proof_id(6899, [("pak09_dir.vpk", sha)], res), "b132180800046abe")
+        # the pak's number is the player's choice and not part of the id
+        self.assertEqual(store.mounted_proof_id(6899, [("pak14_dir.vpk", sha)], res), "b132180800046abe")
+
+    def test_a_ten_column_ledger_row_proves_its_pak(self):
+        res = "6" * 64
+        pid = store.mounted_proof_id(6899, [("pak10_dir.vpk", self.sha)], res)
+        ledger = os.path.join(self.dir, "proofs.tsv")
+        open(ledger, "w").write(
+            "# magician proofs/1\nbuild\tdate\tproof\towner\tfile\tcrc32\tsha256\tevidence\tevidence_sha256\n"
+            f"6899\t2026-12-08\t{pid}\tdemo\tpak10_dir.vpk\tabcd0123\t{self.sha}\tD:\\private\t{'5' * 64}\t{res}\n")
+        m, _ = manifest_for(self.zip)
+        rows = store.public_proofs(m, store.read_ledger(ledger))
+        self.assertEqual([(r["proof"], r["resources"]) for r in rows], [(pid, res)])
+        self.assertEqual(store.proven_builds(rows, [self.sha]), [6899])
+        rows[0]["resources"] = "7" * 64
+        self.assertEqual(store.proven_builds(rows, [self.sha]), [], "a changed digest no longer adds up")
+
     def test_proven_on_must_be_what_the_proofs_say(self):
         m, _ = manifest_for(self.zip, proofs=proof_rows(6868, self.sha))
         m["releases"][0]["proven_on"] = [6868, 6871]
@@ -465,11 +487,23 @@ class Proofs(Fixture):
 
     def test_a_proof_missing_a_row_counts_for_nothing(self):
         rows = proof_rows(6868, self.sha) + proof_rows(6868, "3" * 64, owner="scene")
+        rows[1]["file"] = "maps/ui/hero_prefabs/lash.vpk"   # the hero-page scene, built on the player's machine
         pid = store.proof_id(6868, [("demo", self.sha), ("scene", "3" * 64)])
         for r in rows:
             r["proof"] = pid
-        self.assertEqual(store.proven_builds(rows, [self.sha]), [6868])
-        self.assertEqual(store.proven_builds(rows[:1], [self.sha]), [])
+        self.assertEqual(store.proven_builds(rows, [self.sha], ["lash"]), [6868])
+        self.assertEqual(store.proven_builds(rows[:1], [self.sha], ["lash"]), [])
+
+    def test_a_proof_holds_exactly_the_releases_paks_and_its_scenes(self):
+        rows = proof_rows(6868, self.sha) + proof_rows(6868, "3" * 64, owner="scene")
+        rows[1]["file"] = "maps/ui/hero_prefabs/lash.vpk"
+        pid = store.proof_id(6868, [("demo", self.sha), ("scene", "3" * 64)])
+        for r in rows:
+            r["proof"] = pid
+        self.assertEqual(store.proven_builds(rows, [self.sha]), [], "a scene the release does not declare")
+        self.assertEqual(store.proven_builds(rows, [self.sha], ["bebop"]), [], "another hero's scene")
+        rows[1]["file"] = "pak11_dir.vpk"
+        self.assertEqual(store.proven_builds(rows, [self.sha], ["lash"]), [], "a proof of this pak beside another")
 
     def test_ledger_rows_become_public_rows_of_whole_proofs(self):
         ledger = os.path.join(self.dir, "proofs.tsv")

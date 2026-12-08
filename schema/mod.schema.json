@@ -185,7 +185,8 @@
         "file": {"type": "string", "pattern": "^[a-z0-9_./-]+$"},
         "crc32": {"type": "string", "pattern": "^[0-9a-f]{8}$"},
         "sha256": {"$ref": "#/$defs/sha256"},
-        "evidence_sha256": {"$ref": "#/$defs/sha256"}
+        "evidence_sha256": {"$ref": "#/$defs/sha256"},
+        "resources": {"$ref": "#/$defs/sha256"}
       }
     }
   }
