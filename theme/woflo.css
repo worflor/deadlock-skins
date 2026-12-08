@@ -96,3 +96,105 @@ a.card-title:hover { text-decoration: none; text-shadow: var(--fringe); }
 .foot a:hover { color: var(--ink); }
 .foot .aside { white-space: nowrap; }
 @media (max-width: 30rem) { .btn { flex: 1 1 100%; justify-content: center; } }
+
+/* The commissions panel under the add-source button (theme/commissions.html). */
+.commission { margin: 1.5rem 0 0; max-width: var(--width); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5);
+  background: var(--surface); }
+.commission > summary { list-style: none; cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.9rem;
+  padding: 0.9rem 1.1rem; }
+.commission > summary::-webkit-details-marker { display: none; }
+.com-open { display: inline-flex; align-items: center; gap: 0.5em; font-weight: 700; }
+.com-dot { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: #3f9b5a; box-shadow: 0 0 0 3px rgb(63 155 90 / 0.18); }
+.com-line { color: var(--muted); flex: 1 1 16rem; }
+.com-toggle { font-weight: 600; font-size: 0.92rem; color: var(--accent); white-space: nowrap; }
+.com-toggle::after { content: " \25BE"; }
+.commission[open] .com-toggle::after { content: " \25B4"; }
+.commission[open] .com-toggle .when-closed, .commission:not([open]) .com-toggle .when-open { display: none; }
+.com-body { padding: 0.25rem 1.1rem 1.25rem; border-top: 1px solid var(--line); }
+.com-intro { max-width: var(--prose); margin: 1rem 0 1.25rem; }
+.com-intro p { margin: 0 0 0.5rem; }
+.tiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0.9rem; }
+.tier { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--radius); padding: 1.1rem 1.1rem 1rem;
+  background: var(--bg); }
+.tier.top { border-color: var(--accent); }
+.tier-num { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin: 0; }
+.tier-name { font-size: 1.35rem; letter-spacing: -0.01em; margin: 0.15rem 0 0; }
+.tier-price { margin: 0.35rem 0 0; font-variant-numeric: tabular-nums; }
+.tier-price b { font-size: 1.5rem; letter-spacing: -0.02em; }
+.tier-price span { color: var(--muted); font-size: 0.9rem; }
+.tier-test { font-style: italic; margin: 0.75rem 0 0; }
+.tier-who { color: var(--muted); font-size: 0.92rem; margin: 0.35rem 0 0; }
+.tier ul { margin: 0.9rem 0 0; padding: 0; list-style: none; font-size: 0.93rem; }
+.tier li { padding: 0.32rem 0 0.32rem 1.4rem; position: relative; border-top: 1px dashed var(--line); }
+.tier li::before { content: ""; position: absolute; left: 0.3rem; top: 0.95rem; width: 0.4rem; height: 0.4rem;
+  border-radius: 50%; border: 1.5px solid var(--muted); }
+.tier li.plus { font-weight: 600; }
+.tier li.plus::before { border-color: var(--accent); background: var(--accent); }
+.tier-list-h { margin: 1rem 0 0; font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+.tier ul { margin-top: 0.4rem; }
+.tier-eg { margin: auto 0 0; padding-top: 0.9rem; font-size: 0.86rem; color: var(--muted); }
+.com-all { margin: 1rem 0 0; font-size: 0.92rem; color: var(--muted); }
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.6rem 1.2rem; margin: 1.5rem 0 0;
+  padding: 0; list-style: none; counter-reset: step; }
+.steps li { counter-increment: step; font-size: 0.93rem; display: flex; gap: 0.6rem; }
+.steps li::before { content: counter(step); flex: none; width: 1.6rem; height: 1.6rem; border-radius: 50%; display: grid;
+  place-items: center; background: var(--soft); font-weight: 700; font-size: 0.85rem; }
+.com-form { margin: 1.75rem 0 0; padding-top: 1.25rem; border-top: 1px solid var(--line); display: grid; gap: 0.8rem;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+.com-form h3 { grid-column: 1 / -1; margin: 0; font-size: 1.1rem; }
+.com-form .wide { grid-column: 1 / -1; }
+.com-form label { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.88rem; font-weight: 600; }
+.com-form .lab { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.4rem; }
+.com-form label span.opt { font-weight: 400; color: var(--muted); }
+.com-form input, .com-form select, .com-form textarea { font: inherit; font-weight: 400; color: var(--ink); background: var(--bg);
+  border: 1px solid var(--line); border-radius: var(--radius); padding: 0.55rem 0.7rem; min-height: 2.75rem; }
+.com-form textarea { min-height: 8rem; resize: vertical; }
+.com-form .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.com-send { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; }
+.com-send p { margin: 0; color: var(--muted); font-size: 0.9rem; }
+
+.com-scope { margin: 1rem 0 0; font-size: 0.92rem; color: var(--muted); max-width: var(--prose); }
+.fp { margin: 1.75rem 0 0; padding-top: 1.25rem; border-top: 1px solid var(--line); }
+.fp h3 { margin: 0; font-size: 1.1rem; }
+.fp > p { margin: 0.4rem 0 0; color: var(--muted); max-width: var(--prose); font-size: 0.95rem; }
+.fp-grid { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: 1.25rem; margin-top: 0.9rem; align-items: start; }
+@media (max-width: 40rem) { .fp-grid { grid-template-columns: minmax(0, 1fr); } .fp-fig { max-width: 17rem; margin-inline: auto; } }
+.fp-pair { display: grid; gap: 0.9rem; }
+.fp-fig { margin: 0; }
+.fp-fig figcaption { margin-top: 0.5rem; font-size: 0.82rem; color: var(--muted); line-height: 1.45; }
+.ba { position: relative; border-radius: var(--radius); overflow: hidden; background: #0d0c0a; aspect-ratio: 372 / 629; touch-action: pan-y; }
+.ba img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ba .before { clip-path: inset(0 calc(100% - var(--pos)) 0 0); }
+.ba-handle { position: absolute; top: 0; bottom: 0; left: var(--pos); width: 2px; margin-left: -1px; background: #fff;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35); pointer-events: none; }
+.ba-handle::after { content: ""; position: absolute; top: 50%; left: 50%; width: 1.9rem; height: 1.9rem; margin: -0.95rem 0 0 -0.95rem;
+  border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgb(0 0 0 / 0.4); }
+.ba-lab { position: absolute; top: 0.5rem; padding: 0.05rem 0.45rem; border-radius: 999px; font-size: 0.7rem; color: #fff;
+  background: rgb(0 0 0 / 0.55); pointer-events: none; }
+.ba-lab.l { left: 0.5rem; } .ba-lab.r { right: 0.5rem; }
+.ba input[type=range] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
+.ba input[type=range]:focus-visible + * , .ba:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fp-opt { border: 1px solid var(--line); border-radius: var(--radius); padding: 0.9rem 1rem; background: var(--bg); }
+.fp-opt h4 { margin: 0; font-size: 1rem; }
+.fp-opt p { margin: 0.35rem 0 0; font-size: 0.92rem; color: var(--muted); }
+.fp-opt .promise { color: var(--ink); font-weight: 600; }
+.fp-more { margin: 0.75rem 0 0; font-size: 0.9rem; }
+.fp-more a { color: var(--accent); }
+.sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0);
+  white-space: nowrap; border: 0; }
+.trap { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }
+.com-done { grid-column: 1 / -1; margin: 0; padding: 0.75rem 1rem; border-radius: var(--radius); background: var(--soft); }
+.com-done[hidden] { display: none; }
+
+.why { margin: 1.75rem 0 0; padding-top: 1.25rem; border-top: 1px solid var(--line); }
+.why h3 { margin: 0 0 0.5rem; font-size: 1.1rem; }
+.why p { max-width: var(--prose); margin: 0 0 0.6rem; color: var(--muted); font-size: 0.95rem; }
+.why .why-end { color: var(--ink); font-weight: 600; }
+.how { margin: 1.75rem 0 0; padding-top: 1.25rem; border-top: 1px solid var(--line); }
+.how h3 { margin: 0; font-size: 1.1rem; }
+.how .steps { margin-top: 0.9rem; }
+.why p:last-child { margin-bottom: 0; }
+.why a { color: var(--accent); }
+
+.commission[data-status=waitlist] .com-dot { background: #c9962b; box-shadow: 0 0 0 3px rgb(201 150 43 / 0.2); }
+.commission[data-status=closed] .com-dot { background: #b8473a; box-shadow: 0 0 0 3px rgb(184 71 58 / 0.2); }
