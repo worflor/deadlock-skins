@@ -19,7 +19,7 @@
     "status": "open",
     "strip": {
       "open": "Open for commissions",
-      "waitlist": "Waitlist open for commissions",
+      "waitlist": "Commissions: waitlist open",
       "closed": "Commissions closed for now"
     }
   },

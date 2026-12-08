@@ -197,4 +197,7 @@ a.card-title:hover { text-decoration: none; text-shadow: var(--fringe); }
 .why a { color: var(--accent); }
 
 .commission[data-status=waitlist] .com-dot { background: #c9962b; box-shadow: 0 0 0 3px rgb(201 150 43 / 0.2); }
+.com-closed { display: none; margin: 1.75rem 0 0; padding: 0.9rem 1rem; border-radius: var(--radius); background: var(--soft); }
+.commission[data-status=closed] .com-closed { display: block; }
+.commission[data-status=closed] .com-form { display: none; }
 .commission[data-status=closed] .com-dot { background: #b8473a; box-shadow: 0 0 0 3px rgb(184 71 58 / 0.2); }
