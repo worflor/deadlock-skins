@@ -1,0 +1,107 @@
+{
+  "schema": "deadlock-skins.mod/1",
+  "id": "xoxo-witch",
+  "status": "released",
+  "rights": "cleared",
+  "source": {
+    "repo": "worflor/deadlock-xoxo-witch",
+    "mod_toml": "model-replacements/baba-coven-hotline/mod.toml"
+  },
+  "listing": {
+    "name": "XOXO, Witch💋",
+    "author": "woflo",
+    "hero": "Baba",
+    "hero_id": "baba",
+    "content_type": "skins",
+    "nsfw": false,
+    "description": "Baba's gun is a rhinestone flip phone. She takes a selfie on every reload, and her shots go out as kisses. Cosmetic only.",
+    "tags": [
+      "baba",
+      "weapon",
+      "phone",
+      "rhinestones",
+      "vfx",
+      "sounds",
+      "animations",
+      "cosmetic"
+    ],
+    "link": "https://woflo.dev/deadlock-skins/",
+    "tagline": "New phone, same witch.",
+    "blurb": "Baba's gun is a rhinestone flip phone. Every reload she flips it open, takes a selfie and signs it XOXO.",
+    "links": [],
+    "page": "page.html",
+    "sections": [],
+    "preselect": [],
+    "made": {
+      "lead.jpg": "blender",
+      "in-game-reload.jpg": "game",
+      "in-game-fight.jpg": "game",
+      "park-bench.jpg": "viewer"
+    },
+    "pictures": [
+      "lead.jpg",
+      "in-game-reload.jpg",
+      "in-game-fight.jpg",
+      "park-bench.jpg"
+    ]
+  },
+  "releases": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-08",
+      "build": "6899.2",
+      "built_for": 6899,
+      "components": [
+        {
+          "id": "xoxo-witch",
+          "name": "XOXO, Witch💋",
+          "description": "Baba's weapon: the phone, her selfie reloads, kiss and glitter effects, phone sounds and a new weapon card. Cosmetic only.",
+          "order": 0,
+          "optional": false,
+          "pak": "files/0000-xoxo-witch/pak14_dir.vpk",
+          "slot": 14,
+          "sha256": "e631f7fff977c6bc89916be2e1c119c7d786810d2c35f50c6e8b224b0ddd6806",
+          "size": 61502258
+        }
+      ],
+      "scenes": [],
+      "previews": [
+        "cover.jpg",
+        "in-game-reload.jpg",
+        "in-game-fight.jpg",
+        "park-bench.jpg"
+      ],
+      "asset": {
+        "tag": "xoxo-witch-1.0.0",
+        "name": "XOXOWitch_1.0.0.zip",
+        "url": "https://github.com/worflor/deadlock-skins/releases/download/xoxo-witch-1.0.0/XOXOWitch_1.0.0.zip",
+        "size": 26055456,
+        "sha256": "be27decc8bbb20316ffae628b8bbd9309e9ecfba02a4d3c48e4068f20aae4288"
+      },
+      "served": "https://woflo.dev/deadlock-skins/files/XOXOWitch_1.0.0.zip",
+      "valve_check": {
+        "baseline_build": 6899,
+        "files": 137,
+        "listing_sha256": "88c6bc1db9dced431a60f6c117425be3f750b39458be79ba06612fb60f77e7bb",
+        "identical": 0
+      },
+      "proven_on": [
+        6899
+      ],
+      "pending_on": []
+    }
+  ],
+  "proofs": [
+    {
+      "build": 6899,
+      "date": "2026-12-08",
+      "proof": "83b0a1f765a998a2",
+      "owner": "baba_coven_hotline",
+      "file": "pak09_dir.vpk",
+      "crc32": "c36476cb",
+      "sha256": "e631f7fff977c6bc89916be2e1c119c7d786810d2c35f50c6e8b224b0ddd6806",
+      "evidence_sha256": "093d87197d94ed4feb39312a38f74736f69c28f1a3b76f6d076cbfaad40dfbaf",
+      "resources": "7dfb0e30f4853f69b766fdda714fcd674abf0d9a612ca71454189375eac7e6b3"
+    }
+  ]
+}

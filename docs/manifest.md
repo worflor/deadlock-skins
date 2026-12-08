@@ -65,8 +65,10 @@ only Understudy's bot may open one. Everything else is a reviewed change.
 
 `build`, `date`, `proof` (Magician's proof id), `owner`, `file`, `crc32`, `sha256`, `evidence_sha256`: a row of the
 source repository's `proofs.tsv` (`magician proofs/1`) without its evidence path, which names a folder on a private
-machine. A proof's id is a hash of its build and every (owner, sha256) pair in it, so a proof that lost or changed a
-row no longer adds up and counts for nothing. The manifest holds every row of every proof that contains one of its
+machine, plus `resources` where the ledger row has a tenth column (the effective resource digest of what the game
+mounted). A proof's id is a hash of its build and its rows: Magician's first form hashes every (owner, sha256) pair,
+the mounted form it writes now hashes every (file, sha256) in mount order, a pak named only as a pak, and then
+`resources`. Either way a proof that lost or changed a row no longer adds up and counts for nothing. The manifest holds every row of every proof that contains one of its
 releases' paks, including rows for files that do not ship (a hero-page scene built on the player's machine).
 
 The source ledger stays the record; the manifest's rows are its public copy, there so a public CI can check every
