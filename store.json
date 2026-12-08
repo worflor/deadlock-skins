@@ -10,8 +10,17 @@
     "intro": "Free cosmetic skins and weapon mods for Deadlock, by woflo.",
     "css": "theme/woflo.css",
     "footer": "theme/footer.html",
+    "front": "theme/commissions.html",
     "add_source": {
       "note": "Add the source once to see the listings and get updates in Deadlock Mod Manager."
+    }
+  },
+  "commissions": {
+    "status": "open",
+    "strip": {
+      "open": "Open for commissions",
+      "waitlist": "Commissions: waitlist open",
+      "closed": "Commissions closed for now"
     }
   },
   "icon": "theme/logo.webp",

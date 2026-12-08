@@ -47,6 +47,12 @@ ROUTINE_RELEASE_FIELDS = {"proven_on", "pending_on", "valve_check"}
 # A picture the repository holds (a teaser, or a listing's own pictures) stays small. A release's previews live in
 # its zip.
 PICTURE_MAX = 1024 * 1024
+# The commissions panel on the front page (store.json page.front): commissions.status is one of these, and
+# commissions.strip holds the panel's strip line for each.
+COMMISSION_STATES = ("open", "waitlist", "closed")
+# Pictures the theme shows, such as the panel's fair-play slider: theme/media/<name>, served at media/theme/<name>.
+THEME_MEDIA = "theme/media"
+THEME_MEDIA_URL = "media/theme/"
 # "proven on build 6868", "tested on Deadlock builds 6865 and 6866", "works on build 6871": a claim that bytes were
 # seen working on a build. "Built for build N" is not one (it says what the release was made against).
 CLAIM = re.compile(r"\b(?:proven|tested|works|working|verified)\b[^.\n]{0,60}?\bbuilds?\s+"
@@ -215,6 +221,65 @@ def load_manifests(problems, root=ROOT):
     mods.sort(key=lambda m: (0, m["releases"][0]["date"], m["id"]) if m["releases"]
               else (1, (m["listing"].get("teaser") or {}).get("date", ""), m["id"]))
     return mods
+
+
+def front_block(spec, root=None):
+    """The front page's own block (page.front, under the add-source button), with store.json's commissions setting
+    filled in: {commissions} is the status, {commissions_strip} its strip line. ValueError says what is wrong."""
+    root = root or ROOT
+    page = spec.get("page") or {}
+    c = spec.get("commissions")
+    if not page.get("front"):
+        if c is not None:
+            raise ValueError("commissions needs page.front, the block that shows it")
+        return None
+    p = os.path.join(root, page["front"])
+    if not os.path.isfile(p):
+        raise ValueError(f"page.front {page['front']} is not in the repository")
+    block = read_text(p)
+    tokens = ("{commissions}", "{commissions_strip}")
+    if c is None:
+        if any(t in block for t in tokens):
+            raise ValueError(f"{page['front']} shows the commissions setting, and store.json has no commissions")
+        return block
+    if not isinstance(c, dict) or set(c) != {"status", "strip"}:
+        raise ValueError("commissions needs exactly status and strip")
+    strip = c["strip"]
+    if not isinstance(strip, dict) or set(strip) != set(COMMISSION_STATES) or not all(
+            isinstance(v, str) and v.strip() and not re.search(r"[<>&{}]", v) for v in strip.values()):
+        raise ValueError(f"commissions.strip needs plain words for each of {', '.join(COMMISSION_STATES)}")
+    if c["status"] not in COMMISSION_STATES:
+        raise ValueError(f"commissions.status must be one of {', '.join(COMMISSION_STATES)}, not {c['status']!r}")
+    if block.count('data-status="{commissions}"') != 1 or block.count("{commissions}") != 1 \
+            or block.count("{commissions_strip}") != 1:
+        raise ValueError(f'{page["front"]} needs data-status="{{commissions}}" and {{commissions_strip}}, once each')
+    return block.replace("{commissions}", c["status"]).replace("{commissions_strip}", html.escape(strip[c["status"]]))
+
+
+def theme_media(root=None):
+    """The theme's pictures: [(served path, file)]."""
+    root = root or ROOT
+    d = os.path.join(root, *THEME_MEDIA.split("/"))
+    return [(THEME_MEDIA_URL + n, os.path.join(d, n)) for n in sorted(os.listdir(d))] if os.path.isdir(d) else []
+
+
+def check_store(spec, mods, problems, root=None):
+    """store.json's own settings, which Magician does not read, and the theme's pictures."""
+    try:
+        front_block(spec, root)
+    except ValueError as e:
+        problems.add("store.json", str(e))
+    for rel, p in theme_media(root):
+        name = os.path.basename(p)
+        with open(p, "rb") as f:
+            head = f.read(8)
+        if not re.fullmatch(r"[a-z0-9][a-z0-9._-]*\.(?:jpg|png)", name) or not (
+                head.startswith(b"\xff\xd8\xff") if name.endswith(".jpg") else head.startswith(b"\x89PNG\r\n\x1a\n")):
+            problems.add(f"{THEME_MEDIA}/{name}", "a theme picture is a .jpg JPEG or a .png PNG with a lowercase name")
+        if os.path.getsize(p) > PICTURE_MAX:
+            problems.add(f"{THEME_MEDIA}/{name}", f"over {PICTURE_MAX // 1024} KiB: the repository holds it, so keep it small")
+    if any(m["id"] == THEME_MEDIA_URL.split("/")[1] for m in mods):
+        problems.add("skins", f"a mod called {THEME_MEDIA_URL.split('/')[1]} would share {THEME_MEDIA_URL} with the theme's pictures")
 
 
 def released(mods):
@@ -1094,7 +1159,15 @@ def derived_inputs(spec, mods, step, work, assets):
     src["taxonomy"] = os.path.join(ROOT, spec["taxonomy"])
     src["icon"] = os.path.join(ROOT, spec["icon"])
     src["page"] = {k: (os.path.join(ROOT, v) if k in ("css", "head", "header", "footer") else v)
-                   for k, v in spec["page"].items()}
+                   for k, v in spec["page"].items() if k != "front"}
+    try:
+        front = front_block(spec)
+    except ValueError as e:
+        die(f"store.json: {e}")
+    if front is not None:
+        src["page"]["front"] = os.path.join(work, "front.html")
+        with open(src["page"]["front"], "w", encoding="utf-8", newline="\n") as f:
+            f.write(front)
     path = os.path.join(work, f"source-{step}.json")
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         f.write(dump_json(src))
@@ -1115,6 +1188,10 @@ def finish_listings(spec, mods, out, home):
     site = Path(out)
     manifest = site / source.MANIFEST
     files = set(manifest.read_text(encoding="utf-8").splitlines())
+    for rel, p in theme_media():
+        (site / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(p, site / rel)
+        files.add(rel)
     for m in mods:
         mid = m["id"]
         prefix = "teaser-" if m["status"] == "upcoming" else ""
@@ -1262,6 +1339,18 @@ def check_site(spec, mods, out, problems, previous=None):
     """The built tree must serve what the manifests say, and everything the live store served before."""
     files = set(read_text(os.path.join(out, ".dmm-source-files")).split())
     front = read_text(os.path.join(out, "index.html"))
+    for rel, p in theme_media():
+        if rel not in files or not os.path.isfile(os.path.join(out, *rel.split("/"))) \
+                or sha256_file(os.path.join(out, *rel.split("/"))) != sha256_file(p):
+            problems.add("site", f"{rel} is not served with the bytes of {THEME_MEDIA}/{os.path.basename(p)}")
+    for rel in sorted(set(re.findall(r'\bsrc="(media/theme/[^"]+)"', front))):
+        if rel not in files:
+            problems.add("site", f"the front page shows {rel}, which is not served")
+    c = spec.get("commissions")
+    if c is not None:
+        header = front[front.find('<header class="top">'):front.find("</header>")]
+        if f'data-status="{c["status"]}"' not in header or html.escape(c["strip"][c["status"]]) not in header:
+            problems.add("site", f"the front page does not say commissions are {c['status']} under the add-source button")
     for m in mods:
         if not m["releases"]:
             check_coming_site(m, out, files, front, problems)
@@ -1357,6 +1446,7 @@ def cmd_check(args):
     mods = load_manifests(problems)
     ids = [m["id"] for m in mods]
     say(f"manifests: {len(mods)} ({', '.join(ids)})")
+    check_store(spec, mods, problems)
     for m in mods:
         check_conventions(spec, m, problems)
         check_proofs(m, problems)
@@ -1416,6 +1506,7 @@ def cmd_build(args):
             die("--base-url needs an http(s) address ending in /", 2)
         spec = dict(spec, base_url=o["--base-url"])
     mods = load_manifests(problems)
+    check_store(spec, mods, problems)
     infos, assets = gather(spec, mods, o, problems, need_zips=True)
     if problems:
         report(problems)

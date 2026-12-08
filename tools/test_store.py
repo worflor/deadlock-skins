@@ -704,5 +704,104 @@ class Build(unittest.TestCase):
             self.assertEqual(c.exception.code, 2, bad)
 
 
+class Commissions(Fixture):
+    """The front page's block under the add-source button, and store.json's one commissions setting."""
+    BLOCK = '<details id="commissions" data-status="{commissions}"><summary>{commissions_strip}</summary></details>\n'
+    STRIP = {"open": "Open for commissions", "waitlist": "Waitlist open for commissions",
+             "closed": "Commissions closed for now"}
+
+    def setUp(self):
+        super().setUp()
+        os.makedirs(os.path.join(self.dir, "theme"))
+        self.write("theme/front.html", self.BLOCK)
+        self.spec = dict(SPEC, page={"front": "theme/front.html"},
+                         commissions={"status": "open", "strip": dict(self.STRIP)})
+
+    def write(self, rel, data):
+        p = os.path.join(self.dir, *rel.split("/"))
+        if isinstance(data, bytes):
+            with open(p, "wb") as f:
+                f.write(data)
+        else:
+            with open(p, "w", encoding="utf-8") as f:
+                f.write(data)
+
+    def problems(self, spec=None, mods=()):
+        p = store.Problems()
+        store.check_store(spec or self.spec, list(mods), p, root=self.dir)
+        return " ".join(map(str, p.items))
+
+    def test_the_status_and_its_strip_line_are_filled_in(self):
+        for status in store.COMMISSION_STATES:
+            self.spec["commissions"]["status"] = status
+            self.assertEqual(store.front_block(self.spec, self.dir),
+                             f'<details id="commissions" data-status="{status}"><summary>{self.STRIP[status]}'
+                             '</summary></details>\n')
+        self.assertEqual(self.problems(), "")
+
+    def test_a_status_or_strip_outside_the_three_states_fails(self):
+        bad = copy.deepcopy(self.spec)
+        bad["commissions"]["status"] = "busy"
+        self.assertIn("commissions.status must be one of open, waitlist, closed", self.problems(bad))
+        bad = copy.deepcopy(self.spec)
+        del bad["commissions"]["strip"]["waitlist"]
+        self.assertIn("commissions.strip needs plain words", self.problems(bad))
+        bad = copy.deepcopy(self.spec)
+        bad["commissions"]["strip"]["closed"] = "<b>Closed</b>"
+        self.assertIn("commissions.strip needs plain words", self.problems(bad))
+        bad = copy.deepcopy(self.spec)
+        bad["commissions"]["colour"] = "green"
+        self.assertIn("commissions needs exactly status and strip", self.problems(bad))
+
+    def test_the_block_must_show_the_setting_once(self):
+        self.write("theme/front.html", '<details id="commissions" data-status="open">Open for commissions</details>')
+        self.assertIn('needs data-status="{commissions}" and {commissions_strip}, once each', self.problems())
+        self.assertIn("commissions needs page.front", self.problems(dict(self.spec, page={})))
+        self.write("theme/front.html", self.BLOCK)
+        no_setting = {k: v for k, v in self.spec.items() if k != "commissions"}
+        self.assertIn("store.json has no commissions", self.problems(no_setting))
+        self.write("theme/front.html", "<p>Just a notice.</p>")
+        self.assertEqual(store.front_block(no_setting, self.dir), "<p>Just a notice.</p>")
+        self.assertIn("page.front theme/gone.html is not in the repository",
+                      self.problems(dict(self.spec, page={"front": "theme/gone.html"})))
+
+    def test_magician_gets_the_filled_in_block(self):
+        spec = dict(self.spec, source_id="s", name="S", authors={}, taxonomy="taxonomy.json", icon="icon.png",
+                    page={"front": "theme/front.html", "footer": "theme/footer.html"})
+        spec["commissions"] = {"status": "waitlist", "strip": dict(self.STRIP)}
+        m, _ = manifest_for(self.zip)
+        m["_dir"] = self.dir
+        open(os.path.join(self.dir, "page.html"), "w").write("<h1>Demo</h1>")
+        with unittest.mock.patch.object(store, "ROOT", self.dir):
+            path = store.derived_inputs(spec, [m], 0, os.path.join(self.dir, "work"), {("demo", 0): self.zip})
+        page = read_json(path)["page"]
+        self.assertEqual(page["footer"], os.path.join(self.dir, "theme/footer.html"))
+        self.assertNotEqual(page["front"], os.path.join(self.dir, "theme", "front.html"), "a filled-in copy")
+        with open(page["front"], encoding="utf-8") as f:
+            self.assertIn('data-status="waitlist"><summary>Waitlist open for commissions<', f.read())
+
+    def test_theme_pictures_are_small_jpegs_or_pngs_and_no_mod_takes_their_folder(self):
+        os.makedirs(os.path.join(self.dir, "theme", "media"))
+        self.write("theme/media/shot.jpg", b"\xff\xd8\xff\xe0 a picture")
+        self.write("theme/media/shot.png", b"\x89PNG\r\n\x1a\n a picture")
+        self.assertEqual(store.theme_media(self.dir),
+                         [("media/theme/shot.jpg", os.path.join(self.dir, "theme", "media", "shot.jpg")),
+                          ("media/theme/shot.png", os.path.join(self.dir, "theme", "media", "shot.png"))])
+        self.assertEqual(self.problems(), "")
+        self.write("theme/media/fake.png", b"\xff\xd8\xff\xe0 a JPEG called png")
+        self.write("theme/media/Big.jpg", b"\xff\xd8\xff" + b"0" * store.PICTURE_MAX)
+        said = self.problems()
+        self.assertIn("theme/media/fake.png: a theme picture is a .jpg JPEG or a .png PNG", said)
+        self.assertIn("theme/media/Big.jpg: a theme picture is", said)
+        self.assertIn("theme/media/Big.jpg: over 1024 KiB", said)
+        self.assertIn("a mod called theme would share media/theme/", self.problems(mods=[{"id": "theme"}]))
+
+    def test_the_repos_own_setting_holds(self):
+        p = store.Problems()
+        store.check_store(store.store_spec(), [], p)
+        self.assertEqual(p.items, [])
+        self.assertIn(store.store_spec()["commissions"]["status"], store.COMMISSION_STATES)
+
+
 if __name__ == "__main__":
     unittest.main()

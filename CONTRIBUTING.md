@@ -28,6 +28,10 @@ smoke: every served path answers, every zip is the manifest's bytes
   (version and sha256 of each platform's archive). Never `main`, never "latest". Changing the pin is a reviewed pull
   request.
 - **The store's look** is `theme/`, its name and address `store.json`, DMM's taxonomy `taxonomy.json`.
+- **The commissions panel** under the add-source button is `theme/commissions.html` (store.json `page.front`).
+  Whether commissions are open is one setting, store.json `commissions.status`: `open`, `waitlist` or `closed`. The
+  panel's dot follows it, and its strip says the matching line from `commissions.strip`. Pictures the theme shows are
+  in `theme/media/` and served at `media/theme/`.
 - **GitHub settings** the pipes rely on: [docs/github-settings.md](docs/github-settings.md).
 
 ## Kinds of pull request
