@@ -39,6 +39,11 @@
       "close.jpg",
       "inspect.jpg"
     ],
+    "archived_pictures": [
+      "cover.jpg",
+      "in-game-close.jpg",
+      "in-game-turn.jpg"
+    ],
     "component_copy": {
       "lash-ghost-gauntlet": "Replaces the gauntlet material on Valve's Lash. A skin with its own gauntlet material can take precedence."
     }
