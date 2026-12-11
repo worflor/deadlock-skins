@@ -593,15 +593,18 @@ def vpk_listing(stream):
 
 
 PLAIN_TOP = ("README.md", "README.txt", "CHANGELOG.md")
+SCENE_DATA = "hero-page-scene.vpk"   # the full hero-page scenes' data: our files only, under scene/<map path>
 PLAIN_IMAGES = (".png", ".jpg", ".jpeg", ".webp")
 
 
 def plain_member(rel):
     """What a release zip holds now (Magician's bundle.py), so one zip serves the store, DMM and Divine Skins: the paks
-    at the top, README.md, README.txt and CHANGELOG.md, and images under previews/. No JSON, no checksum file, no
-    script or program: Divine refuses those, and no mod manager reads them from a zip."""
+    at the top, README.md, README.txt and CHANGELOG.md, images under previews/, and for a release with full
+    hero-page scenes their data, hero-page-scene.vpk (a vpk no game loads as an addon: the README's pasted block reads
+    it). No JSON, no checksum file, no script or program: Divine refuses those, and no mod manager reads them from a
+    zip."""
     if "/" not in rel:
-        return rel in PLAIN_TOP or bool(re.fullmatch(r"pak\d{2}_dir\.vpk", rel))
+        return rel in PLAIN_TOP or rel == SCENE_DATA or bool(re.fullmatch(r"pak\d{2}_dir\.vpk", rel))
     d, f = rel.split("/", 1)
     return d == "previews" and "/" not in f and f.lower().endswith(PLAIN_IMAGES)
 
@@ -635,6 +638,12 @@ def read_zip(path):
     info["changelog"] = read("CHANGELOG.md") or ""
     info["text"] = {r: read(r) for r in info["names"] if r.endswith((".md", ".txt", ".json", ".sh", ".cmd"))}
     info["scenes"] = sorted(m.group(1) for r in info["names"] if (m := re.fullmatch(r"scene/([a-z0-9_]+)/scene-patch\.txt", r)))
+    if f"{top}/{SCENE_DATA}" in names and not info["legacy"]:
+        with z.open(f"{top}/{SCENE_DATA}") as f:
+            listing, _ = vpk_listing(f)
+        heroes = {m.group(1) for p, _, _ in listing if (m := re.fullmatch(r"scene/maps/ui/hero_prefabs/([a-z0-9_]+)/.+", p))}
+        info["scenes"] = sorted(heroes)
+        info["scene_stray"] = [p for p, _, _ in listing if not p.startswith("scene/maps/ui/hero_prefabs/")]
     info["foreign"] = [] if info["legacy"] else [r for r in info["names"] if not plain_member(r)]
     return info
 
@@ -689,8 +698,11 @@ def release_from_facts(facts, info):
     for p in facts.get("previews", []):
         if f"previews/{p}" not in info["names"]:
             raise ValueError(f"no previews/{p} in the zip")
+    scenes = sorted(s["hero"] for s in facts.get("scenes", []))
+    if scenes != info["scenes"]:
+        raise ValueError(f"the release facts name scenes {scenes} and the zip's {SCENE_DATA} holds {info['scenes']}")
     return {"version": facts["release"], "date": facts.get("date") or "", "build": facts["build"],
-            "built_for": facts.get("game_build"), "components": comps, "scenes": [], "previews": list(facts.get("previews", []))}
+            "built_for": facts.get("game_build"), "components": comps, "scenes": scenes, "previews": list(facts.get("previews", []))}
 
 
 def listing_lines(r, info):
@@ -744,8 +756,11 @@ def check_release_zip(m, i, info, problems, baseline):
         # nothing a release zip may not.
         for x in info["foreign"]:
             problems.add(where, f"{r['asset']['name']}: a release zip takes no {x} (paks, README, CHANGELOG and previews only)")
-        if r["scenes"]:
-            problems.add(where, "a plain release zip carries no hero-page scene: the scene ships in the pak")
+        # A full hero-page scene rides as data the README's block builds from; the pak carries the in-pak page.
+        if r["scenes"] != info["scenes"]:
+            problems.add(where, f"the manifest names scenes {r['scenes']} and the zip's {SCENE_DATA} holds {info['scenes']}")
+        for x in info.get("scene_stray", []):
+            problems.add(where, f"{SCENE_DATA} holds {x}, which is no hero-page scene file")
         for c in r["components"]:
             if not re.fullmatch(r"pak\d{2}_dir\.vpk", c["pak"]):
                 problems.add(where, f"component {c['id']}: a plain zip has its paks at the top, not {c['pak']}")

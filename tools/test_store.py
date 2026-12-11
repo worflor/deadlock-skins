@@ -295,6 +295,35 @@ class ThePlainZip(unittest.TestCase):
             store.check_release_zip(m, 0, info, p, None)
             self.assertTrue(any(rel in x and "paks, README, CHANGELOG and previews only" in x for x in p.items), (rel, p.items))
 
+    def test_a_full_scenes_data_rides_as_a_vpk_the_facts_and_manifest_name(self):
+        data = vpk({"scene/maps/ui/hero_prefabs/lash/entities/default_ents.vents_c": b"lights",
+                    "scene/maps/ui/hero_prefabs/lash/showcase/m.vmdl_c": b"model"})
+        _, facts = plain_zip(self.zip, extra={"hero-page-scene.vpk": data})
+        facts["scenes"] = [{"hero": "lash", "sha256": "4" * 64}]
+        facts["scene_data"] = "hero-page-scene.vpk"
+        self.facts = facts
+        m, info = self.manifest()
+        self.assertEqual((info["scenes"], m["releases"][0]["scenes"]), (["lash"], ["lash"]))
+        p = store.Problems()
+        store.check_release_zip(m, 0, info, p, None)
+        self.assertEqual(p.items, [])
+        self.assertEqual(m["releases"][0]["proven_on"], [])
+        no = copy.deepcopy(facts)
+        no["scenes"] = []
+        with self.assertRaises(ValueError, msg="data for a scene the facts do not name"):
+            store.release_from_facts(no, info)
+        m["releases"][0]["scenes"] = ["bebop"]
+        p = store.Problems()
+        store.check_release_zip(m, 0, info, p, None)
+        self.assertTrue(any("hero-page-scene.vpk holds ['lash']" in x for x in p.items), p.items)
+        stray = vpk({"scene/maps/ui/hero_prefabs/lash/a.vmdl_c": b"a", "models/demo/x.vmdl_c": b"x"})
+        plain_zip(self.zip, extra={"hero-page-scene.vpk": stray})
+        info = store.read_zip(self.zip)
+        m["releases"][0]["scenes"] = ["lash"]
+        p = store.Problems()
+        store.check_release_zip(m, 0, info, p, None)
+        self.assertTrue(any("models/demo/x.vmdl_c" in x for x in p.items), p.items)
+
     def test_facts_for_other_paks_are_refused(self):
         info = store.read_zip(self.zip)
         bad = copy.deepcopy(self.facts)
