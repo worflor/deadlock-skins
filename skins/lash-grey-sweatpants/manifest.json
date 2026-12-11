@@ -61,7 +61,15 @@
     "archived_pictures": [
       "lash-between-rounds.jpg",
       "lash-ground-strike.jpg",
-      "lash-death-slam.jpg"
+      "lash-death-slam.jpg",
+      "center-stage-studio.jpg",
+      "cold-shoulder.jpg",
+      "glass-act.jpg",
+      "make-it-rain-studio.jpg",
+      "the-chair-studio.jpg",
+      "the-hold.jpg",
+      "the-hold-banner.jpg",
+      "turned.jpg"
     ]
   },
   "releases": [
@@ -223,7 +231,7 @@
           "description": "Lash skin: the sweatpants, the glass gauntlet, chalk and glass effects, the spectral rope, cables and whip, hero cards and his animations. Cosmetic only.",
           "order": 0,
           "optional": false,
-          "pak": "files/0000-lash-grey-sweatpants/pak10_dir.vpk",
+          "pak": "pak10_dir.vpk",
           "slot": 10,
           "sha256": "d9b4fa5629349688feed4a495011b237a3d93497c0c14ba01ebb92edb292535b",
           "size": 48163432
@@ -231,27 +239,27 @@
       ],
       "scenes": [],
       "previews": [
-        "standing.jpg",
-        "crouch.jpg",
-        "turned.jpg",
-        "cover.jpg",
-        "glass-act.jpg",
-        "cold-shoulder.jpg",
-        "center-stage-studio.jpg",
-        "make-it-rain-studio.jpg",
-        "the-chair-studio.jpg",
-        "the-hold.jpg",
-        "the-hold-banner.jpg",
-        "center-stage-routine.jpg",
-        "make-it-rain-routine.jpg",
-        "the-chair-routine.jpg"
+        "01-cover.jpg",
+        "02-standing.jpg",
+        "03-crouch.jpg",
+        "04-turned.jpg",
+        "05-glass-act.jpg",
+        "06-cold-shoulder.jpg",
+        "07-center-stage-studio.jpg",
+        "08-make-it-rain-studio.jpg",
+        "09-the-chair-studio.jpg",
+        "10-the-hold.jpg",
+        "11-the-hold-banner.jpg",
+        "12-center-stage-routine.jpg",
+        "13-make-it-rain-routine.jpg",
+        "14-the-chair-routine.jpg"
       ],
       "asset": {
         "tag": "lash-grey-sweatpants-1.0.3",
         "name": "LashGreySweatpants_1.0.3.zip",
         "url": "https://github.com/worflor/deadlock-skins/releases/download/lash-grey-sweatpants-1.0.3/LashGreySweatpants_1.0.3.zip",
-        "size": 25879196,
-        "sha256": "ed17d9d4f60fa703606865a684f1cb5777d180afd2bf062c4bea1ff530661981"
+        "size": 25876208,
+        "sha256": "98d7e8938caf6b93457cd43a9bcc0a8e29901217b6b172d16f32f832af301150"
       },
       "served": "https://woflo.dev/deadlock-skins/files/LashGreySweatpants_1.0.3.zip",
       "valve_check": {

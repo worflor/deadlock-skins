@@ -43,6 +43,9 @@
       "in-game-reload.jpg",
       "in-game-fight.jpg",
       "park-bench.jpg"
+    ],
+    "archived_pictures": [
+      "cover.jpg"
     ]
   },
   "releases": [
@@ -111,17 +114,17 @@
       ],
       "scenes": [],
       "previews": [
-        "cover.jpg",
-        "in-game-reload.jpg",
-        "in-game-fight.jpg",
-        "park-bench.jpg"
+        "01-cover.jpg",
+        "02-in-game-reload.jpg",
+        "03-in-game-fight.jpg",
+        "04-park-bench.jpg"
       ],
       "asset": {
         "tag": "xoxo-witch-1.0.1",
         "name": "XOXOWitch_1.0.1.zip",
         "url": "https://github.com/worflor/deadlock-skins/releases/download/xoxo-witch-1.0.1/XOXOWitch_1.0.1.zip",
-        "size": 26053079,
-        "sha256": "c2eb3e08d43a1ad62e94220e4c5616c51947ed21a78e69d3d2c13d8d1b34d33c"
+        "size": 26053109,
+        "sha256": "57b358ffa2843daf995ae756b09029ea499c564f9cebf8fe0a4ca7d9473a3e9e"
       },
       "served": "https://woflo.dev/deadlock-skins/files/XOXOWitch_1.0.1.zip",
       "valve_check": {
