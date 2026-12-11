@@ -83,7 +83,51 @@
         "identical": 0
       },
       "proven_on": [
-        6897
+        6897,
+        6909
+      ],
+      "pending_on": []
+    },
+    {
+      "version": "1.0.1",
+      "date": "2026-12-11",
+      "build": "6909.1",
+      "built_for": 6909,
+      "components": [
+        {
+          "id": "lash-ghost-gauntlet",
+          "name": "Lash's Ghost Gauntlet",
+          "description": "Lash's gauntlet as see-through ghost glass with glowing creases. The gauntlet's material only: it goes on any Lash. Cosmetic only.",
+          "order": 0,
+          "optional": false,
+          "pak": "files/0000-lash-ghost-gauntlet/pak09_dir.vpk",
+          "slot": 9,
+          "sha256": "b206c81f0be6a1aaae6bd4d4aa60f8e5393800798728d0cdc0cb89e9802cab24",
+          "size": 8406787
+        }
+      ],
+      "scenes": [],
+      "previews": [
+        "cover.png",
+        "in-game-close.png",
+        "in-game-turn.png"
+      ],
+      "asset": {
+        "tag": "lash-ghost-gauntlet-1.0.1",
+        "name": "LashGhostGauntlet_1.0.1.zip",
+        "url": "https://github.com/worflor/deadlock-skins/releases/download/lash-ghost-gauntlet-1.0.1/LashGhostGauntlet_1.0.1.zip",
+        "size": 3481649,
+        "sha256": "6e684d622c0022d3ebc47bc8d4d38746cd6e538f0266fd6ef70b18a4d3d1a334"
+      },
+      "served": "https://woflo.dev/deadlock-skins/files/LashGhostGauntlet_1.0.1.zip",
+      "valve_check": {
+        "baseline_build": 6909,
+        "files": 7,
+        "listing_sha256": "4ec44da95a576845c6557c0bd9fcc8c50df4f705b258699d61a4edf5c3266635",
+        "identical": 0
+      },
+      "proven_on": [
+        6909
       ],
       "pending_on": []
     }
@@ -98,6 +142,28 @@
       "crc32": "a3a44f55",
       "sha256": "9ec5d2babdb7c1d4ea005b6e09aa6caa79ccb43cdfbb15a5d36a4abb05819681",
       "evidence_sha256": "ac26f14ce32280ada5771e9115854f6f2df349289c236affe20c7ef391c6df12"
+    },
+    {
+      "build": 6909,
+      "date": "2026-12-11",
+      "proof": "68f99b7879bc9575",
+      "owner": "lash_ghost_gauntlet",
+      "file": "pak08_dir.vpk",
+      "crc32": "daf3ef22",
+      "sha256": "b206c81f0be6a1aaae6bd4d4aa60f8e5393800798728d0cdc0cb89e9802cab24",
+      "evidence_sha256": "581b2365cfa2bea374b6fa051d4ffa797a0eaf5f11e01534dc34819f8e521b0c",
+      "resources": "4d339248f65d23f4cc381eab015ee4c142b4cd1e330a36347cc3f6ef853b61b0"
+    },
+    {
+      "build": 6909,
+      "date": "2026-12-11",
+      "proof": "6ed359f42f347c3c",
+      "owner": "lash_ghost_gauntlet",
+      "file": "pak08_dir.vpk",
+      "crc32": "a3a44f55",
+      "sha256": "9ec5d2babdb7c1d4ea005b6e09aa6caa79ccb43cdfbb15a5d36a4abb05819681",
+      "evidence_sha256": "530603fa44b09f4591262141fd39d457b973d0efab18f0b2c284484542108f5f",
+      "resources": "d90ff07cf9fdfc9afd6794cb507553e95b2356c9eab46584e3ece9a4f7df4dd0"
     }
   ]
 }
