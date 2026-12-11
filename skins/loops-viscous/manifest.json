@@ -153,7 +153,55 @@
         "identical": 0
       },
       "proven_on": [
-        6897
+        6897,
+        6909
+      ],
+      "pending_on": []
+    },
+    {
+      "version": "1.0.2",
+      "date": "2026-12-11",
+      "build": "release7",
+      "built_for": 6909,
+      "components": [
+        {
+          "id": "loops-viscous",
+          "name": "Lööps Viscous",
+          "description": "Viscous skin: the cat, milk, kit, dispenser, VFX, HUD art, sounds and animations. Cosmetic only.",
+          "order": 0,
+          "optional": false,
+          "pak": "files/0000-loops-viscous/pak20_dir.vpk",
+          "slot": 20,
+          "sha256": "ba2411cce4885279d9edcce0caaa7afec58897b0efade7d7e0af9124e70959af",
+          "size": 62529966
+        }
+      ],
+      "scenes": [],
+      "previews": [
+        "cover.png",
+        "viscous-hero.png",
+        "viscous-puddle-punch.png",
+        "viscous-splatter.png",
+        "viscous-cube.png",
+        "viscous-goo-ball.png",
+        "viscous-hud-portrait.png"
+      ],
+      "asset": {
+        "tag": "loops-viscous-1.0.2",
+        "name": "LoopsViscous_1.0.2.zip",
+        "url": "https://github.com/worflor/deadlock-skins/releases/download/loops-viscous-1.0.2/LoopsViscous_1.0.2.zip",
+        "size": 54248637,
+        "sha256": "dc073e84a3a0f60340b7ab8f3da5035654854073fbc9d663807b6f787377c72b"
+      },
+      "served": "https://woflo.dev/deadlock-skins/files/LoopsViscous_1.0.2.zip",
+      "valve_check": {
+        "baseline_build": 6909,
+        "files": 468,
+        "listing_sha256": "13f82030406c6853294e513d73679f2a9570f466c71ff408e4cfd661855d8fa7",
+        "identical": 0
+      },
+      "proven_on": [
+        6909
       ],
       "pending_on": []
     }
@@ -198,6 +246,28 @@
       "crc32": "9928c40a",
       "sha256": "815512dd53dbf5ffe1f872d5772d38b026183ec7782af8c0166c74364a16877c",
       "evidence_sha256": "352835d7c2a9b4c98f4e7c5cb5fb8b8694d202b311e0447c5e7584cb8c635323"
+    },
+    {
+      "build": 6909,
+      "date": "2026-12-11",
+      "proof": "512f73e5ddc1cc97",
+      "owner": "loops_viscous",
+      "file": "pak20_dir.vpk",
+      "crc32": "9928c40a",
+      "sha256": "815512dd53dbf5ffe1f872d5772d38b026183ec7782af8c0166c74364a16877c",
+      "evidence_sha256": "8decf4311b746e8f341cdffbde4e799aecb5ce15bc0f09bbb9278d6c4c75ae2f",
+      "resources": "1dbab429906f485d92c24c0a65e73a80381c8dcca09d6906b84514360b4c8dca"
+    },
+    {
+      "build": 6909,
+      "date": "2026-12-11",
+      "proof": "98b08adb4996a2f2",
+      "owner": "loops_viscous",
+      "file": "pak20_dir.vpk",
+      "crc32": "c96dd28b",
+      "sha256": "ba2411cce4885279d9edcce0caaa7afec58897b0efade7d7e0af9124e70959af",
+      "evidence_sha256": "4ba879fd984bfc44840bda1e27bf484a4d3fa30f8829dc86e5c12878cde96395",
+      "resources": "0d81fa2f37883abc62e1e0324e1b35efed9382fd49edb1bbaabfea10ea666884"
     }
   ]
 }
