@@ -86,7 +86,52 @@
         "identical": 0
       },
       "proven_on": [
-        6899
+        6899,
+        6909
+      ],
+      "pending_on": []
+    },
+    {
+      "version": "1.0.1",
+      "date": "2026-12-11",
+      "build": "6909.1",
+      "built_for": 6909,
+      "components": [
+        {
+          "id": "xoxo-witch",
+          "name": "XOXO, Witch💋",
+          "description": "Baba's weapon: the phone, her selfie reloads, kiss and glitter effects, phone sounds and a new weapon card. Cosmetic only.",
+          "order": 0,
+          "optional": false,
+          "pak": "files/0000-xoxo-witch/pak14_dir.vpk",
+          "slot": 14,
+          "sha256": "eee01614e6ced1c0987ec1f2857ac2a47d7d207f964d95865d59203d557468fc",
+          "size": 61502226
+        }
+      ],
+      "scenes": [],
+      "previews": [
+        "cover.jpg",
+        "in-game-reload.jpg",
+        "in-game-fight.jpg",
+        "park-bench.jpg"
+      ],
+      "asset": {
+        "tag": "xoxo-witch-1.0.1",
+        "name": "XOXOWitch_1.0.1.zip",
+        "url": "https://github.com/worflor/deadlock-skins/releases/download/xoxo-witch-1.0.1/XOXOWitch_1.0.1.zip",
+        "size": 26055484,
+        "sha256": "1be20ad7fec7cac0f3b1ab2c0d9d6689d2b026a87a3186f838e2def2cbdb846e"
+      },
+      "served": "https://woflo.dev/deadlock-skins/files/XOXOWitch_1.0.1.zip",
+      "valve_check": {
+        "baseline_build": 6909,
+        "files": 137,
+        "listing_sha256": "ae4ef03f476c7094482080edb8fc17b64accfa1693ef7fb9655823e0314a4b3b",
+        "identical": 0
+      },
+      "proven_on": [
+        6909
       ],
       "pending_on": []
     }
@@ -102,6 +147,28 @@
       "sha256": "e631f7fff977c6bc89916be2e1c119c7d786810d2c35f50c6e8b224b0ddd6806",
       "evidence_sha256": "093d87197d94ed4feb39312a38f74736f69c28f1a3b76f6d076cbfaad40dfbaf",
       "resources": "7dfb0e30f4853f69b766fdda714fcd674abf0d9a612ca71454189375eac7e6b3"
+    },
+    {
+      "build": 6909,
+      "date": "2026-12-11",
+      "proof": "3c62e62ed0367504",
+      "owner": "baba_coven_hotline",
+      "file": "pak09_dir.vpk",
+      "crc32": "c36476cb",
+      "sha256": "e631f7fff977c6bc89916be2e1c119c7d786810d2c35f50c6e8b224b0ddd6806",
+      "evidence_sha256": "5565101a5ed1b897799c46725b6cc03477ae650d55257803047d18079a3ae4b3",
+      "resources": "7dfb0e30f4853f69b766fdda714fcd674abf0d9a612ca71454189375eac7e6b3"
+    },
+    {
+      "build": 6909,
+      "date": "2026-12-11",
+      "proof": "bd100339b038f671",
+      "owner": "baba_coven_hotline",
+      "file": "pak09_dir.vpk",
+      "crc32": "3dd2f5bc",
+      "sha256": "eee01614e6ced1c0987ec1f2857ac2a47d7d207f964d95865d59203d557468fc",
+      "evidence_sha256": "100af9a9f11b4f1e968c3701986c11c2c20a25d767c5def1535591f2561e7506",
+      "resources": "b092af00d0158bb3d3c4089b048583d9412dc1702809fcf5ff1e2d261f478c3b"
     }
   ]
 }
