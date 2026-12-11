@@ -206,7 +206,62 @@
         "identical": 0
       },
       "proven_on": [
-        6899
+        6899,
+        6909
+      ],
+      "pending_on": []
+    },
+    {
+      "version": "1.0.3",
+      "date": "2026-12-11",
+      "build": "6909.1",
+      "built_for": 6909,
+      "components": [
+        {
+          "id": "lash-grey-sweatpants",
+          "name": "Lash in nothing but grey sweatpants",
+          "description": "Lash skin: the sweatpants, the glass gauntlet, chalk and glass effects, the spectral rope, cables and whip, hero cards and his animations. Cosmetic only.",
+          "order": 0,
+          "optional": false,
+          "pak": "files/0000-lash-grey-sweatpants/pak10_dir.vpk",
+          "slot": 10,
+          "sha256": "d9b4fa5629349688feed4a495011b237a3d93497c0c14ba01ebb92edb292535b",
+          "size": 48163432
+        }
+      ],
+      "scenes": [],
+      "previews": [
+        "standing.jpg",
+        "crouch.jpg",
+        "turned.jpg",
+        "cover.jpg",
+        "glass-act.jpg",
+        "cold-shoulder.jpg",
+        "center-stage-studio.jpg",
+        "make-it-rain-studio.jpg",
+        "the-chair-studio.jpg",
+        "the-hold.jpg",
+        "the-hold-banner.jpg",
+        "center-stage-routine.jpg",
+        "make-it-rain-routine.jpg",
+        "the-chair-routine.jpg"
+      ],
+      "asset": {
+        "tag": "lash-grey-sweatpants-1.0.3",
+        "name": "LashGreySweatpants_1.0.3.zip",
+        "url": "https://github.com/worflor/deadlock-skins/releases/download/lash-grey-sweatpants-1.0.3/LashGreySweatpants_1.0.3.zip",
+        "size": 25879196,
+        "sha256": "ed17d9d4f60fa703606865a684f1cb5777d180afd2bf062c4bea1ff530661981"
+      },
+      "served": "https://woflo.dev/deadlock-skins/files/LashGreySweatpants_1.0.3.zip",
+      "valve_check": {
+        "baseline_build": 6909,
+        "files": 149,
+        "listing_sha256": "b055c18bcf59cf4dcb78d503c68b5aaa5209f7e439cb42e3a3ce33812361a09f",
+        "identical": 0
+      },
+      "proven_on": [
+        6909
       ],
       "pending_on": []
     }
@@ -241,6 +296,28 @@
       "crc32": "7ad4ea02",
       "sha256": "885a903462f4cbc7f7c01f8b83c54a9efe5f4ae87c56dba931e9e1254148dd7a",
       "evidence_sha256": "07a5335e04397d43c2dc4b76f1223792198e54ca47c5cb94fa74268383513ee3"
+    },
+    {
+      "build": 6909,
+      "date": "2026-12-11",
+      "proof": "357b9019b6695ddc",
+      "owner": "lash_grey_sweatpants",
+      "file": "pak10_dir.vpk",
+      "crc32": "7ad4ea02",
+      "sha256": "885a903462f4cbc7f7c01f8b83c54a9efe5f4ae87c56dba931e9e1254148dd7a",
+      "evidence_sha256": "6eac88b9ba9e1684f0e26c9f1d69bf0cbdc86c66cb675f7ba6796124ff0c18f3",
+      "resources": "7228579eb7962cef8e36aed6822360a583ea2669101d70d1ca2ac278c21a7c4d"
+    },
+    {
+      "build": 6909,
+      "date": "2026-12-11",
+      "proof": "47cceaa93311ef5c",
+      "owner": "lash_grey_sweatpants",
+      "file": "pak10_dir.vpk",
+      "crc32": "03550f67",
+      "sha256": "d9b4fa5629349688feed4a495011b237a3d93497c0c14ba01ebb92edb292535b",
+      "evidence_sha256": "eb11012ed4e95afb9f5f82a816148c6c04aa4cb94361fb4e429224a12a1fb1eb",
+      "resources": "72d272c55b80ce46338410b1e2135310c3201dfe5afc473df874e14e0804090c"
     }
   ]
 }
