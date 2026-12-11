@@ -103,7 +103,7 @@
           "description": "Baba's weapon: the phone, her selfie reloads, kiss and glitter effects, phone sounds and a new weapon card. Cosmetic only.",
           "order": 0,
           "optional": false,
-          "pak": "files/0000-xoxo-witch/pak14_dir.vpk",
+          "pak": "pak14_dir.vpk",
           "slot": 14,
           "sha256": "eee01614e6ced1c0987ec1f2857ac2a47d7d207f964d95865d59203d557468fc",
           "size": 61502226
@@ -120,8 +120,8 @@
         "tag": "xoxo-witch-1.0.1",
         "name": "XOXOWitch_1.0.1.zip",
         "url": "https://github.com/worflor/deadlock-skins/releases/download/xoxo-witch-1.0.1/XOXOWitch_1.0.1.zip",
-        "size": 26055484,
-        "sha256": "1be20ad7fec7cac0f3b1ab2c0d9d6689d2b026a87a3186f838e2def2cbdb846e"
+        "size": 26053079,
+        "sha256": "c2eb3e08d43a1ad62e94220e4c5616c51947ed21a78e69d3d2c13d8d1b34d33c"
       },
       "served": "https://woflo.dev/deadlock-skins/files/XOXOWitch_1.0.1.zip",
       "valve_check": {
