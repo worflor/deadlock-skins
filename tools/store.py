@@ -402,8 +402,10 @@ def check_conventions(spec, m, problems):
         if all(c["optional"] for c in r["components"]):
             problems.add(w, "one component at least must always be installed")
         for c in r["components"]:
-            if c["pak"] != f"files/{c['order']:04d}-{c['id']}/pak{c['slot']:02d}_dir.vpk":
-                problems.add(w, f"component {c['id']}: pak must be files/{c['order']:04d}-{c['id']}/pak{c['slot']:02d}_dir.vpk")
+            plain, legacy = f"pak{c['slot']:02d}_dir.vpk", f"files/{c['order']:04d}-{c['id']}/pak{c['slot']:02d}_dir.vpk"
+            if c["pak"] not in (plain, legacy):
+                problems.add(w, f"component {c['id']}: pak must be {plain} (or, in a zip from before the release went "
+                                f"plain, {legacy})")
         if set(r["pending_on"]) & set(r["proven_on"]):
             problems.add(w, "a build cannot be both proven_on and pending_on")
     unknown = set(m["listing"]["preselect"]) - {c["id"] for c in m["releases"][-1]["components"] if c["optional"]}
@@ -590,9 +592,24 @@ def vpk_listing(stream):
     return out, head + data
 
 
+PLAIN_TOP = ("README.md", "README.txt", "CHANGELOG.md")
+PLAIN_IMAGES = (".png", ".jpg", ".jpeg", ".webp")
+
+
+def plain_member(rel):
+    """What a release zip holds now (Magician's bundle.py), so one zip serves the store, DMM and Divine Skins: the paks
+    at the top, README.md, README.txt and CHANGELOG.md, and images under previews/. No JSON, no checksum file, no
+    script or program: Divine refuses those, and no mod manager reads them from a zip."""
+    if "/" not in rel:
+        return rel in PLAIN_TOP or bool(re.fullmatch(r"pak\d{2}_dir\.vpk", rel))
+    d, f = rel.split("/", 1)
+    return d == "previews" and "/" not in f and f.lower().endswith(PLAIN_IMAGES)
+
+
 def read_zip(path):
     """What the store needs from a release zip: its single top folder, the paks (sha256, size, listing), the
-    mod-manager metadata, the changelog, previews and scenes."""
+    changelog and previews; for a zip from before the release went plain (`legacy`), its mod-manager metadata and
+    scenes too. `foreign` lists what a plain zip holds that a release zip may not."""
     z = zipfile.ZipFile(path)
     names = z.namelist()
     tops = {n.split("/", 1)[0] for n in names}
@@ -602,7 +619,7 @@ def read_zip(path):
     rel = lambda n: n[len(top) + 1:]
     info = {"top": top, "names": [rel(n) for n in names if not n.endswith("/")], "paks": {}}
     for n in names:
-        if re.fullmatch(r"files/[^/]+/pak\d{2}_dir\.vpk", rel(n)):
+        if re.fullmatch(r"(files/[^/]+/)?pak\d{2}_dir\.vpk", rel(n)):
             h = hashlib.sha256()
             with z.open(n) as f:
                 listing, first = vpk_listing(f)
@@ -611,11 +628,14 @@ def read_zip(path):
                     h.update(b)
             info["paks"][rel(n)] = {"sha256": h.hexdigest(), "size": z.getinfo(n).file_size, "listing": listing}
     read = lambda r: z.read(f"{top}/{r}").decode("utf-8") if f"{top}/{r}" in names else None
-    info["interchange"] = json.loads(read("mod-interchange.json") or "null")
-    info["config"] = json.loads(read("mod.config.json") or "null")
+    info["legacy"] = f"{top}/mod-interchange.json" in names
+    # only a legacy zip's metadata is read: in a plain zip a JSON file is something it should not hold, not a source
+    info["interchange"] = json.loads(read("mod-interchange.json") or "null") if info["legacy"] else None
+    info["config"] = json.loads(read("mod.config.json") or "null") if info["legacy"] else None
     info["changelog"] = read("CHANGELOG.md") or ""
     info["text"] = {r: read(r) for r in info["names"] if r.endswith((".md", ".txt", ".json", ".sh", ".cmd"))}
     info["scenes"] = sorted(m.group(1) for r in info["names"] if (m := re.fullmatch(r"scene/([a-z0-9_]+)/scene-patch\.txt", r)))
+    info["foreign"] = [] if info["legacy"] else [r for r in info["names"] if not plain_member(r)]
     return info
 
 
@@ -641,6 +661,36 @@ def release_from_zip(info):
     return {"version": ext.get("release"), "date": (inter.get("createdAt") or "")[:10], "build": ext.get("version"),
             "built_for": ext.get("game_build"), "components": comps, "scenes": sorted(ext.get("scenes", [])),
             "previews": [s.split("/", 1)[1] for s in config.get("screenshots", [])]}
+
+
+def release_from_facts(facts, info):
+    """The release entry a plain zip implies, everything but the store's own fields: the zip says nothing of itself, so
+    its components, release, build and dates come from the release facts bundle.py wrote beside it
+    (<zip>.release.json), each pak checked byte for byte against the zip's."""
+    if not isinstance(facts, dict) or facts.get("format") != "magician-release":
+        raise ValueError("not a release facts file (bundle.py writes <zip>.release.json, format magician-release)")
+    if info["foreign"]:
+        raise ValueError(f"a release zip holds paks, README, CHANGELOG and previews only, not {info['foreign'][0]}")
+    comps = []
+    for c in sorted(facts["components"], key=lambda c: c["order"]):
+        m = re.fullmatch(r"pak(\d{2})_dir\.vpk", c["pak"])
+        if not m:
+            raise ValueError(f"pak {c['pak']!r} is not pakNN_dir.vpk at the zip's top")
+        pak = info["paks"].get(c["pak"])
+        if pak is None:
+            raise ValueError(f"the zip has no {c['pak']}")
+        if (pak["sha256"], pak["size"]) != (c["sha256"], c["size"]):
+            raise ValueError(f"{c['pak']} in the zip is not the pak the release facts describe")
+        comps.append({"id": c["id"], "name": c["name"], "description": c["description"], "order": c["order"],
+                      "optional": bool(c["optional"]), "pak": c["pak"], "slot": int(m.group(1)), "sha256": c["sha256"],
+                      "size": c["size"]})
+    if set(info["paks"]) != {c["pak"] for c in comps}:
+        raise ValueError("the zip carries paks the release facts do not list")
+    for p in facts.get("previews", []):
+        if f"previews/{p}" not in info["names"]:
+            raise ValueError(f"no previews/{p} in the zip")
+    return {"version": facts["release"], "date": facts.get("date") or "", "build": facts["build"],
+            "built_for": facts.get("game_build"), "components": comps, "scenes": [], "previews": list(facts.get("previews", []))}
 
 
 def listing_lines(r, info):
@@ -680,14 +730,25 @@ def valve_identical(r, info, baseline_files):
 def check_release_zip(m, i, info, problems, baseline):
     r = m["releases"][i]
     where = f"{m['_rel']} releases[{i}] ({r['version']})"
-    try:
-        implied = release_from_zip(info)
-    except (ValueError, KeyError, TypeError) as e:
-        problems.add(where, f"{r['asset']['name']}: {e}")
-        return
-    for k, v in implied.items():
-        if r[k] != v:
-            problems.add(where, f"{k} is {r[k]!r} in the manifest and {v!r} in the zip")
+    if info.get("legacy", True):
+        try:
+            implied = release_from_zip(info)
+        except (ValueError, KeyError, TypeError) as e:
+            problems.add(where, f"{r['asset']['name']}: {e}")
+            return
+        for k, v in implied.items():
+            if r[k] != v:
+                problems.add(where, f"{k} is {r[k]!r} in the manifest and {v!r} in the zip")
+    else:
+        # A plain zip says nothing of itself: the manifest is the record, and the zip must hold what it names and
+        # nothing a release zip may not.
+        for x in info["foreign"]:
+            problems.add(where, f"{r['asset']['name']}: a release zip takes no {x} (paks, README, CHANGELOG and previews only)")
+        if r["scenes"]:
+            problems.add(where, "a plain release zip carries no hero-page scene: the scene ships in the pak")
+        for c in r["components"]:
+            if not re.fullmatch(r"pak\d{2}_dir\.vpk", c["pak"]):
+                problems.add(where, f"component {c['id']}: a plain zip has its paks at the top, not {c['pak']}")
     for c in r["components"]:
         pak = info["paks"].get(c["pak"])
         if pak is None:
@@ -1103,7 +1164,8 @@ def derived_inputs(spec, mods, step, work, assets):
                   "content_type": L["content_type"], "tags": L["tags"],
                   "mods": [{"slug": c["id"], "name": c["name"], "order": c["order"],
                             "description": L.get("component_copy", {}).get(c["id"], c["description"]),
-                            "optional": c["optional"]} for c in r["components"]],
+                            "optional": c["optional"], "pak": c["pak"], "sha256": c["sha256"], "size": c["size"]}
+                           for c in r["components"]],
                   "scenes": [{"hero": s} for s in r["scenes"]],
                   # With pictures of its own, the listing does not show the zip's previews, so they say nothing.
                   "previews": [{"out": p, "made": L["made"].get(p)} for p in r["previews"]]}
@@ -1679,12 +1741,24 @@ def cmd_record(args):
     """A release entry for a zip, from the zip itself plus the valve check against a Magician baseline of the build
     (run where the baseline is). Prints it; --write appends it to the mod's manifest (or updates the entry of the
     same version). The asset is then uploaded to the release the entry names."""
-    o = parse(args, ["--mod", "--zip", "--baseline"], ["--write"])
+    o = parse(args, ["--mod", "--zip", "--baseline", "--release"], ["--write"])
     if not (o["--mod"] and o["--zip"] and o["--baseline"]):
-        die("record needs --mod ID --zip FILE --baseline FILE", 2)
+        die("record needs --mod ID --zip FILE --baseline FILE [--release FILE]", 2)
     spec = store_spec()
     info = read_zip(o["--zip"])
-    r = release_from_zip(info)
+    if info["legacy"]:
+        r = release_from_zip(info)
+    else:
+        side = o["--release"] or re.sub(r"\.zip$", "", o["--zip"]) + ".release.json"
+        if not os.path.isfile(side):
+            die(f"no release facts at {side}: Magician's bundle.py --zip writes them beside the zip (or give --release)")
+        facts = load_json(side)
+        if (facts.get("zip") or {}).get("sha256") != sha256_file(o["--zip"]):
+            die(f"{side} describes another zip than {o['--zip']}: rebuild both with bundle.py --zip")
+        try:
+            r = release_from_facts(facts, info)
+        except (ValueError, KeyError, TypeError) as e:
+            die(f"{o['--zip']}: {e}")
     build, files = read_baseline(o["--baseline"])
     name = os.path.basename(o["--zip"])
     r["asset"] = {"tag": f"{o['--mod']}-{r['version']}", "name": name, "url": "", "size": os.path.getsize(o["--zip"]),

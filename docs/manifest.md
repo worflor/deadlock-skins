@@ -49,12 +49,12 @@ only Understudy's bot may open one. Everything else is a reviewed change.
 
 | Field | What | Checked against |
 |---|---|---|
-| `version` | Public semver, e.g. `1.0.2` | the zip's `mod-interchange.json` |
+| `version` | Public semver, e.g. `1.0.2` | recorded from the release facts beside the zip (older zips: their `mod-interchange.json`) |
 | `date` | `YYYY-MM-DD` | the zip |
 | `build` | Magician's internal build label, e.g. `b45` | the zip |
 | `built_for` | The Deadlock build it was made against. Not a proof. | the zip |
-| `components[]` | One per pak, in load order: `id`, `name`, `description`, `order`, `optional`, `pak` (its path in the zip, `files/NNNN-<id>/pakNN_dir.vpk`), `slot` (the NN), `sha256`, `size` | the zip, byte for byte |
-| `scenes` | Heroes whose hero-page scene patch the zip carries | the zip |
+| `components[]` | One per pak, in load order: `id`, `name`, `description`, `order`, `optional`, `pak` (its path in the zip: `pakNN_dir.vpk` at the top; in older zips `files/NNNN-<id>/pakNN_dir.vpk`), `slot` (the NN), `sha256`, `size` | the zip, byte for byte |
+| `scenes` | Heroes whose hero-page scene patch the zip carries; always empty now, since a release zip carries no installer | the zip |
 | `previews` | Picture files in the zip's `previews/`, in the order the store shows them | the zip |
 | `asset` | The release zip as a GitHub release asset: `tag` (`<id>-<version>`), `name`, `url`, `size`, `sha256` | GitHub's record of the asset, and the downloaded bytes |
 | `served` | Where players download it: `https://woflo.dev/deadlock-skins/files/<name>` | the built site |
