@@ -211,6 +211,119 @@ class TheSchema(Fixture):
         self.assertEqual(bundle["previews"], [{"out": "cover.jpg", "made": "blender"}])
 
 
+def plain_zip(path, version="1.0.0", slot=10, extra=None):
+    """A release zip as Magician's bundle.py writes it now, and the release facts it writes beside it: the pak at the
+    top, the readme, the changelog and a preview; nothing that says what the zip holds."""
+    pak = vpk({"models/demo/demo.vmdl_c": b"ours", "materials/demo/a.vmat_c": b"also ours"})
+    top = f"Demo_{version}"
+    with zipfile.ZipFile(path, "w") as z:
+        z.writestr(f"{top}/pak{slot:02d}_dir.vpk", pak)
+        z.writestr(f"{top}/README.md", "# Demo\n\nCopy pak10_dir.vpk into addons.\n")
+        z.writestr(f"{top}/CHANGELOG.md", f"# Changelog\n\n## {version} (build 6909)\n\n- First.\n")
+        z.writestr(f"{top}/previews/cover.jpg", b"\xff\xd8 not really a jpeg")
+        for rel, data in (extra or {}).items():
+            z.writestr(f"{top}/{rel}", data)
+    facts = {"format": "magician-release", "version": 1, "release": version, "build": "6909.1", "date": "2026-12-11",
+             "game_build": 6909, "previews": ["cover.jpg"],
+             "components": [{"id": "demo", "name": "Demo", "description": "A demo skin.", "order": 0, "optional": False,
+                             "pak": f"pak{slot:02d}_dir.vpk", "sha256": hashlib.sha256(pak).hexdigest(), "size": len(pak)}],
+             "zip": {"name": os.path.basename(path), "sha256": store.sha256_file(path), "size": os.path.getsize(path)}}
+    return pak, facts
+
+
+class ThePlainZip(unittest.TestCase):
+    """One zip per release, the same for the store, DMM and Divine Skins: it says nothing of itself, so the manifest,
+    recorded from the facts bundle.py writes beside it, is what it is checked against."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = self.tmp.name
+        self.zip = os.path.join(self.dir, "Demo_1.0.0.zip")
+        self.pak, self.facts = plain_zip(self.zip)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def manifest(self):
+        """A manifest whose one release is recorded from the plain zip and its facts, as `store.py record` does."""
+        info = store.read_zip(self.zip)
+        r = store.release_from_facts(self.facts, info)
+        r["asset"] = {"tag": f"demo-{r['version']}", "name": os.path.basename(self.zip), "url": "",
+                      "size": os.path.getsize(self.zip), "sha256": store.sha256_file(self.zip)}
+        r["asset"]["url"] = store.asset_url(SPEC, None, r)
+        r["served"] = store.served_url(SPEC, r)
+        r["valve_check"] = {"baseline_build": 6909, "files": len(store.listing_lines(r, info)),
+                            "listing_sha256": store.listing_sha256(r, info), "identical": 0}
+        r["proven_on"], r["pending_on"] = [], []
+        legacy = os.path.join(self.dir, "legacy.zip")
+        bundle_zip(legacy)
+        m, _ = manifest_for(legacy)
+        m["releases"] = [r]
+        m["listing"]["made"] = {"cover.jpg": "game"}
+        return m, info
+
+    def test_it_records_from_the_facts_beside_it_and_checks_clean(self):
+        m, info = self.manifest()
+        self.assertFalse(info["legacy"])
+        r = m["releases"][0]
+        self.assertEqual((r["version"], r["build"], r["built_for"], r["scenes"]), ("1.0.0", "6909.1", 6909, []))
+        self.assertEqual([(c["pak"], c["slot"]) for c in r["components"]], [("pak10_dir.vpk", 10)])
+        p = store.Problems()
+        store.check_release_zip(m, 0, info, p, None)
+        self.assertEqual(p.items, [])
+        with open(os.path.join(store.ROOT, "schema", "mod.schema.json"), encoding="utf-8") as f:
+            schema = json.load(f)
+        m2 = copy.deepcopy(m)
+        del m2["_rel"]
+        self.assertEqual(store.validate(m2, schema, schema), [])
+        m["_dir"] = self.dir
+        with open(os.path.join(self.dir, "page.html"), "w") as f:
+            f.write("<h1>Demo</h1>")
+        p = store.Problems()
+        store.check_conventions(SPEC, m, p)
+        self.assertEqual(p.items, [], "a pak at the top of the zip is the plain layout")
+
+    def test_anything_divine_or_a_mod_manager_would_refuse_fails(self):
+        m, _ = self.manifest()
+        for rel in ("mod.config.json", "SHA256SUMS.txt", "install-scene.cmd", "scene/lash/scene-patch.txt", "tools/magician.exe"):
+            _, facts = plain_zip(self.zip, extra={rel: b"x"})
+            info = store.read_zip(self.zip)
+            self.assertFalse(info["legacy"], rel)
+            with self.assertRaises(ValueError, msg=rel):
+                store.release_from_facts(facts, info)
+            p = store.Problems()
+            store.check_release_zip(m, 0, info, p, None)
+            self.assertTrue(any(rel in x and "paks, README, CHANGELOG and previews only" in x for x in p.items), (rel, p.items))
+
+    def test_facts_for_other_paks_are_refused(self):
+        info = store.read_zip(self.zip)
+        bad = copy.deepcopy(self.facts)
+        bad["components"][0]["sha256"] = "1" * 64
+        with self.assertRaises(ValueError):
+            store.release_from_facts(bad, info)
+        bad = copy.deepcopy(self.facts)
+        bad["components"][0]["pak"] = "files/0000-demo/pak10_dir.vpk"
+        with self.assertRaises(ValueError):
+            store.release_from_facts(bad, info)
+        with self.assertRaises(ValueError):
+            store.release_from_facts({"mods": []}, info)
+
+    def test_the_source_tool_gets_each_components_pak(self):
+        m, _ = self.manifest()
+        m["_dir"] = self.dir
+        with open(os.path.join(self.dir, "page.html"), "w") as f:
+            f.write("<h1>Demo</h1>")
+        spec = dict(SPEC, source_id="s", name="S", authors={}, taxonomy="taxonomy.json", icon="icon.png", page={})
+        path = store.derived_inputs(spec, [m], 0, os.path.join(self.dir, "work"), {("demo", 0): self.zip})
+        with open(path, encoding="utf-8") as f:
+            src = json.load(f)
+        with open(src["mods"][0]["bundle"], encoding="utf-8") as f:
+            bundle = json.load(f)
+        c = m["releases"][0]["components"][0]
+        self.assertEqual({k: bundle["mods"][0][k] for k in ("pak", "sha256", "size")},
+                         {"pak": "pak10_dir.vpk", "sha256": c["sha256"], "size": c["size"]})
+
+
 def coming(folder, mod="next"):
     """A mod that is coming: a teaser picture and its copy in its folder, no releases."""
     with open(os.path.join(folder, "teaser.jpg"), "wb") as f:
