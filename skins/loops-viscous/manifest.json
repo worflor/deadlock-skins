@@ -58,6 +58,15 @@
       "in-game-splatter.jpg",
       "in-game-cube.jpg",
       "dispenser.jpg"
+    ],
+    "archived_pictures": [
+      "cover.jpg",
+      "viscous-cube.jpg",
+      "viscous-goo-ball.jpg",
+      "viscous-hero.jpg",
+      "viscous-hud-portrait.jpg",
+      "viscous-puddle-punch.jpg",
+      "viscous-splatter.jpg"
     ]
   },
   "releases": [
