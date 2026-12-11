@@ -100,7 +100,7 @@
           "description": "Lash's gauntlet as see-through ghost glass with glowing creases. The gauntlet's material only: it goes on any Lash. Cosmetic only.",
           "order": 0,
           "optional": false,
-          "pak": "files/0000-lash-ghost-gauntlet/pak09_dir.vpk",
+          "pak": "pak09_dir.vpk",
           "slot": 9,
           "sha256": "b206c81f0be6a1aaae6bd4d4aa60f8e5393800798728d0cdc0cb89e9802cab24",
           "size": 8406787
@@ -108,16 +108,16 @@
       ],
       "scenes": [],
       "previews": [
-        "cover.png",
-        "in-game-close.png",
-        "in-game-turn.png"
+        "01-cover.png",
+        "02-in-game-close.png",
+        "03-in-game-turn.png"
       ],
       "asset": {
         "tag": "lash-ghost-gauntlet-1.0.1",
         "name": "LashGhostGauntlet_1.0.1.zip",
         "url": "https://github.com/worflor/deadlock-skins/releases/download/lash-ghost-gauntlet-1.0.1/LashGhostGauntlet_1.0.1.zip",
-        "size": 3481649,
-        "sha256": "6e684d622c0022d3ebc47bc8d4d38746cd6e538f0266fd6ef70b18a4d3d1a334"
+        "size": 3479340,
+        "sha256": "f20b77ecd8b7953a004bd398ca76e8712e84d410c48c59ca092ec750f371d6e8"
       },
       "served": "https://woflo.dev/deadlock-skins/files/LashGhostGauntlet_1.0.1.zip",
       "valve_check": {
