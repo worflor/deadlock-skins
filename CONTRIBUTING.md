@@ -51,8 +51,9 @@ review), and otherwise waits for the maintainer's approval of the newest commit.
 ## Adding a release
 
 1. Build the zip with Magician: `magician bundle <bundle.json> --zip` (it refuses files identical to Valve's). The
-   zip holds the paks, README, CHANGELOG and previews and nothing else, so the same file is the store's, DMM's and
-   Divine Skins' upload; Magician writes `<zip>.release.json` beside it with what the zip no longer says of itself.
+   zip holds the paks, README, CHANGELOG and previews and nothing else (and, for a skin with a full hero-page scene,
+   `hero-page-scene.vpk`: the scene's data, which the README's pasted block builds from), so the same file is the
+   store's, DMM's and Divine Skins' upload; Magician writes `<zip>.release.json` beside it with what the zip no longer says of itself.
 2. Where a Magician baseline of the current build is (`magician baseline`), record the release from the zip:
 
    ```
@@ -63,7 +64,7 @@ review), and otherwise waits for the maintainer's approval of the newest commit.
    `record` fills in every field of the release from the zip and the release facts beside it (`--release FILE`
    names them elsewhere), checking each pak in the facts against the zip byte for byte, and the Valve check from the
    baseline. From then on the manifest is the record: `check` fails a zip that holds anything but paks, README,
-   CHANGELOG and previews. Zips from before (paks under `files/`, a `mod-interchange.json`) are still read as they
+   CHANGELOG, previews and, for the scenes the release names, `hero-page-scene.vpk`. Zips from before (paks under `files/`, a `mod-interchange.json`) are still read as they
    were.
 3. Create the GitHub release `<id>-<version>` with the zip as its only asset. Draft is fine while the pull request is
    reviewed; `check` passes only once it is published, so nothing is offered before its bytes are downloadable.
