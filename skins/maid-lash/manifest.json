@@ -314,7 +314,8 @@
         "identical": 0
       },
       "proven_on": [
-        6909
+        6909,
+        6913
       ],
       "pending_on": []
     },
@@ -362,7 +363,8 @@
         "identical": 0
       },
       "proven_on": [
-        6909
+        6909,
+        6913
       ],
       "pending_on": []
     }
@@ -549,6 +551,28 @@
       "crc32": "387150b7",
       "sha256": "6692783b5c86525afbe6c6552c765c4e58bc060bd0a21346c000492572da95c8",
       "evidence_sha256": "da36b9a4f597bb48251e817488e71dabef2bed0524f98d22e6dedc6c5a02d4c8",
+      "resources": "c00e63779ca2fa7c353545cc6794dd66176e3ab3456aef170704e92bf54a523c"
+    },
+    {
+      "build": 6913,
+      "date": "2026-12-17",
+      "proof": "18fce4d54ac3d39e",
+      "owner": "maid_lash",
+      "file": "pak10_dir.vpk",
+      "crc32": "0f202ac5",
+      "sha256": "794eb63a3ce19772ac8eaa8493d0354c4dc07cd7c29419dafedfea28bc4e4322",
+      "evidence_sha256": "777eb616d7bb0305f8e373790f875762f57fc5bdbd4b88c87fcd6d501f2ddd3c",
+      "resources": "6ae1c38471c5b15bec5c248e80074a3d10acd239095c5c4827cdac112249e9be"
+    },
+    {
+      "build": 6913,
+      "date": "2026-12-16",
+      "proof": "9cbc86f7ad16c5bb",
+      "owner": "maid_lash",
+      "file": "pak10_dir.vpk",
+      "crc32": "387150b7",
+      "sha256": "6692783b5c86525afbe6c6552c765c4e58bc060bd0a21346c000492572da95c8",
+      "evidence_sha256": "90a1e73dd5e4a2e8532f968e71829b71b8dbd26b7a15e3c484a5cea93e317ffe",
       "resources": "c00e63779ca2fa7c353545cc6794dd66176e3ab3456aef170704e92bf54a523c"
     }
   ]
