@@ -136,6 +136,49 @@
         6913
       ],
       "pending_on": []
+    },
+    {
+      "version": "1.0.2",
+      "date": "2026-12-17",
+      "build": "6913.1",
+      "built_for": 6913,
+      "components": [
+        {
+          "id": "lash-ghost-gauntlet",
+          "name": "Lash's Ghost Gauntlet",
+          "description": "Lash's gauntlet as see-through ghost glass with glowing creases. The gauntlet's material only: it goes on any Lash. Cosmetic only.",
+          "order": 0,
+          "optional": false,
+          "pak": "pak09_dir.vpk",
+          "slot": 9,
+          "sha256": "03d1b43e9609ff722888d4fecb16fcb5973d83b5860791f3f464a91ae29253a5",
+          "size": 8406771
+        }
+      ],
+      "scenes": [],
+      "previews": [
+        "01-cover.png",
+        "02-in-game-close.png",
+        "03-in-game-turn.png"
+      ],
+      "asset": {
+        "tag": "lash-ghost-gauntlet-1.0.2",
+        "name": "LashGhostGauntlet_1.0.2.zip",
+        "url": "https://github.com/worflor/deadlock-skins/releases/download/lash-ghost-gauntlet-1.0.2/LashGhostGauntlet_1.0.2.zip",
+        "size": 3693961,
+        "sha256": "4cd3ee2adac308e909984206817d5f0fb6ded627dcd4a36142b3d786f22b8509"
+      },
+      "served": "https://woflo.dev/deadlock-skins/files/LashGhostGauntlet_1.0.2.zip",
+      "valve_check": {
+        "baseline_build": 6913,
+        "files": 7,
+        "listing_sha256": "ea7555c3bcec46e492daeeb7acd1a2cdda18e459ce234f259b2156211190d79f",
+        "identical": 0
+      },
+      "proven_on": [
+        6913
+      ],
+      "pending_on": []
     }
   ],
   "proofs": [
@@ -181,6 +224,17 @@
       "sha256": "b206c81f0be6a1aaae6bd4d4aa60f8e5393800798728d0cdc0cb89e9802cab24",
       "evidence_sha256": "56f02803cf2ff9a600ed83dc8d76350e50e78bc5e2c57d1ad83f1f32b7916126",
       "resources": "4d339248f65d23f4cc381eab015ee4c142b4cd1e330a36347cc3f6ef853b61b0"
+    },
+    {
+      "build": 6913,
+      "date": "2026-12-17",
+      "proof": "ae5b62a7e80e6cc0",
+      "owner": "lash_ghost_gauntlet",
+      "file": "pak08_dir.vpk",
+      "crc32": "5f4ad8ea",
+      "sha256": "03d1b43e9609ff722888d4fecb16fcb5973d83b5860791f3f464a91ae29253a5",
+      "evidence_sha256": "808a66be1f804c05a249e890e7631a0b1a2718f96491e4571631936bc51e56a7",
+      "resources": "a7e9a149884791a2fdd767f7d004a65a2efaded6f7b9d5397171c1bb709e8e48"
     }
   ]
 }
