@@ -260,7 +260,8 @@
         "identical": 0
       },
       "proven_on": [
-        6909
+        6909,
+        6913
       ],
       "pending_on": []
     }
@@ -337,6 +338,17 @@
       "crc32": "599446fd",
       "sha256": "06efeb1c0f3b52aec88511a58e33bc4c5de1298b599358e270b8c39046ac695c",
       "evidence_sha256": "3b64c80af3f9c500d80b8ed2fca12b0fd9b3842ecb0162ad1e0f60b1fdd7441c",
+      "resources": "b248d9bb1a175fb44adf5c443187a8b5fd097090dca1f21c6d8859fef0bc8510"
+    },
+    {
+      "build": 6913,
+      "date": "2026-12-16",
+      "proof": "b53b0e1da3ebfcfb",
+      "owner": "loops_viscous",
+      "file": "pak20_dir.vpk",
+      "crc32": "599446fd",
+      "sha256": "06efeb1c0f3b52aec88511a58e33bc4c5de1298b599358e270b8c39046ac695c",
+      "evidence_sha256": "9cdbb8c8b9b72ac542cb7d1805d19047956dc57aff584dea0895c21610297ed1",
       "resources": "b248d9bb1a175fb44adf5c443187a8b5fd097090dca1f21c6d8859fef0bc8510"
     }
   ]
