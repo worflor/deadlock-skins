@@ -1,0 +1,135 @@
+{
+  "schema": "deadlock-skins.mod/1",
+  "id": "venator-grey-sweatpants",
+  "status": "released",
+  "rights": "cleared",
+  "source": {
+    "repo": "worflor/deadlock-venator-grey-sweatpants",
+    "mod_toml": "model-replacements/venator-grey-sweatpants/mod.toml"
+  },
+  "listing": {
+    "name": "Venator in nothing but grey sweatpants",
+    "author": "woflo",
+    "hero": "Venator",
+    "hero_id": "venator",
+    "content_type": "skins",
+    "nsfw": false,
+    "description": "Venator on his smoke break: grey fleece sweatpants and nothing else, both guns gone up in smoke, a lit cigar for a muzzle. Ember and ash effects, 68 reworked animations. Cosmetic only.",
+    "tags": [
+      "venator",
+      "skin",
+      "sweatpants",
+      "shirtless",
+      "weapon",
+      "vfx",
+      "animations",
+      "hero-page",
+      "cosmetic"
+    ],
+    "link": "https://woflo.dev/deadlock-skins/",
+    "tagline": "The Father, the Son, and the Holy Fleece.",
+    "blurb": "Venator in grey sweatpants, bare feet and a gun with a lit cigar for a muzzle. He taps the ash off between fights.",
+    "links": [],
+    "page": "page.html",
+    "sections": [],
+    "preselect": [],
+    "made": {
+      "cover.jpg": "blender",
+      "venator-running.jpg": "game",
+      "checking-the-ash.jpg": "blender",
+      "ghost-gun.jpg": "game",
+      "off-duty.jpg": "game",
+      "knockback.jpg": "game",
+      "crouched.jpg": "game",
+      "weapon-swap.jpg": "game",
+      "sacred-heart.jpg": "blender",
+      "holy-card.jpg": "blender",
+      "chapel.jpg": "viewer",
+      "hero-select.jpg": "game",
+      "back.jpg": "game"
+    },
+    "pictures": [
+      "cover.jpg",
+      "hero-select.jpg",
+      "checking-the-ash.jpg",
+      "venator-running.jpg",
+      "ghost-gun.jpg",
+      "sacred-heart.jpg",
+      "knockback.jpg",
+      "off-duty.jpg",
+      "back.jpg",
+      "crouched.jpg",
+      "weapon-swap.jpg",
+      "holy-card.jpg",
+      "chapel.jpg"
+    ]
+  },
+  "releases": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-18",
+      "build": "47",
+      "built_for": 6913,
+      "components": [
+        {
+          "id": "venator-grey-sweatpants",
+          "name": "Venator in nothing but grey sweatpants",
+          "description": "Venator skin: the body, the sweatpants, the smoke guns, ember and ash effects and his animations. Cosmetic only.",
+          "order": 0,
+          "optional": false,
+          "pak": "pak16_dir.vpk",
+          "slot": 16,
+          "sha256": "dd65e505ee1ac37ff23e53f3e25111a93aa6182fe72115424ea181ca20b31ced",
+          "size": 115646330
+        }
+      ],
+      "scenes": [],
+      "previews": [
+        "01-cover.jpg",
+        "02-ingame-run.jpg",
+        "03-checking-the-ash.jpg",
+        "04-ingame-ghost-gun.jpg",
+        "05-ingame-off-duty.jpg",
+        "06-ingame-knockback.jpg",
+        "07-ingame-crouched.jpg",
+        "08-ingame-weapon-swap.jpg",
+        "09-sacred-heart.jpg",
+        "10-holy-card.jpg",
+        "11-chapel.jpg",
+        "12-ingame-hero-select.jpg",
+        "13-ingame-back.jpg"
+      ],
+      "asset": {
+        "tag": "venator-grey-sweatpants-1.0.0",
+        "name": "VenatorGreySweatpants_1.0.0.zip",
+        "url": "https://github.com/worflor/deadlock-skins/releases/download/venator-grey-sweatpants-1.0.0/VenatorGreySweatpants_1.0.0.zip",
+        "size": 66964869,
+        "sha256": "466dde60c6a6655f95c54c5d149f52fb83d84847a81e0ac3fee67ab07eae5a6f"
+      },
+      "served": "https://woflo.dev/deadlock-skins/files/VenatorGreySweatpants_1.0.0.zip",
+      "valve_check": {
+        "baseline_build": 6913,
+        "files": 228,
+        "listing_sha256": "cc34971556384e61b3c54c962cb398937f154c12c83ad4b71908820470d0b35f",
+        "identical": 0
+      },
+      "proven_on": [
+        6913
+      ],
+      "pending_on": []
+    }
+  ],
+  "proofs": [
+    {
+      "build": 6913,
+      "date": "2026-12-18",
+      "proof": "13a4a457320369cd",
+      "owner": "venator_grey_sweatpants",
+      "file": "pak16_dir.vpk",
+      "crc32": "d0f5dabf",
+      "sha256": "dd65e505ee1ac37ff23e53f3e25111a93aa6182fe72115424ea181ca20b31ced",
+      "evidence_sha256": "0ddd6c0b5a813bdac52f0a65297be356ff7f21f062f2a0eb635bc2e268af0898",
+      "resources": "e61855df9a9773bfb6138e15ca653f921f247e48927ccf023ea79ca57114445c"
+    }
+  ]
+}
