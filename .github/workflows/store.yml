@@ -89,3 +89,9 @@ jobs:
           python-version: "3.11"
       - name: Every served path answers, every zip is the manifest's bytes
         run: python tools/store.py smoke --tries 6
+      - name: Tell DMM's source directory the catalog changed (a re-check now, not at its next 6-hour round)
+        run: >-
+          curl -fsS --max-time 20 -X POST https://api.deadlockmods.app/api/v2/source-directory/ping
+          -H 'Content-Type: application/json'
+          --data '{"descriptorUrl":"https://woflo.dev/deadlock-skins/dmm-source.json"}'
+          || echo "::warning::The directory ping did not go through; the directory re-checks on its own within 6 hours"
