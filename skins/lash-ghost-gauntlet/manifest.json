@@ -30,11 +30,13 @@
     "sections": [],
     "preselect": [],
     "made": {
+      "lead-turntable.webp": "blender",
       "lead-fragrance.jpg": "blender",
       "close.jpg": "game",
       "inspect.jpg": "game"
     },
     "pictures": [
+      "lead-turntable.webp",
       "lead-fragrance.jpg",
       "close.jpg",
       "inspect.jpg"
