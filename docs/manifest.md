@@ -132,8 +132,12 @@ own), reading `timing.json` beside them if there is one (`{"fps": 24, "hold": {"
 every frame the same seeded grain (a static grain costs bytes only where the picture moves, where animated grain
 would cost everywhere), shows the hold as one frame with a long duration (free), and finds the size by search: the
 widest of 1920, 1600, 1280, 1120 and 960 px that keeps quality 70, then the best quality that fits under DMM's 2 MiB
-per picture. Four to six seconds of calm motion fits at 1280 or wider; a loop that will not fit is too long or too
-busy, or its frames are noisy (denoise the render).
+per picture. Then it decodes the loop and compares every frame with what went in, block by block, and writes nothing
+that strays: between keyframes lossy WebP patches only the part that changed, and the patch can show as a seam, or
+pile up into blocky ghosts where the light moved. So it takes the longest keyframe runs that decode clean, down to
+every frame a keyframe. Four to
+six seconds of calm motion fits at 1280 or wider; a loop that will not fit is too long or too busy, or its frames are
+noisy (denoise the render).
 
 A moving picture is a `.webp` in the mod's folder, named like any picture in `listing.pictures` or a teaser's
 pictures, with its `made` like any other. The repository holds it up to 2 MiB (a still stays under 1 MiB).

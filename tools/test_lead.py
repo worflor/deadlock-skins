@@ -4,7 +4,7 @@ import sys
 import tempfile
 import unittest
 
-from PIL import Image, ImageStat
+from PIL import Image, ImageChops, ImageStat
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lead  # noqa: E402
@@ -81,6 +81,21 @@ class Lead(unittest.TestCase):
             self.assertGreater(im.convert("RGB").getpixel((720, 540))[0], 180,
                                "the loop opens on the hold frame, the still Magician serves beside it")
             self.assertGreaterEqual(im.info["duration"], 1000)
+
+    def test_a_light_sweeping_across_decodes_without_ghosts(self):
+        # A bright band crossing a grained, textured frame: with long runs between keyframes, libwebp's patches
+        # leave blocks of old light behind it.
+        base = lead.grain(Image.radial_gradient("L").resize((640, 360)).convert("RGB"))
+        frames = []
+        for i in range(48):
+            band = Image.new("L", (640, 360), 0)
+            band.paste(200, (i * 14 - 80, 0, i * 14, 360))
+            frames.append(ImageChops.screen(base, Image.merge("RGB", (band,) * 3)))
+        durs = [42] * 48
+        data = lead.encode(frames, durs, 78, 4)
+        self.assertLessEqual(lead.ghosts(data, frames, durs), lead.MAX_BLOCK)
+        self.assertGreater(lead.ghosts(data, frames[::-1], durs), lead.MAX_BLOCK,
+                           "a loop that shows other pictures than its frames is caught")
 
     def test_the_loop_keeps_its_speed_and_a_boomerang_comes_back(self):
         order, durs = lead.sequence(5, 24, (3, 800), False)
