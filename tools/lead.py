@@ -26,6 +26,7 @@ encode and ghosts).
 import json
 import io
 import os
+import re
 import random
 import sys
 
@@ -111,11 +112,41 @@ def lead(src, dst, focus=0.5):
     return len(data)
 
 
-def frame_files(folder):
-    names = sorted(n for n in os.listdir(folder) if n.lower().endswith((".png", ".jpg", ".jpeg")))
-    if len(names) < 2:
-        raise SystemExit(f"{folder}: a moving lead needs at least two frames (PNG or JPEG)")
-    return [os.path.join(folder, n) for n in names]
+FRAME_NAME = re.compile(r"^(.*?)(\d+)\.(png|jpe?g)$", re.IGNORECASE)
+
+
+def frame_files(folder, say=lambda m: None):
+    """The numbered frames in DIR (frame_0001.png, frame_0002.png...), in number order. Anything else beside them,
+    like a contact sheet or a preview still, is left out and named, so it can never become a frame of the loop."""
+    runs, others = {}, []
+    for n in os.listdir(folder):
+        m = FRAME_NAME.match(n)
+        if m:
+            runs.setdefault((m.group(1), m.group(3).lower()), []).append((int(m.group(2)), n))
+        elif n.lower().endswith((".png", ".jpg", ".jpeg", ".webp")):
+            others.append(n)
+    runs = {k: v for k, v in runs.items() if len(v) >= 2}
+    if not runs:
+        raise SystemExit(f"{folder}: a moving lead needs at least two numbered frames (frame_0001.png, frame_0002.png...)")
+    if len(runs) > 1:
+        names = ", ".join(f"{p}####.{e}" for p, e in sorted(runs))
+        raise SystemExit(f"{folder}: more than one run of numbered frames ({names}); keep one run in the folder")
+    (run,) = runs.values()
+    run.sort()
+    nums = [k for k, _ in run]
+    missing = sorted(set(range(nums[0], nums[-1] + 1)) - set(nums))
+    if missing:
+        raise SystemExit(f"{folder}: frames {', '.join(map(str, missing[:8]))} are missing from the run")
+    files = [os.path.join(folder, n) for _, n in run]
+    sizes = {}
+    for f in files:
+        with Image.open(f) as im:
+            sizes.setdefault(im.size, os.path.basename(f))
+    if len(sizes) > 1:
+        raise SystemExit(f"{folder}: the frames are not all one size ({', '.join(f'{w}x{h} from {n}' for (w, h), n in sizes.items())})")
+    if others:
+        say(f"  left out (not a numbered frame): {', '.join(sorted(others))}")
+    return files
 
 
 def timing_of(folder, fps=None, hold=None, boomerang=None):
@@ -188,7 +219,7 @@ def ghosts(data, frames, durs):
 
 def moving_lead(folder, dst, focus=0.5, fps=None, hold=None, boomerang=None, say=lambda m: print(m, flush=True)):
     """DIR's frames as the house moving lead (see the module doc). Returns (bytes, width, quality, frames, seconds)."""
-    files = frame_files(folder)
+    files = frame_files(folder, say)
     fps, hold, boomerang = timing_of(folder, fps, hold, boomerang)
     order, durs = sequence(len(files), fps, hold, boomerang)
     cache = {}
