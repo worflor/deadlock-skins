@@ -82,6 +82,31 @@ class Lead(unittest.TestCase):
                                "the loop opens on the hold frame, the still Magician serves beside it")
             self.assertGreaterEqual(im.info["duration"], 1000)
 
+    def test_only_the_numbered_frames_go_in_the_loop(self):
+        # A render folder also holds its contact sheet, and it sorts ahead of frame_0001: it must never be a frame.
+        folder = self.path("frames")
+        os.mkdir(folder)
+        for i in range(3):
+            Image.new("RGB", (64, 36), (i * 40, 0, 0)).save(os.path.join(folder, f"frame_{i + 1:04d}.png"))
+        Image.new("RGB", (192, 36)).save(os.path.join(folder, "contact-sheet.jpg"))
+        said = []
+        files = lead.frame_files(folder, said.append)
+        self.assertEqual([os.path.basename(f) for f in files], ["frame_0001.png", "frame_0002.png", "frame_0003.png"])
+        self.assertIn("contact-sheet.jpg", said[0])
+        os.remove(os.path.join(folder, "frame_0002.png"))
+        with self.assertRaisesRegex(SystemExit, "missing"):
+            lead.frame_files(folder)
+        Image.new("RGB", (64, 36)).save(os.path.join(folder, "frame_0002.png"))
+        for i in range(2):
+            Image.new("RGB", (64, 36)).save(os.path.join(folder, f"draft_{i + 1:03d}.png"))
+        with self.assertRaisesRegex(SystemExit, "more than one run"):
+            lead.frame_files(folder)
+        for i in range(2):
+            os.remove(os.path.join(folder, f"draft_{i + 1:03d}.png"))
+        Image.new("RGB", (32, 18)).save(os.path.join(folder, "frame_0004.png"))
+        with self.assertRaisesRegex(SystemExit, "not all one size"):
+            lead.frame_files(folder)
+
     def test_a_light_sweeping_across_decodes_without_ghosts(self):
         # A bright band crossing a grained, textured frame: with long runs between keyframes, libwebp's patches
         # leave blocks of old light behind it.

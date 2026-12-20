@@ -127,8 +127,8 @@ The hold frame is the cover: the loop opens on it, and it is the still that stan
 obeys everything above: subject in the middle band, no baked-in type.
 
 `python tools/lead.py --frames <dir> <out.webp> [--focus X] [--fps N] [--hold FRAME:MS] [--boomerang]` makes it from
-rendered frames (Blender, Source 2 Viewer or in game; PNG, in name order, ideally 1920x1080 with no grain of their
-own), reading `timing.json` beside them if there is one (`{"fps": 24, "hold": {"frame": 1, "ms": 1200}}`). It gives
+rendered frames (Blender, Source 2 Viewer or in game; one numbered run like `frame_0001.png`, all one size,
+ideally 1920x1080 with no grain of their own; a contact sheet or anything else in the folder is left out), reading `timing.json` beside them if there is one (`{"fps": 24, "hold": {"frame": 1, "ms": 1200}}`). It gives
 every frame the same seeded grain (a static grain costs bytes only where the picture moves, where animated grain
 would cost everywhere), shows the hold as one frame with a long duration (free), and finds the size by search: the
 widest of 1920, 1600, 1280, 1120 and 960 px that keeps quality 70, then the best quality that fits under DMM's 2 MiB
