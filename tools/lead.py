@@ -20,7 +20,8 @@ holds as one frame shown for MS, which costs nothing. The rest play at FPS and c
 plays the frames forward then back: right for a camera push or a light sweep, wrong for anything with weight in it.
 Every frame gets the same seeded grain, so the grain only costs bytes where the picture moves. The size is found by
 search: the widest of 1920, 1600, 1280, 1120 and 960 px that keeps the quality at least 70, then the best quality
-that fits at it.
+that fits at it. The loop is decoded and checked block by block against its frames before anything is written (see
+encode and ghosts).
 """
 import json
 import io
@@ -43,6 +44,12 @@ QUALITIES = (92, 90, 88, 86, 84, 82, 80)
 WIDTHS = (1920, 1600, 1280, 1120, 960)
 MOVING_QUALITY_FLOOR = 70
 MOVING_BUDGET = MOVING_MAX - 48 * 1024
+# How far a decoded loop may stray from its frames: the worst 16 px block's mean difference, in 8-bit levels. All
+# keyframes (always clean) measure 7 or 8, from the grain and the quality; a seam where libwebp patched part of a frame
+# measured 14, and ghosts from patches piling up 62.
+MAX_BLOCK = 10
+# Keyframe runs (kmin, kmax), the cheapest first, down to every frame a keyframe.
+KEY_RUNS = ((12, 48), (4, 8), (2, 4), (0, 1))
 
 
 def frame(im, focus=0.5):
@@ -147,13 +154,36 @@ def sequence(n, fps, hold, boomerang):
     return order, durs
 
 
-def encode(frames, durs, quality, method):
-    """The loop as an animated WebP. Method 4 is the search's: method 6 is about 6% smaller and eight times slower, so
-    it makes only the file that ships. Mixing lossless frames in gained nothing on rendered footage."""
+def encode(frames, durs, quality, method, runs=(0, 1)):
+    """The loop as an animated WebP. Method 4 is the search's: method 6 is about 7% smaller and eight times slower, so
+    it makes only the file that ships. Mixing lossless frames in gained nothing on rendered footage.
+
+    `runs` is (kmin, kmax), the distance between keyframes. Between keyframes a lossy frame only patches the part that
+    changed, and the patch's edge can show as a seam, or over a long run the patches pile up into blocky ghosts where
+    light has moved. libwebp's minimize_size made it far worse (it patches more), so it is never used. moving_lead
+    takes the longest runs that decode clean (ghosts), down to every frame a keyframe."""
     b = io.BytesIO()
     frames[0].save(b, "WEBP", save_all=True, append_images=frames[1:], duration=durs, loop=0, quality=quality,
-                   method=method, minimize_size=method == 6, kmin=12, kmax=48)
+                   method=method, kmin=runs[0], kmax=runs[1])
     return b.getvalue()
+
+
+def ghosts(data, frames, durs):
+    """How far the decoded loop strays from the frames it was made from: the worst 16 px block's mean difference over
+    every frame, in 8-bit levels. libwebp merges a frame into the one before when they come out the same, so frames
+    are matched by time."""
+    starts = [sum(durs[:i]) for i in range(len(durs))]
+    worst, t = 0, 0
+    with Image.open(io.BytesIO(data)) as im:
+        cells = (max(1, im.width // 16), max(1, im.height // 16))
+        for i in range(im.n_frames):
+            im.seek(i)
+            shown = im.convert("RGB")
+            k = max(j for j, s in enumerate(starts) if s <= t)
+            diff = ImageChops.difference(shown, frames[k]).convert("L").resize(cells, Image.BOX)
+            worst = max(worst, diff.getextrema()[1])
+            t += im.info.get("duration", 0)
+    return worst
 
 
 def moving_lead(folder, dst, focus=0.5, fps=None, hold=None, boomerang=None, say=lambda m: print(m, flush=True)):
@@ -161,46 +191,63 @@ def moving_lead(folder, dst, focus=0.5, fps=None, hold=None, boomerang=None, say
     files = frame_files(folder)
     fps, hold, boomerang = timing_of(folder, fps, hold, boomerang)
     order, durs = sequence(len(files), fps, hold, boomerang)
-    def frames_at(width):
-        size = (width, round(width * SIZE[1] / SIZE[0]))
-        out = []
-        for p in files:
-            with Image.open(p) as im:
-                f = frame(im.convert("RGB"), focus)
-            out.append(grain(f if size == SIZE else f.resize(size, Image.LANCZOS)))
-        return [out[i] for i in order]
+    cache = {}
 
-    def fits(frames, q, width):
-        n = len(encode(frames, durs, q, 4))
-        say(f"  {width} px, quality {q}: {n // 1024} KiB")
+    def frames_at(width):
+        if width not in cache:
+            cache.clear()
+            size = (width, round(width * SIZE[1] / SIZE[0]))
+            out = []
+            for p in files:
+                with Image.open(p) as im:
+                    f = frame(im.convert("RGB"), focus)
+                out.append(grain(f if size == SIZE else f.resize(size, Image.LANCZOS)))
+            cache[width] = [out[i] for i in order]
+        return cache[width]
+
+    def fits(width, q, runs):
+        n = len(encode(frames_at(width), durs, q, 4, runs))
+        say(f"  {width} px, quality {q}, keyframes every {runs[0]}-{runs[1]}: {n // 1024} KiB")
         return n <= MOVING_BUDGET
 
-    # The widest width that fits at the quality floor (one quick encode each), then the best quality at it.
-    width = frames = None
-    for w in WIDTHS:
-        frames = frames_at(w)
-        if fits(frames, MOVING_QUALITY_FLOOR, w):
-            width, lo, hi, q = w, MOVING_QUALITY_FLOOR + 1, 92, MOVING_QUALITY_FLOOR
+    # Runs that ghost at the smallest width ghost wider too: a quick look rules them out before the search.
+    ladder = []
+    for r in KEY_RUNS:
+        small = frames_at(WIDTHS[-1])
+        off = ghosts(encode(small, durs, MOVING_QUALITY_FLOOR, 4, r), small, durs)
+        say(f"  keyframes every {r[0]}-{r[1]} frames: worst block {off} levels off")
+        if off <= MAX_BLOCK or r == KEY_RUNS[-1]:
+            ladder = list(KEY_RUNS[KEY_RUNS.index(r):])
             break
-    else:
-        w, lo, hi, q = WIDTHS[-1], 30, MOVING_QUALITY_FLOOR - 1, None
-        width = w
-    while lo <= hi:
-        mid = (lo + hi) // 2
-        if fits(frames, mid, width):
-            q, lo = mid, mid + 1
-        else:
-            hi = mid - 1
-    if q is None:
-        raise SystemExit(f"no width fits {MOVING_BUDGET // 1024} KiB even at quality 30: the loop is too long or too "
-                         "busy; shorten it, calm it, or denoise the frames")
-    data = encode(frames, durs, q, 6)
-    while len(data) > MOVING_BUDGET and q > 30:
-        q -= 2
-        data = encode(frames, durs, q, 6)
-    with open(dst, "wb") as f:
-        f.write(data)
-    return len(data), width, q, len(frames), sum(durs) / 1000
+    for runs in ladder:
+        # The widest width that fits at the quality floor, then the best quality at it.
+        width, lo, hi, q = WIDTHS[-1], 30, MOVING_QUALITY_FLOOR - 1, None
+        for w in WIDTHS:
+            if fits(w, MOVING_QUALITY_FLOOR, runs):
+                width, lo, hi, q = w, MOVING_QUALITY_FLOOR + 1, 92, MOVING_QUALITY_FLOOR
+                break
+        while lo <= hi:
+            mid = (lo + hi) // 2
+            if fits(width, mid, runs):
+                q, lo = mid, mid + 1
+            else:
+                hi = mid - 1
+        if q is None:
+            continue
+        frames = frames_at(width)
+        data = encode(frames, durs, q, 6, runs)
+        while len(data) > MOVING_BUDGET and q > 30:
+            q -= 2
+            data = encode(frames, durs, q, 6, runs)
+        off = ghosts(data, frames, durs)
+        say(f"  decoded back: worst block {off} levels off")
+        if len(data) <= MOVING_BUDGET and off <= MAX_BLOCK:
+            with open(dst, "wb") as f:
+                f.write(data)
+            return len(data), width, q, len(frames), sum(durs) / 1000
+        say("  it shows seams or ghosts: closer keyframes")
+    raise SystemExit(f"no encode fits {MOVING_BUDGET // 1024} KiB and decodes clean: the loop is too long or too busy; "
+                     "shorten it, calm it, or denoise the frames. Nothing was written")
 
 
 def main(argv):
