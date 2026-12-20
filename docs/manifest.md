@@ -87,7 +87,8 @@ the check alone, and a third mod still collides with both.
 
 A mod can be announced before it is out: `status` `"upcoming"`, no releases and no proofs, and `listing.teaser`: its
 lead `image`, the `date` it was announced, optionally `when` ("Soon", "This winter"), and optional `pictures` in
-the order they follow the lead. Use JPEG or PNG files in the mod's folder, at most 1 MiB each. `listing.made` says
+the order they follow the lead. Use JPEG or PNG files in the mod's folder, at most 1 MiB each, or a moving picture
+(below). `listing.made` says
 how each picture was made, and `page.html` gives the copy before release. It has no zip yet, so `sections` and
 `preselect` are empty, and it claims no build.
 
@@ -99,7 +100,7 @@ the same page address and DMM listing to the release.
 ### The listing's own pictures
 
 A released mod shows its release's previews, the pictures in its zip, unless `listing.pictures` lists pictures of its
-own: files in its folder (JPEG or PNG, at most 1 MiB each, since the repository holds them), shown in that order on
+own: files in its folder (JPEG or PNG, at most 1 MiB each, since the repository holds them, or a moving picture), shown in that order on
 its page, on its card and in DMM. The zip keeps its previews for its README. A picture belongs to the listing, not
 the release, so new pictures need no new release, and DMM offers no update for them.
 
@@ -112,6 +113,30 @@ the name; a meme's own caption, where the caption is the joke, is the exception)
 frame, and the same fine film grain. The middle matters: DMM cuts the first picture to the middle on its store card
 (192 px tall) and behind the title on the mod's page (about 4:1); only the gallery shows it whole.
 `python tools/lead.py <render> <out.jpg> [--focus X]` frames it, grains it and keeps it under the size limit.
+
+### A moving lead
+
+A lead can move: an animated WebP, which DMM plays on the store card, behind the title and in its source directory,
+and the store's pages play too. It sells the fantasy before anyone reads a word: a slow build into one gesture (the
+call to action), a hold on it, then round again. Slow and small reads as a fragrance ad; busy reads cheap, and in DMM
+every card plays at once. Things with weight in them (smoke, rain, cloth) loop as a cycle, never back and forth; a
+boomerang suits a camera push or a light sweep.
+
+The hold frame is the cover: the loop opens on it, and it is the still that stands in where a picture cannot move
+(link previews, and people who asked their system for less motion), which Magician serves beside the loop. It still
+obeys everything above: subject in the middle band, no baked-in type.
+
+`python tools/lead.py --frames <dir> <out.webp> [--focus X] [--fps N] [--hold FRAME:MS] [--boomerang]` makes it from
+rendered frames (Blender, Source 2 Viewer or in game; PNG, in name order, ideally 1920x1080 with no grain of their
+own), reading `timing.json` beside them if there is one (`{"fps": 24, "hold": {"frame": 1, "ms": 1200}}`). It gives
+every frame the same seeded grain (a static grain costs bytes only where the picture moves, where animated grain
+would cost everywhere), shows the hold as one frame with a long duration (free), and finds the size by search: the
+widest of 1920, 1600, 1280, 1120 and 960 px that keeps quality 70, then the best quality that fits under DMM's 2 MiB
+per picture. Four to six seconds of calm motion fits at 1280 or wider; a loop that will not fit is too long or too
+busy, or its frames are noisy (denoise the render).
+
+A moving picture is a `.webp` in the mod's folder, named like any picture in `listing.pictures` or a teaser's
+pictures, with its `made` like any other. The repository holds it up to 2 MiB (a still stays under 1 MiB).
 
 ### How a picture was made
 

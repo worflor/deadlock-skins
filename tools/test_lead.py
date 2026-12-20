@@ -61,6 +61,34 @@ class Lead(unittest.TestCase):
         self.assertEqual(framed.size, lead.SIZE)
         self.assertGreater(framed.getpixel((960, 540))[0], 200)
 
+    def test_a_moving_lead_starts_on_its_hold_and_loops_under_dmms_limit(self):
+        folder = self.path("frames")
+        os.mkdir(folder)
+        for i in range(12):
+            im = Image.new("RGB", (480, 270), (20, 20, 20))
+            im.paste((230, 230, 230) if i == 4 else (40 + i * 10, 90, 160), (100 + i * 10, 100, 180 + i * 10, 170))
+            im.save(os.path.join(folder, f"frame_{i + 1:04d}.png"))
+        with open(os.path.join(folder, "timing.json"), "w") as f:
+            f.write('{"fps": 24, "hold": {"frame": 5, "ms": 1000}}')
+        n, width, q, frames, secs = lead.moving_lead(folder, self.path("loop.webp"), say=lambda *_: None)
+        self.assertLessEqual(n, lead.MOVING_BUDGET)
+        self.assertEqual((width, frames), (1920, 12), "a calm loop keeps the full width")
+        self.assertAlmostEqual(secs, 12 / 24 + 1, places=2)
+        with open(self.path("loop.webp"), "rb") as f:
+            self.assertTrue(store.moving(f.read(32)))
+        with Image.open(self.path("loop.webp")) as im:
+            self.assertEqual((im.n_frames, im.size), (12, lead.SIZE))
+            self.assertGreater(im.convert("RGB").getpixel((720, 540))[0], 180,
+                               "the loop opens on the hold frame, the still Magician serves beside it")
+            self.assertGreaterEqual(im.info["duration"], 1000)
+
+    def test_the_loop_keeps_its_speed_and_a_boomerang_comes_back(self):
+        order, durs = lead.sequence(5, 24, (3, 800), False)
+        self.assertEqual(order, [2, 3, 4, 0, 1])
+        self.assertEqual(sum(durs), round(5 * 1000 / 24) + 800)
+        order, _ = lead.sequence(4, 24, (1, 0), True)
+        self.assertEqual(order, [0, 1, 2, 3, 2, 1])
+
 
 if __name__ == "__main__":
     unittest.main()

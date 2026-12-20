@@ -425,6 +425,26 @@ class Coming(Fixture):
         self.assertTrue(any("need distinct file stems" in x for x in self.problems(m)))
         self.assertTrue(any("wide.png is not in the folder" in x for x in self.problems(m)))
 
+    def test_a_moving_picture_is_an_animated_webp_within_dmms_limit(self):
+        from PIL import Image
+        m = copy.deepcopy(self.next)
+        listing = m["listing"]
+        listing["teaser"]["pictures"] = ["loop.webp"]
+        listing["made"]["loop.webp"] = "blender"
+        frames = [Image.new("RGB", (64, 36), c) for c in ("red", "blue")]
+        frames[0].save(os.path.join(self.dir, "loop.webp"), "WEBP", save_all=True, append_images=frames[1:],
+                       duration=[500, 80], loop=0)
+        self.assertEqual(self.problems(m), [])
+        public = {k: v for k, v in m.items() if not k.startswith("_")}
+        self.assertEqual(store.validate(public, self.schema, self.schema), [])
+        self.assertEqual(store.teaser_media(m), ["media/next/teaser.jpg", "media/next/teaser-loop.webp"],
+                         "a moving picture is served as itself")
+        frames[0].save(os.path.join(self.dir, "loop.webp"), "WEBP")
+        self.assertTrue(any("loop.webp is not an animated WebP" in x for x in self.problems(m)))
+        with open(os.path.join(self.dir, "loop.webp"), "wb") as f:
+            f.write(b"RIFF\0\0\0\0WEBPVP8X\0\0\0\0\x02" + b"0" * store.MOVING_MAX)
+        self.assertTrue(any("DMM's limit per picture" in x for x in self.problems(m)))
+
     def test_site_shows_every_teaser_picture_and_caps_dmm_at_four(self):
         m = copy.deepcopy(self.next)
         m["listing"]["teaser"]["pictures"] = ["two.jpg", "three.jpg", "four.jpg", "five.jpg"]
