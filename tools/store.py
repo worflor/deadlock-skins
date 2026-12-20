@@ -47,6 +47,9 @@ ROUTINE_RELEASE_FIELDS = {"proven_on", "pending_on", "valve_check"}
 # A picture the repository holds (a teaser, or a listing's own pictures) stays small. A release's previews live in
 # its zip.
 PICTURE_MAX = 1024 * 1024
+# A moving picture (an animated WebP) is served byte for byte, so its limit is DMM's per picture, and lead.py --frames
+# encodes it to fit.
+MOVING_MAX = 2 * 1024 * 1024
 # The commissions panel on the front page (store.json page.front): commissions.status is one of these, and
 # commissions.strip holds the panel's strip line for each.
 COMMISSION_STATES = ("open", "waitlist", "closed")
@@ -319,19 +322,47 @@ def check_coming(m, problems):
     check_made(m, problems)
 
 
+def moving(data):
+    """Whether the bytes are an animated WebP (a RIFF WEBP whose VP8X header sets the animation flag)."""
+    return (len(data) > 20 and data[:4] == b"RIFF" and data[8:12] == b"WEBP" and data[12:16] == b"VP8X"
+            and bool(data[20] & 0x02))
+
+
 def check_picture(m, name, field, problems):
-    """A picture the repository holds: in the mod's folder, a JPEG or PNG, and small."""
+    """A picture the repository holds: in the mod's folder, a JPEG or PNG and small, or a moving picture (an animated
+    WebP) within DMM's limit per picture."""
     where, p = m["_rel"], os.path.join(m["_dir"], name)
     if not os.path.isfile(p):
         problems.add(where, f"{field} {name} is not in the folder")
         return
     with open(p, "rb") as f:
-        head = f.read(8)
+        head = f.read(32)
+    if name.lower().endswith(".webp"):
+        if not moving(head):
+            problems.add(where, f"{name} is not an animated WebP: a still is a JPEG or PNG")
+        elif os.path.getsize(p) > MOVING_MAX:
+            problems.add(where, f"{name} is over {MOVING_MAX // 1024} KiB, DMM's limit per picture: encode it with "
+                                "`python tools/lead.py --frames`, which fits it")
+        return
     if not (head.startswith(b"\xff\xd8\xff") or head.startswith(b"\x89PNG\r\n\x1a\n")):
         problems.add(where, f"{name} is not a JPEG or PNG")
     if os.path.getsize(p) > PICTURE_MAX:
         problems.add(where, f"{name} is over {PICTURE_MAX // 1024} KiB: the repository holds it, so keep it small "
                             "(the store serves it as a JPEG of at most 1920 px either way)")
+
+
+def served_picture(site, rel_stem, data, source):
+    """Writes a picture the store serves itself: a still as `<stem>.jpg`; a moving picture as itself, `<stem>.webp`,
+    with a JPEG of its first frame beside it, as Magician serves one. Returns (the served rels, the shown rel, size)."""
+    jpg, size = source.jpeg(data, 1920, source.MEDIA_TARGET)
+    (site / (rel_stem + ".jpg")).write_bytes(jpg)
+    if not moving(data):
+        return [rel_stem + ".jpg"], rel_stem + ".jpg", size
+    (site / (rel_stem + ".webp")).write_bytes(data)
+    from PIL import Image
+    with Image.open(io.BytesIO(data)) as im:
+        size = im.size
+    return [rel_stem + ".jpg", rel_stem + ".webp"], rel_stem + ".webp", size
 
 
 def shown_pictures(m):
@@ -1252,9 +1283,12 @@ def derived_inputs(spec, mods, step, work, assets):
 
 
 def teaser_media(m):
-    """The lead URL comes from Magician. The other pictures keep their stems, under the same teaser namespace."""
+    """The lead URL comes from Magician. The other pictures keep their stems, under the same teaser namespace. A moving
+    picture is served as .webp (its still beside it as .jpg), a still as .jpg."""
     base = f"media/{m['id']}/teaser"
-    return [base + ".jpg", *(f"{base}-{os.path.splitext(p)[0]}.jpg" for p in shown_pictures(m)[1:])]
+    ext = lambda p: ".webp" if p.lower().endswith(".webp") else ".jpg"
+    pics = shown_pictures(m)
+    return [base + ext(pics[0]), *(f"{base}-{os.path.splitext(p)[0]}{ext(p)}" for p in pics[1:])]
 
 
 def finish_listings(spec, mods, out, home):
@@ -1273,11 +1307,10 @@ def finish_listings(spec, mods, out, home):
         mid = m["id"]
         prefix = "teaser-" if m["status"] == "upcoming" else ""
         for name in m["listing"].get("archived_pictures", []):
-            relative = f"media/{mid}/{prefix}{Path(name).stem}.jpg"
-            if relative not in files:
-                jpg, _ = source.jpeg((Path(m["_dir"]) / name).read_bytes(), 1920, source.MEDIA_TARGET)
-                (site / relative).write_bytes(jpg)
-                files.add(relative)
+            stem = f"media/{mid}/{prefix}{Path(name).stem}"
+            if stem + ".jpg" not in files:
+                rels, _, _ = served_picture(site, stem, (Path(m["_dir"]) / name).read_bytes(), source)
+                files.update(rels)
         page_path = site / mid / "index.html"
         page = page_path.read_text(encoding="utf-8")
         if m["status"] != "upcoming":
@@ -1325,11 +1358,11 @@ def finish_listings(spec, mods, out, home):
         metadata = json.loads(ld[1])
         image_objects = metadata["@graph"][0]["image"]
         for p, rel, label in zip(pictures[1:], paths[1:], made[1:]):
-            if rel in files or (site / rel).exists():
+            stem = rel.rsplit(".", 1)[0]
+            if any(r in files or (site / r).exists() for r in (stem + ".jpg", stem + ".webp")):
                 die(f"{mid}: two teaser pictures would write {rel}")
-            jpg, (width, height) = source.jpeg((Path(m["_dir"]) / p).read_bytes(), 1920, source.MEDIA_TARGET)
-            (site / rel).write_bytes(jpg)
-            files.add(rel)
+            rels, _, (width, height) = served_picture(site, stem, (Path(m["_dir"]) / p).read_bytes(), source)
+            files.update(rels)
             image_objects.append({"@type": "ImageObject", "contentUrl": spec["base_url"] + rel,
                                   "width": width, "height": height, "caption": source.made_label(label),
                                   "digitalSourceType": source.made_source_type(label)})
@@ -1460,7 +1493,7 @@ def check_site(spec, mods, out, problems, previous=None):
             return
         # Teaser pictures go when their mod comes out: the release's pictures take their place.
         out_now = {m["id"] for m in released(mods)}
-        gone = lambda rel: (re.fullmatch(r"media/[a-z0-9-]+/teaser(?:-[a-z0-9][a-z0-9._-]*)?\.jpg", rel)
+        gone = lambda rel: (re.fullmatch(r"media/[a-z0-9-]+/teaser(?:-[a-z0-9][a-z0-9._-]*)?\.(?:jpg|webp)", rel)
                             and rel.split("/")[1] in out_now)
         for rel in sorted(before - files):
             if not gone(rel):
