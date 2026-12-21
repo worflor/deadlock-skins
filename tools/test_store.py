@@ -990,7 +990,8 @@ class CatalogOrder(unittest.TestCase):
 
 
 class Distinction(unittest.TestCase):
-    SPEC = {"source_id": "woflo-skins", "distinction": {"since": "2026-12-21", "phase": "directory preview"}}
+    SPEC = {"source_id": "woflo-skins", "base_url": "https://woflo.dev/deadlock-skins/",
+            "distinction": {"date": "2026-12-21", "phase": "directory preview"}}
 
     def html(self, standing):
         return store.distinction_html(dict(self.SPEC, _standing=standing))
@@ -1001,7 +1002,7 @@ class Distinction(unittest.TestCase):
         self.assertIn('<span class="dist-rank">#1</span> <span class="dist-title">most-added independent DMM source', h)
         self.assertIn("86 source additions \u00b7 Directory preview", h)
         self.assertIn("#1 of 9 independent sources", h)
-        self.assertIn("refreshed 21 December 2026, 14:05 UTC", h)
+        self.assertIn("read 21 December 2026, 14:05 UTC", h)
 
     def test_level_at_the_top_is_joint(self):
         h = self.html({"rank": 1, "tied": True, "adds": 86, "sources": 9, "at": "now"})
@@ -1024,15 +1025,18 @@ class Distinction(unittest.TestCase):
         self.assertNotIn("source additions", h)
 
     def test_a_bad_setting_is_refused(self):
-        for d in ({"since": "21/12/2026", "phase": "preview"}, {"since": "2026-12-21", "phase": "<b>"},
-                  {"since": "2026-12-21"}):
+        for d in ({"date": "21/12/2026", "phase": "preview"}, {"date": "2026-12-21", "phase": "<b>"},
+                  {"date": "2026-12-21"}):
             with self.assertRaises(ValueError):
                 store.distinction_html(dict(self.SPEC, distinction=d))
 
     def test_the_standing_is_counted_like_sport(self):
-        body = json.dumps({"entries": [{"sourceId": "a", "addCount": 90}, {"sourceId": "woflo-skins", "addCount": 86},
-                                       {"sourceId": "b", "addCount": 86}, {"sourceId": "c", "addCount": 3}],
-                           "builders": []}).encode()
+        body = json.dumps({"entries": [
+            {"sourceId": "a", "descriptorUrl": "https://a.example/dmm-source.json", "addCount": 90},
+            {"sourceId": "woflo-skins", "descriptorUrl": self.SPEC["base_url"] + "dmm-source.json", "addCount": 86},
+            {"sourceId": "b", "descriptorUrl": "https://b.example/dmm-source.json", "addCount": 86},
+            {"sourceId": "woflo-skins", "descriptorUrl": "https://c.example/dmm-source.json", "addCount": 3}],
+            "builders": []}).encode()
         real = store.http
         store.http = lambda url, **kw: io.BytesIO(body)
         try:
@@ -1062,6 +1066,26 @@ class Distinction(unittest.TestCase):
         self.assertIn("(tied)", store.stale_reason(shown, dict(same, tied=True)))
         self.assertIsNone(store.stale_reason(shown, None))
         self.assertIn("without the directory", store.stale_reason(None, same))
+
+    def test_watch_asks_for_a_rebuild_only_when_one_would_help(self):
+        def answer(served):
+            def get(url, **kw):
+                if url.endswith(store.DISTINCTION_FILE):
+                    if isinstance(served, Exception):
+                        raise served
+                    return io.BytesIO(served)
+                raise urllib.error.URLError("the directory is down")
+            return get
+        gone = lambda code: urllib.error.HTTPError("u", code, "no", {}, None)
+        for served, stale in ((gone(404), "true"), (gone(503), "false"), (urllib.error.URLError("down"), "false"),
+                              (b"not json", "true"), (b'{"standing": null}', "false")):
+            out = os.path.join(tempfile.mkdtemp(), "out")
+            with unittest.mock.patch.object(store, "http", answer(served)), \
+                    unittest.mock.patch.object(store, "store_spec", lambda: self.SPEC), \
+                    unittest.mock.patch.dict(os.environ, {"GITHUB_OUTPUT": out}):
+                store.cmd_watch([])
+            with open(out, encoding="utf-8") as f:
+                self.assertEqual(f.read(), f"stale={stale}\n", served)
 
 
 if __name__ == "__main__":

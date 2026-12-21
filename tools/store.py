@@ -274,19 +274,21 @@ def directory_standing(spec, offline=False):
     """Where this store stands in DMM's source directory, read once a build: {rank, tied, adds, sources, at}, rank
     counted as in sport (two sources level on adds share a rank, and the next one down skips it). None offline, or when
     the directory cannot be read: the front page then shows the milestone alone, never a stale or made-up count."""
-    if offline:
+    if offline or spec.get("distinction") is None:
         return None
     try:
         with http(DIRECTORY, timeout=20) as r:
             entries = json.load(r)["entries"]
-        adds = {e["sourceId"]: int(e["addCount"]) for e in entries}
-        mine = adds[spec["source_id"]]
+        adds = [int(e["addCount"]) for e in entries]
+        # By address as well as id: nothing stops another site from calling its source by the same id.
+        (mine,) = [int(e["addCount"]) for e in entries if e["sourceId"] == spec["source_id"]
+                   and e["descriptorUrl"] == spec["base_url"] + "dmm-source.json"]
     except (urllib.error.URLError, OSError, ValueError, KeyError, TypeError) as e:
         say(f"directory: not read ({e}); the front page shows the milestone alone")
         return None
     now = datetime.datetime.now(datetime.timezone.utc)
-    standing = {"rank": 1 + sum(1 for n in adds.values() if n > mine),
-                "tied": sum(1 for n in adds.values() if n == mine) > 1, "adds": mine, "sources": len(adds),
+    standing = {"rank": 1 + sum(1 for n in adds if n > mine),
+                "tied": sum(1 for n in adds if n == mine) > 1, "adds": mine, "sources": len(adds),
                 "at": f"{long_date(now.strftime('%Y-%m-%d'))}, {now.strftime('%H:%M')} UTC",
                 "checked": now.isoformat(timespec="seconds")}
     say(f"directory: #{standing['rank']}{' (tied)' if standing['tied'] else ''} of {standing['sources']}, "
@@ -297,16 +299,16 @@ def directory_standing(spec, offline=False):
 def distinction_html(spec):
     """The distinction line under the add-source button: quiet, like a house showing an award. While the store is
     the most-added independent source in DMM's directory it says so, with the live count; once it is not, the line
-    keeps the milestone (store.json distinction.since, the day it first was) and the live standing moves into the
+    keeps the milestone (store.json distinction.date, a day it was) and the live standing moves into the
     details, so the front page never advertises a fourth place. The live standing comes from the build
     (spec["_standing"], directory_standing); without it the milestone stands alone."""
     d = spec["distinction"]
-    if not isinstance(d, dict) or set(d) != {"since", "phase"} \
-            or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(d["since"])) or not isinstance(d["phase"], str) \
+    if not isinstance(d, dict) or set(d) != {"date", "phase"} \
+            or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(d["date"])) or not isinstance(d["phase"], str) \
             or not d["phase"].strip() or re.search(r"[<>&{}]", d["phase"]):
-        raise ValueError("distinction needs since (the day it was first #1, YYYY-MM-DD) and phase (plain words, "
+        raise ValueError("distinction needs date (a day the store was #1, YYYY-MM-DD) and phase (plain words, "
                          "like directory preview)")
-    when, phase = long_date(d["since"]), d["phase"]
+    when, phase = long_date(d["date"]), d["phase"]
     s = spec.get("_standing")
     first = bool(s) and s["rank"] == 1
     if first:
@@ -316,14 +318,14 @@ def distinction_html(spec):
         rank, title, sub = "#1", f"most-added independent DMM source during the {phase}", when
     if s:
         place = f"{'joint ' if s['tied'] else ''}#{s['rank']} of {s['sources']}"
-        live = (f"Live from Deadlock Mod Manager's source directory: {place} independent sources by how often "
-                f"they were added, with {s['adds']}. Counted by DMM; refreshed {s['at']}.")
+        live = (f"From Deadlock Mod Manager's source directory: {place} independent sources by how often "
+                f"they were added, with {s['adds']}. Counted by DMM, read {s['at']}.")
     else:
         live = "The live count from Deadlock Mod Manager's source directory could not be read at the last refresh."
     return (f'<details class="distinction" data-standing="{"first" if first else "past"}">'
             f'<summary><span class="dist-rank">{rank}</span> <span class="dist-title">{title}</span>'
             f'<span class="dist-sub">{sub}</span></summary>'
-            f'<div class="dist-body"><p>{live}</p><p>First #1 on {when}, during the {phase}.</p></div></details>')
+            f'<div class="dist-body"><p>{live}</p><p>#1 on {when}, during the {phase}.</p></div></details>')
 
 
 def commissions_block(spec, root=None):
@@ -1730,7 +1732,8 @@ def cmd_build(args):
         if not re.fullmatch(r"https?://[^\s?#]+/", o["--base-url"]):
             die("--base-url needs an http(s) address ending in /", 2)
         spec = dict(spec, base_url=o["--base-url"])
-    spec = dict(spec, _standing=directory_standing(spec, o.get("--offline")))
+    # Asked for the store itself, whatever address this build is for.
+    spec = dict(spec, _standing=directory_standing(store_spec(), o.get("--offline")))
     mods = load_manifests(problems)
     check_store(spec, mods, problems)
     infos, assets = gather(spec, mods, o, problems, need_zips=True)
@@ -2024,12 +2027,21 @@ def cmd_watch(args):
     o = parse(args, ["--base-url"])
     spec = store_spec()
     base = (o["--base-url"] or spec["base_url"]).rstrip("/") + "/"
+    reason = None
     try:
-        with http(base + DISTINCTION_FILE, timeout=20) as r:
-            shown = json.load(r)["standing"]
-        reason = stale_reason(shown, directory_standing(spec))
-    except (urllib.error.URLError, OSError, ValueError, KeyError, TypeError) as e:
-        reason = f"the served {DISTINCTION_FILE} could not be read ({e})"
+        if spec.get("distinction") is not None:
+            with http(base + DISTINCTION_FILE, timeout=20) as r:
+                shown = json.load(r)["standing"]
+            reason = stale_reason(shown, directory_standing(spec))
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            reason = f"the store does not serve {DISTINCTION_FILE} yet"
+        else:
+            say(f"could not look ({e}): a rebuild would not help")
+    except (ValueError, KeyError, TypeError) as e:
+        reason = f"the served {DISTINCTION_FILE} does not read ({e})"
+    except OSError as e:
+        say(f"could not look ({e}): a rebuild would not help")
     say(f"stale: {reason}" if reason else "fresh: the front page still reads true")
     if os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:

@@ -41,6 +41,16 @@ class Lead(unittest.TestCase):
         self.assertAlmostEqual(sd, lead.GRAIN, delta=0.6)
         self.assertAlmostEqual(ImageStat.Stat(out.convert("L")).mean[0], 128, delta=0.5)
 
+    def test_the_moving_grain_is_softer_and_lighter(self):
+        flat = Image.new("RGB", (512, 512), (128, 128, 128))
+        house, moving = lead.grain(flat), lead.grain(flat, lead.MOVING_GRAIN, lead.MOVING_GRAIN_SOFTEN)
+        self.assertAlmostEqual(ImageStat.Stat(moving.convert("L")).stddev[0], lead.MOVING_GRAIN, delta=0.4)
+        # Softer: neighbouring pixels agree more than the house grain's do.
+        def agree(im):
+            a = im.convert("L")
+            return ImageStat.Stat(ImageChops.difference(a, a.transform(a.size, Image.AFFINE, (1, 0, 1, 0, 1, 0)))).mean[0]
+        self.assertLess(agree(moving) / lead.MOVING_GRAIN, agree(house) / lead.GRAIN)
+
     def test_the_focus_moves_the_cut_to_the_subject(self):
         # A wide render with a white subject at three quarters of its width: the lead centres it.
         im = Image.new("RGB", (3840, 1080), (0, 0, 0))
@@ -97,6 +107,20 @@ class Lead(unittest.TestCase):
         _, width, _, _, _ = lead.moving_lead(folder, self.path("loop.webp"), say=lambda *_: None)
         self.assertEqual(width, 960, "1000 px of render is not upscaled to 1120")
 
+    def test_a_loop_that_smears_is_refused_even_when_its_blocks_pass(self):
+        folder = self.path("frames")
+        os.mkdir(folder)
+        for i in range(3):
+            Image.new("RGB", (960, 540), (60 + i * 20, 60, 60)).save(os.path.join(folder, f"frame_{i + 1:04d}.png"))
+        real = lead.smeared
+        lead.smeared = lambda *a: lead.MAX_SMEAR + 1
+        try:
+            with self.assertRaises(SystemExit):
+                lead.moving_lead(folder, self.path("loop.webp"), say=lambda *_: None)
+        finally:
+            lead.smeared = real
+        self.assertFalse(os.path.exists(self.path("loop.webp")), "nothing is written")
+
     def test_only_the_numbered_frames_go_in_the_loop(self):
         # A render folder also holds its contact sheet, and it sorts ahead of frame_0001: it must never be a frame.
         folder = self.path("frames")
@@ -139,7 +163,7 @@ class Lead(unittest.TestCase):
 
     def test_what_stands_still_is_sent_once(self):
         # A grained still set with one small square moving: after the first frame only the square's corner of the
-        # picture is ever sent, a few hundred bytes a frame, where 24 whole frames would cost 24 times the first.
+        # picture is ever sent, a few hundred bytes a frame.
         base = lead.grain(Image.radial_gradient("L").resize((640, 360)).convert("RGB"))
         frames = []
         for i in range(24):
@@ -148,8 +172,8 @@ class Lead(unittest.TestCase):
             frames.append(f)
         durs = [42] * 24
         data = lead.replenish(frames, durs, 80, 4)
-        first, _ = lead.still(frames[0], 80, 4)
-        self.assertLess(len(data), 3 * len(first))
+        anmf = [payload for fourcc, payload in lead.chunks(data) if fourcc == b"ANMF"]
+        self.assertLess(sum(len(p) for p in anmf[1:]), 23 * 1024, "each patch a few hundred bytes")
         self.assertLessEqual(lead.ghosts(data, frames, durs), lead.MAX_BLOCK)
         for fourcc, payload in lead.chunks(data):
             if fourcc == b"ANMF" and payload[15] == 0:  # a patch, blended over what is there
@@ -157,6 +181,57 @@ class Lead(unittest.TestCase):
                 w, h = int.from_bytes(payload[6:9], "little") + 1, int.from_bytes(payload[9:12], "little") + 1
                 self.assertLessEqual(y + h, 72 + 2 * lead.BLOCK, "a patch covers what moved, not the set")
                 self.assertLessEqual(w, 640)
+
+    def test_the_cover_is_finer_the_longer_it_stands(self):
+        base = lead.grain(Image.radial_gradient("L").resize((320, 180)).convert("RGB"))
+        moving = [lead.grain(Image.radial_gradient("L").resize((320, 180)).rotate(i * 9).convert("RGB")) for i in range(24)]
+        self.assertEqual(lead.cover_quality([base] * 24, 75), lead.COVER_MAX, "a still set keeps its cover all loop")
+        self.assertLess(lead.cover_quality(moving, 75), 80, "a cover that is gone in a frame gets little more")
+        self.assertGreaterEqual(lead.cover_quality(moving, 75), 75)
+
+    def test_a_frame_where_everything_moved_goes_whole(self):
+        # Every block changes at once: a patch would carry the whole frame plus its alpha, so the frame goes whole,
+        # opaque and unblended, and the loop still decodes clean.
+        frames = [lead.grain(Image.radial_gradient("L").resize((320, 180)).convert("RGB"))]
+        frames.append(lead.grain(ImageChops.invert(frames[0])))
+        durs = [500, 42]
+        data = lead.replenish(frames, durs, 80, 4)
+        second = [p for fourcc, p in lead.chunks(data) if fourcc == b"ANMF"][1]
+        self.assertEqual((int.from_bytes(second[6:9], "little") + 1, int.from_bytes(second[9:12], "little") + 1, second[15]),
+                         (320, 180, 2))
+        self.assertLessEqual(lead.ghosts(data, frames, durs), lead.MAX_BLOCK)
+
+    def test_a_smear_sees_a_stale_patch_and_not_the_codecs_fizz(self):
+        # A smooth frame: a block left 8 levels too bright is a stale patch the eye sees at once, yet MAX_BLOCK reads
+        # it as 8, under its limit. Fizz of +-12 levels on a busy texture averages to 12 there and is invisible.
+        smooth = Image.linear_gradient("L").resize((64, 64)).convert("RGB")
+        stale = smooth.copy()
+        stale.paste(ImageChops.add(smooth.crop((16, 16, 32, 32)), Image.new("RGB", (16, 16), (8, 8, 8))), (16, 16))
+        busy = lead.grain(Image.new("RGB", (64, 64), (120, 120, 120)), 30, 0.3)
+        fizz = Image.merge("RGB", [ImageChops.add(b, Image.effect_noise((64, 64), 12).point(lambda v: v // 8), 1, -16)
+                                   for b in busy.split()])
+        cells = (4, 4)
+        self.assertGreater(lead.smears(stale, smooth, lead.busyness(smooth), cells)[5], lead.SMEAR)
+        self.assertLess(max(lead.smears(fizz, busy, lead.busyness(busy), cells)), lead.SMEAR)
+        # A lone glint, one 4 px square, does not count: an edge or a patch always covers several.
+        glint = smooth.copy()
+        glint.paste((255, 255, 255), (36, 36, 40, 40))
+        self.assertLess(lead.smears(glint, smooth, lead.busyness(smooth), cells)[10], lead.SMEAR)
+
+    def test_a_block_between_two_sent_blocks_is_sent_too(self):
+        # Two squares move a block apart: the block between them goes in the same patch, so the patch has one soft
+        # edge round all three rather than one round each.
+        base = lead.grain(Image.new("RGB", (160, 96), (60, 70, 80)))
+        moved = base.copy()
+        moved.paste((220, 200, 120), (32, 32, 48, 48))
+        moved.paste((220, 200, 120), (64, 32, 80, 48))
+        data = lead.replenish([base, moved], [500, 42], 80, 4)
+        patch = [p for fourcc, p in lead.chunks(data) if fourcc == b"ANMF"][1]
+        x0, y0 = int.from_bytes(patch[0:3], "little") * 2, int.from_bytes(patch[3:6], "little") * 2
+        body = lead.chunk(b"VP8X", bytes([0x10, 0, 0, 0]) + patch[6:12]) + patch[16:]
+        alpha = Image.open(io.BytesIO(b"RIFF" + (4 + len(body)).to_bytes(4, "little") + b"WEBP" + body)).getchannel("A")
+        self.assertEqual(alpha.getpixel((56 - x0, 40 - y0)), 255, "the block between the two is part of the patch")
+        self.assertLessEqual(lead.ghosts(data, [base, moved], [500, 42]), lead.MAX_BLOCK)
 
     def test_frames_with_nothing_to_send_lengthen_the_one_before(self):
         f = lead.grain(Image.new("RGB", (320, 180), (90, 100, 110)))

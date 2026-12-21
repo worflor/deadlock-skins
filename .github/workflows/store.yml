@@ -7,10 +7,6 @@ on:
     types: [opened, synchronize, reopened, ready_for_review, edited]
   push:
     branches: [main]
-  # Every half hour, `watch` asks whether the front page's distinction (store.json distinction) still reads true and
-  # rebuilds only when it does not: a dirty flag, not a timer. The directory cannot be asked from the browser.
-  schedule:
-    - cron: "11,41 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -21,29 +17,11 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  watch:
-    if: github.event_name == 'schedule'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    outputs:
-      stale: ${{ steps.watch.outputs.stale }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.11"
-      - id: watch
-        name: Does the distinction still read true?
-        run: python tools/store.py watch
-
   check:
-    needs: watch
-    # A pull request, a push or a manual run always checks; the half-hourly run only when watch found it stale.
-    if: ${{ !cancelled() && (github.event_name != 'schedule' || needs.watch.outputs.stale == 'true') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    outputs:
+      dmm_changed: ${{ steps.dmm.outputs.changed }}
     env:
       MAGICIAN_THREADS: "2"
     steps:
@@ -76,6 +54,16 @@ jobs:
         run: >-
           python tools/store.py check --site _site --event "$GITHUB_EVENT_PATH"
           --previous https://woflo.dev/deadlock-skins/
+      - name: Did what DMM reads change? (its descriptor and catalog, against what is live)
+        id: dmm
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          changed=false
+          for f in dmm-source.json catalog.json; do
+            curl -fsS --max-time 20 "https://woflo.dev/deadlock-skins/$f" -o "live-$f" && cmp -s "live-$f" "_site/$f" || changed=true
+          done
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+          echo "DMM's view changed: $changed"
       - name: Hand the checked tree to the deploy
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
@@ -101,7 +89,7 @@ jobs:
       - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
   smoke:
-    needs: deploy
+    needs: [check, deploy]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -113,8 +101,10 @@ jobs:
           python-version: "3.11"
       - name: Every served path answers, every zip is the manifest's bytes
         run: python tools/store.py smoke --tries 6
+      # DMM documents this ping for a source's release pipeline (rate-limited, 4 an hour per source). Only when what DMM
+      # reads changed: a change to the tools or the page alone waits for the directory's own 6-hour round.
       - name: Tell DMM's source directory the catalog changed (a re-check now, not at its next 6-hour round)
-        if: github.event_name != 'schedule'  # a distinction refresh changes no catalog
+        if: needs.check.outputs.dmm_changed == 'true'
         run: >-
           curl -fsS --max-time 20 -X POST https://api.deadlockmods.app/api/v2/source-directory/ping
           -H 'Content-Type: application/json'
