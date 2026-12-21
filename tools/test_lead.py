@@ -41,6 +41,16 @@ class Lead(unittest.TestCase):
         self.assertAlmostEqual(sd, lead.GRAIN, delta=0.6)
         self.assertAlmostEqual(ImageStat.Stat(out.convert("L")).mean[0], 128, delta=0.5)
 
+    def test_the_moving_grain_is_softer_and_lighter(self):
+        flat = Image.new("RGB", (512, 512), (128, 128, 128))
+        house, moving = lead.grain(flat), lead.grain(flat, lead.MOVING_GRAIN, lead.MOVING_GRAIN_SOFTEN)
+        self.assertAlmostEqual(ImageStat.Stat(moving.convert("L")).stddev[0], lead.MOVING_GRAIN, delta=0.4)
+        # Softer: neighbouring pixels agree more than the house grain's do.
+        def agree(im):
+            a = im.convert("L")
+            return ImageStat.Stat(ImageChops.difference(a, a.transform(a.size, Image.AFFINE, (1, 0, 1, 0, 1, 0)))).mean[0]
+        self.assertLess(agree(moving) / lead.MOVING_GRAIN, agree(house) / lead.GRAIN)
+
     def test_the_focus_moves_the_cut_to_the_subject(self):
         # A wide render with a white subject at three quarters of its width: the lead centres it.
         im = Image.new("RGB", (3840, 1080), (0, 0, 0))
@@ -139,7 +149,7 @@ class Lead(unittest.TestCase):
 
     def test_what_stands_still_is_sent_once(self):
         # A grained still set with one small square moving: after the first frame only the square's corner of the
-        # picture is ever sent, a few hundred bytes a frame, where 24 whole frames would cost 24 times the first.
+        # picture is ever sent, a few hundred bytes a frame.
         base = lead.grain(Image.radial_gradient("L").resize((640, 360)).convert("RGB"))
         frames = []
         for i in range(24):
@@ -148,8 +158,8 @@ class Lead(unittest.TestCase):
             frames.append(f)
         durs = [42] * 24
         data = lead.replenish(frames, durs, 80, 4)
-        first, _ = lead.still(frames[0], 80, 4)
-        self.assertLess(len(data), 3 * len(first))
+        anmf = [payload for fourcc, payload in lead.chunks(data) if fourcc == b"ANMF"]
+        self.assertLess(sum(len(p) for p in anmf[1:]), 23 * 1024, "each patch a few hundred bytes")
         self.assertLessEqual(lead.ghosts(data, frames, durs), lead.MAX_BLOCK)
         for fourcc, payload in lead.chunks(data):
             if fourcc == b"ANMF" and payload[15] == 0:  # a patch, blended over what is there
@@ -157,6 +167,25 @@ class Lead(unittest.TestCase):
                 w, h = int.from_bytes(payload[6:9], "little") + 1, int.from_bytes(payload[9:12], "little") + 1
                 self.assertLessEqual(y + h, 72 + 2 * lead.BLOCK, "a patch covers what moved, not the set")
                 self.assertLessEqual(w, 640)
+
+    def test_the_cover_is_finer_the_longer_it_stands(self):
+        base = lead.grain(Image.radial_gradient("L").resize((320, 180)).convert("RGB"))
+        moving = [lead.grain(Image.radial_gradient("L").resize((320, 180)).rotate(i * 9).convert("RGB")) for i in range(24)]
+        self.assertEqual(lead.cover_quality([base] * 24, 75), lead.COVER_MAX, "a still set keeps its cover all loop")
+        self.assertLess(lead.cover_quality(moving, 75), 80, "a cover that is gone in a frame gets little more")
+        self.assertGreaterEqual(lead.cover_quality(moving, 75), 75)
+
+    def test_a_frame_where_everything_moved_goes_whole(self):
+        # Every block changes at once: a patch would carry the whole frame plus its alpha, so the frame goes whole,
+        # opaque and unblended, and the loop still decodes clean.
+        frames = [lead.grain(Image.radial_gradient("L").resize((320, 180)).convert("RGB"))]
+        frames.append(lead.grain(ImageChops.invert(frames[0])))
+        durs = [500, 42]
+        data = lead.replenish(frames, durs, 80, 4)
+        second = [p for fourcc, p in lead.chunks(data) if fourcc == b"ANMF"][1]
+        self.assertEqual((int.from_bytes(second[6:9], "little") + 1, int.from_bytes(second[9:12], "little") + 1, second[15]),
+                         (320, 180, 2))
+        self.assertLessEqual(lead.ghosts(data, frames, durs), lead.MAX_BLOCK)
 
     def test_frames_with_nothing_to_send_lengthen_the_one_before(self):
         f = lead.grain(Image.new("RGB", (320, 180), (90, 100, 110)))
