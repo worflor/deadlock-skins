@@ -49,8 +49,9 @@ MOVING_BUDGET = MOVING_MAX - 48 * 1024
 # keyframes (always clean) measure 7 or 8, from the grain and the quality; a seam where libwebp patched part of a frame
 # measured 14, and ghosts from patches piling up 62.
 MAX_BLOCK = 10
-# Keyframe runs (kmin, kmax), the cheapest first, down to every frame a keyframe.
-KEY_RUNS = ((12, 48), (4, 8), (2, 4), (0, 1))
+# Keyframe runs (kmin, kmax), the cheapest first, down to every frame a keyframe. A loop whose light changes fast (a
+# bloom through smoke) can stray at 2-4 and decode clean at 1-3, which costs far less than all keyframes.
+KEY_RUNS = ((12, 48), (4, 8), (2, 4), (1, 3), (0, 1))
 
 
 def frame(im, focus=0.5):
