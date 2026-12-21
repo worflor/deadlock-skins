@@ -1,4 +1,5 @@
 """Tests for tools/lead.py: python -m unittest discover -s tools -p "test_*.py" -v"""
+import io
 import os
 import sys
 import tempfile
@@ -65,22 +66,36 @@ class Lead(unittest.TestCase):
         folder = self.path("frames")
         os.mkdir(folder)
         for i in range(12):
-            im = Image.new("RGB", (480, 270), (20, 20, 20))
-            im.paste((230, 230, 230) if i == 4 else (40 + i * 10, 90, 160), (100 + i * 10, 100, 180 + i * 10, 170))
+            im = Image.new("RGB", (1280, 720), (20, 20, 20))
+            im.paste((230, 230, 230) if i == 4 else (40 + i * 10, 90, 160), (260 + i * 20, 260, 420 + i * 20, 400))
             im.save(os.path.join(folder, f"frame_{i + 1:04d}.png"))
         with open(os.path.join(folder, "timing.json"), "w") as f:
             f.write('{"fps": 24, "hold": {"frame": 5, "ms": 1000}}')
         n, width, q, frames, secs = lead.moving_lead(folder, self.path("loop.webp"), say=lambda *_: None)
         self.assertLessEqual(n, lead.MOVING_BUDGET)
-        self.assertEqual((width, frames), (1920, 12), "a calm loop keeps the full width")
+        self.assertEqual((width, frames), (1280, 12), "a calm loop keeps the render's full width")
         self.assertAlmostEqual(secs, 12 / 24 + 1, places=2)
         with open(self.path("loop.webp"), "rb") as f:
             self.assertTrue(store.moving(f.read(32)))
         with Image.open(self.path("loop.webp")) as im:
-            self.assertEqual((im.n_frames, im.size), (12, lead.SIZE))
-            self.assertGreater(im.convert("RGB").getpixel((720, 540))[0], 180,
+            self.assertEqual(im.size, (1280, 720))
+            self.assertGreater(im.convert("RGB").getpixel((480, 360))[0], 180,
                                "the loop opens on the hold frame, the still Magician serves beside it")
             self.assertGreaterEqual(im.info["duration"], 1000)
+            total = 0
+            for i in range(im.n_frames):
+                im.seek(i)
+                im.load()
+                total += im.info["duration"]
+            self.assertEqual(total, round(secs * 1000))
+
+    def test_a_moving_lead_is_never_wider_than_its_render(self):
+        folder = self.path("frames")
+        os.mkdir(folder)
+        for i in range(3):
+            Image.new("RGB", (1000, 562), (60 + i * 20, 60, 60)).save(os.path.join(folder, f"frame_{i + 1:04d}.png"))
+        _, width, _, _, _ = lead.moving_lead(folder, self.path("loop.webp"), say=lambda *_: None)
+        self.assertEqual(width, 960, "1000 px of render is not upscaled to 1120")
 
     def test_only_the_numbered_frames_go_in_the_loop(self):
         # A render folder also holds its contact sheet, and it sorts ahead of frame_0001: it must never be a frame.
@@ -108,8 +123,8 @@ class Lead(unittest.TestCase):
             lead.frame_files(folder)
 
     def test_a_light_sweeping_across_decodes_without_ghosts(self):
-        # A bright band crossing a grained, textured frame: with long runs between keyframes, libwebp's patches
-        # leave blocks of old light behind it.
+        # A bright band crossing a grained, textured frame: libwebp's own encoder, with long runs between keyframes,
+        # left blocks of old light behind it.
         base = lead.grain(Image.radial_gradient("L").resize((640, 360)).convert("RGB"))
         frames = []
         for i in range(48):
@@ -117,10 +132,54 @@ class Lead(unittest.TestCase):
             band.paste(200, (i * 14 - 80, 0, i * 14, 360))
             frames.append(ImageChops.screen(base, Image.merge("RGB", (band,) * 3)))
         durs = [42] * 48
-        data = lead.encode(frames, durs, 78, 4)
+        data = lead.replenish(frames, durs, 78, 4)
         self.assertLessEqual(lead.ghosts(data, frames, durs), lead.MAX_BLOCK)
         self.assertGreater(lead.ghosts(data, frames[::-1], durs), lead.MAX_BLOCK,
                            "a loop that shows other pictures than its frames is caught")
+
+    def test_what_stands_still_is_sent_once(self):
+        # A grained still set with one small square moving: after the first frame only the square's corner of the
+        # picture is ever sent, a few hundred bytes a frame, where 24 whole frames would cost 24 times the first.
+        base = lead.grain(Image.radial_gradient("L").resize((640, 360)).convert("RGB"))
+        frames = []
+        for i in range(24):
+            f = base.copy()
+            f.paste((240, 200, 120), (40 + i * 4, 40, 72 + i * 4, 72))
+            frames.append(f)
+        durs = [42] * 24
+        data = lead.replenish(frames, durs, 80, 4)
+        first, _ = lead.still(frames[0], 80, 4)
+        self.assertLess(len(data), 3 * len(first))
+        self.assertLessEqual(lead.ghosts(data, frames, durs), lead.MAX_BLOCK)
+        for fourcc, payload in lead.chunks(data):
+            if fourcc == b"ANMF" and payload[15] == 0:  # a patch, blended over what is there
+                x, y = int.from_bytes(payload[0:3], "little") * 2, int.from_bytes(payload[3:6], "little") * 2
+                w, h = int.from_bytes(payload[6:9], "little") + 1, int.from_bytes(payload[9:12], "little") + 1
+                self.assertLessEqual(y + h, 72 + 2 * lead.BLOCK, "a patch covers what moved, not the set")
+                self.assertLessEqual(w, 640)
+
+    def test_frames_with_nothing_to_send_lengthen_the_one_before(self):
+        f = lead.grain(Image.new("RGB", (320, 180), (90, 100, 110)))
+        data = lead.replenish([f] * 5, [1500, 42, 41, 42, 42], 80, 4)
+        with Image.open(io.BytesIO(data)) as im:
+            im.load()
+            self.assertEqual((im.n_frames, im.info["duration"]), (1, 1500 + 42 + 41 + 42 + 42))
+
+    def test_the_blend_is_the_decoders_to_the_level(self):
+        # Every alpha a patch uses, over every kind of canvas: what blend works out must be what the decoder shows,
+        # or replenish would be measuring against a picture nobody sees.
+        canvas = Image.radial_gradient("L").resize((64, 64)).convert("RGB")
+        patch = Image.linear_gradient("L").resize((64, 64)).rotate(90).convert("RGB")
+        alpha = Image.new("L", (64, 64))
+        for k, level in enumerate((0, 85, 170, 255)):
+            alpha.paste(level, (k * 16, 0, k * 16 + 16, 64))
+        patch.putalpha(alpha)
+        first, shown = lead.still(canvas, 90, 4)
+        payload, decoded = lead.still(patch, 90, 4)
+        data = lead.mux((64, 64), [[0, 0, 64, 64, 100, False, first], [0, 0, 64, 64, 100, True, payload]])
+        with Image.open(io.BytesIO(data)) as im:
+            im.seek(1)
+            self.assertEqual(ImageChops.difference(im.convert("RGB"), lead.blend(shown, decoded)).getbbox(), None)
 
     def test_the_loop_keeps_its_speed_and_a_boomerang_comes_back(self):
         order, durs = lead.sequence(5, 24, (3, 800), False)

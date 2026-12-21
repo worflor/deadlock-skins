@@ -129,15 +129,17 @@ obeys everything above: subject in the middle band, no baked-in type.
 `python tools/lead.py --frames <dir> <out.webp> [--focus X] [--fps N] [--hold FRAME:MS] [--boomerang]` makes it from
 rendered frames (Blender, Source 2 Viewer or in game; one numbered run like `frame_0001.png`, all one size,
 ideally 1920x1080 with no grain of their own; a contact sheet or anything else in the folder is left out), reading `timing.json` beside them if there is one (`{"fps": 24, "hold": {"frame": 1, "ms": 1200}}`). It gives
-every frame the same seeded grain (a static grain costs bytes only where the picture moves, where animated grain
-would cost everywhere), shows the hold as one frame with a long duration (free), and finds the size by search: the
-widest of 1920, 1600, 1280, 1120 and 960 px that keeps quality 70, then the best quality that fits under DMM's 2 MiB
-per picture. Then it decodes the loop and compares every frame with what went in, block by block, and writes nothing
-that strays: between keyframes lossy WebP patches only the part that changed, and the patch can show as a seam, or
-pile up into blocky ghosts where the light moved. So it takes the longest keyframe runs that decode clean, down to
-every frame a keyframe. Four to
-six seconds of calm motion fits at 1280 or wider; a loop that will not fit is too long or too busy, or its frames are
-noisy (denoise the render).
+every frame the same seeded grain, shows the hold as one frame with a long duration (free), and finds the size by
+search: the widest of 1920, 1600, 1280, 1120 and 960 px (never wider than the render: an upscale costs bytes and shows
+nothing more) that keeps quality 70, then the best quality that fits under DMM's 2 MiB per picture. It makes the WebP
+itself rather than through libwebp's animation encoder: the first frame whole, then each frame as one soft-edged patch
+of the 16 px blocks that need it, measured against the picture the decoder will really be showing, so misses cannot
+pile up into seams or ghosts, and whatever stands still (the set, its grain) is paid for once. A region that moves at
+all is refreshed as a whole every third frame, so slow fog and light move smoothly rather than in steps. Then it
+decodes the loop and compares every frame with what went in, block by block, and writes nothing that strays. Six
+seconds of a turning subject over a still set fits at 1280; a loop where everything moves costs about what whole
+frames would, so keep it short or calm; a loop that will not fit is too long or too busy, or its frames are noisy
+(denoise the render).
 
 A moving picture is a `.webp` in the mod's folder, named like any picture in `listing.pictures` or a teaser's
 pictures, with its `made` like any other. The repository holds it up to 2 MiB (a still stays under 1 MiB).
