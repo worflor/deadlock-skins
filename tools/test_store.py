@@ -960,9 +960,32 @@ class Commissions(Fixture):
 
     def test_the_repos_own_setting_holds(self):
         p = store.Problems()
-        store.check_store(store.store_spec(), [], p)
+        store.check_store(store.store_spec(), store.load_manifests(store.Problems()), p)
         self.assertEqual(p.items, [])
         self.assertIn(store.store_spec()["commissions"]["status"], store.COMMISSION_STATES)
+
+
+class CatalogOrder(unittest.TestCase):
+    def test_the_shop_window_leads_and_what_is_coming_stays_last(self):
+        mods = store.load_manifests(store.Problems())
+        ids = [m["id"] for m in mods]
+        order = [i for i in store.catalog_order() if i in ids]
+        named = [i for i in ids if i in order]
+        out = [m["id"] for m in mods if m["releases"]]
+        coming = [m["id"] for m in mods if not m["releases"]]
+        self.assertEqual(ids, out + coming)
+        self.assertEqual(named, [i for i in order if i in out] + [i for i in order if i in coming])
+
+    def test_a_wrong_list_is_named(self):
+        mods = [{"id": "a"}, {"id": "b"}]
+        for order, said in ((["a", "nope"], "names 'nope'"), (["a", "a"], "names a mod twice"),
+                            ("a", "is a list of mod ids")):
+            p = store.Problems()
+            store.check_store({"page": {}, "catalog_order": order}, mods, p)
+            self.assertIn(said, " ".join(map(str, p.items)))
+        p = store.Problems()
+        store.check_store({"page": {}, "catalog_order": ["b", "a"]}, mods, p)
+        self.assertEqual(p.items, [])
 
 
 if __name__ == "__main__":

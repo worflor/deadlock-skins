@@ -23,6 +23,16 @@
       "closed": "Commissions closed for now"
     }
   },
+  "catalog_order": [
+    "venator-grey-sweatpants",
+    "maid-lash",
+    "loops-viscous",
+    "xoxo-witch",
+    "lash-grey-sweatpants",
+    "lash-ghost-gauntlet",
+    "freddy-fazclair",
+    "fazclair-light-stick"
+  ],
   "icon": "theme/logo.webp",
   "authors": {
     "woflo": "https://woflo.dev/"
