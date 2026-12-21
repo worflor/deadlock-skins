@@ -1,11 +1,12 @@
 """Tests for tools/lead.py: python -m unittest discover -s tools -p "test_*.py" -v"""
+import concurrent.futures
 import io
 import os
 import sys
 import tempfile
 import unittest
 
-from PIL import Image, ImageChops, ImageStat
+from PIL import Image, ImageChops, ImageDraw, ImageStat
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lead  # noqa: E402
@@ -41,15 +42,23 @@ class Lead(unittest.TestCase):
         self.assertAlmostEqual(sd, lead.GRAIN, delta=0.6)
         self.assertAlmostEqual(ImageStat.Stat(out.convert("L")).mean[0], 128, delta=0.5)
 
-    def test_the_moving_grain_is_softer_and_lighter(self):
-        flat = Image.new("RGB", (512, 512), (128, 128, 128))
-        house, moving = lead.grain(flat), lead.grain(flat, lead.MOVING_GRAIN, lead.MOVING_GRAIN_SOFTEN)
-        self.assertAlmostEqual(ImageStat.Stat(moving.convert("L")).stddev[0], lead.MOVING_GRAIN, delta=0.4)
-        # Softer: neighbouring pixels agree more than the house grain's do.
-        def agree(im):
-            a = im.convert("L")
-            return ImageStat.Stat(ImageChops.difference(a, a.transform(a.size, Image.AFFINE, (1, 0, 1, 0, 1, 0)))).mean[0]
-        self.assertLess(agree(moving) / lead.MOVING_GRAIN, agree(house) / lead.GRAIN)
+    def test_a_moving_lead_has_no_grain(self):
+        p = self.path("flat.png")
+        Image.new("RGB", (1920, 1080), (128, 128, 128)).save(p)
+        (f,) = lead.moving_frames((p,), 0.5, 1280)
+        self.assertEqual(f.size, (1280, 720))
+        self.assertEqual(f.getextrema(), ((128, 128),) * 3)
+
+    def test_a_trial_in_its_own_process_makes_the_same_loop(self):
+        files = []
+        for i in range(3):
+            im = Image.new("RGB", (960, 540), (30, 40, 60))
+            ImageDraw.Draw(im).ellipse((100 + i * 20, 200, 260 + i * 20, 360), fill=(220, 180, 90))
+            files.append(self.path(f"frame_{i + 1:04d}.png"))
+            im.save(files[-1])
+        job = (tuple(files), (42, 42, 42), 0.5, 960, 75)
+        with concurrent.futures.ProcessPoolExecutor(1) as pool:
+            self.assertEqual(pool.submit(lead.trial, job).result(), lead.trial(job))
 
     def test_the_focus_moves_the_cut_to_the_subject(self):
         # A wide render with a white subject at three quarters of its width: the lead centres it.
