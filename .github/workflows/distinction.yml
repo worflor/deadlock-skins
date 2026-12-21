@@ -1,4 +1,4 @@
-# Does the front page's distinction (store.json distinction) still read true? Every half hour `store.py watch` compares
+# Does the front page's distinction (store.py distinction_html) still read true? Every half hour `store.py watch` compares
 # what the store serves with DMM's source directory, and starts the store's pipe only when the line would change: a
 # dirty flag, not a timer. It is its own workflow because a job skipped inside store.yml would skip the deploy after it.
 name: distinction

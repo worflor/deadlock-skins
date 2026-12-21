@@ -28,13 +28,11 @@ smoke: every served path answers, every zip is the manifest's bytes
   (version and sha256 of each platform's archive). Never `main`, never "latest". Changing the pin is a reviewed pull
   request.
 - **The store's look** is `theme/`, its name and address `store.json`, DMM's taxonomy `taxonomy.json`.
-- **The distinction** under the add-source button is store.json `distinction`: `date`, a day the store was DMM's
-  most-added independent source, and `phase`, what the directory was then. Every build reads DMM's source directory
-  (`{distinction}` in `theme/commissions.html`): while the store is first the line says so with the count; once it is
-  not, the line keeps the milestone and the place moves into its details. The directory cannot be asked from a
-  browser, so `.github/workflows/distinction.yml` compares it with the served `distinction.json` every half hour
-  (`store.py watch`) and starts the store's pipe only when the line would change: at once if the standing moves, and
-  after six hours if only the count has.
+- **The distinction** under the add-source button keeps itself: every build reads DMM's source directory, and the
+  front page says "#1 most-added independent DMM source" only while that is true (`{distinction}` in
+  `theme/commissions.html`). Off the top, or when the directory cannot be read, there is no line. The directory cannot
+  be asked from a browser, so `.github/workflows/distinction.yml` compares it with the served `distinction.json` every
+  half hour (`store.py watch`) and starts the store's pipe only when the line would change.
 - **The catalog's order** is store.json `catalog_order`, a list of mod ids: the front page, the catalog and DMM's
   listing show them in that order, everything out before anything coming. A mod it leaves out follows the ones it
   names, oldest first.

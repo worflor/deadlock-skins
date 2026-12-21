@@ -58,16 +58,14 @@ COMMISSION_STATES = ("open", "waitlist", "closed")
 # Pictures the theme shows, such as the panel's fair-play slider: theme/media/<name>, served at media/theme/<name>.
 THEME_MEDIA = "theme/media"
 # DMM's source directory, the list of independent sources the mod manager offers to add, with how often each was added.
-# store.json's distinction shows where this store stands in it (distinction_html). It sends no CORS header for other
-# sites, so a browser cannot ask it: every build reads it, and between builds `watch` asks it every half hour and
-# rebuilds only when the line would read differently (a dirty flag, not a timer).
+# While this store is first in it, the front page says so (distinction_html). It sends no CORS header for other sites, so
+# a browser cannot ask it: every build reads it, and between builds `watch` asks it every half hour and rebuilds only
+# when the line would read differently (a dirty flag, not a timer).
 DIRECTORY = "https://api.deadlockmods.app/api/v2/source-directory"
 # What the front page's distinction was built from, served beside it so `watch` can compare without building.
 DISTINCTION_FILE = "distinction.json"
 # The longest a changed count may wait for a rebuild while the standing itself holds.
 REFRESH_HOURS = 6
-MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
-          "November", "December")
 THEME_MEDIA_URL = "media/theme/"
 # "proven on build 6868", "tested on Deadlock builds 6865 and 6866", "works on build 6871": a claim that bytes were
 # seen working on a build. "Built for build N" is not one (it says what the release was made against).
@@ -250,31 +248,18 @@ def catalog_order(root=ROOT):
 
 
 def front_block(spec, root=None):
-    """The front page's own block (page.front, under the add-source button), with store.json's settings filled in:
-    the commissions panel (commissions_block) and {distinction}, where the store stands in DMM's source directory
+    """The front page's own block (page.front, under the add-source button), filled in: the commissions panel
+    (commissions_block), and {distinction}, the line that shows only while this store is DMM's most-added source
     (distinction_html). ValueError says what is wrong."""
     block = commissions_block(spec, root)
-    shown = block is not None and "{distinction}" in block
-    if spec.get("distinction") is None:
-        if shown:
-            raise ValueError(f"{spec['page']['front']} shows the distinction, and store.json has no distinction")
-        return block
-    if not shown or block.count("{distinction}") != 1:
-        raise ValueError("distinction needs {distinction} in page.front, once")
-    return block.replace("{distinction}", distinction_html(spec))
-
-
-def long_date(day):
-    """2026-12-21 as 21 December 2026, the way the store writes dates."""
-    y, m, d = (int(x) for x in day.split("-"))
-    return f"{d} {MONTHS[m - 1]} {y}"
+    return block and block.replace("{distinction}", distinction_html(spec.get("_standing")))
 
 
 def directory_standing(spec, offline=False):
-    """Where this store stands in DMM's source directory, read once a build: {rank, tied, adds, sources, at}, rank
+    """Where this store stands in DMM's source directory, read once a build: {rank, tied, adds, sources, checked}, rank
     counted as in sport (two sources level on adds share a rank, and the next one down skips it). None offline, or when
-    the directory cannot be read: the front page then shows the milestone alone, never a stale or made-up count."""
-    if offline or spec.get("distinction") is None:
+    the directory cannot be read: the front page then says nothing rather than guess."""
+    if offline:
         return None
     try:
         with http(DIRECTORY, timeout=20) as r:
@@ -284,48 +269,32 @@ def directory_standing(spec, offline=False):
         (mine,) = [int(e["addCount"]) for e in entries if e["sourceId"] == spec["source_id"]
                    and e["descriptorUrl"] == spec["base_url"] + "dmm-source.json"]
     except (urllib.error.URLError, OSError, ValueError, KeyError, TypeError) as e:
-        say(f"directory: not read ({e}); the front page shows the milestone alone")
+        say(f"directory: not read ({e}); the front page says nothing about it")
         return None
-    now = datetime.datetime.now(datetime.timezone.utc)
-    standing = {"rank": 1 + sum(1 for n in adds if n > mine),
-                "tied": sum(1 for n in adds if n == mine) > 1, "adds": mine, "sources": len(adds),
-                "at": f"{long_date(now.strftime('%Y-%m-%d'))}, {now.strftime('%H:%M')} UTC",
-                "checked": now.isoformat(timespec="seconds")}
+    standing = {"rank": 1 + sum(1 for n in adds if n > mine), "tied": sum(1 for n in adds if n == mine) > 1,
+                "adds": mine, "sources": len(adds),
+                "checked": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")}
     say(f"directory: #{standing['rank']}{' (tied)' if standing['tied'] else ''} of {standing['sources']}, "
         f"{mine} additions")
     return standing
 
 
-def distinction_html(spec):
-    """The distinction line under the add-source button: quiet, like a house showing an award. While the store is
-    the most-added independent source in DMM's directory it says so, with the live count; once it is not, the line
-    keeps the milestone (store.json distinction.date, a day it was) and the live standing moves into the
-    details, so the front page never advertises a fourth place. The live standing comes from the build
-    (spec["_standing"], directory_standing); without it the milestone stands alone."""
-    d = spec["distinction"]
-    if not isinstance(d, dict) or set(d) != {"date", "phase"} \
-            or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(d["date"])) or not isinstance(d["phase"], str) \
-            or not d["phase"].strip() or re.search(r"[<>&{}]", d["phase"]):
-        raise ValueError("distinction needs date (a day the store was #1, YYYY-MM-DD) and phase (plain words, "
-                         "like directory preview)")
-    when, phase = long_date(d["date"]), d["phase"]
-    s = spec.get("_standing")
-    first = bool(s) and s["rank"] == 1
-    if first:
-        rank, title = ("Joint #1" if s["tied"] else "#1"), "most-added independent DMM source"
-        sub = f"{s['adds']} source additions \u00b7 {phase[0].upper() + phase[1:]}"
-    else:
-        rank, title, sub = "#1", f"most-added independent DMM source during the {phase}", when
-    if s:
-        place = f"{'joint ' if s['tied'] else ''}#{s['rank']} of {s['sources']}"
-        live = (f"From Deadlock Mod Manager's source directory: {place} independent sources by how often "
-                f"they were added, with {s['adds']}. Counted by DMM, read {s['at']}.")
-    else:
-        live = "The live count from Deadlock Mod Manager's source directory could not be read at the last refresh."
-    return (f'<details class="distinction" data-standing="{"first" if first else "past"}">'
-            f'<summary><span class="dist-rank">{rank}</span> <span class="dist-title">{title}</span>'
-            f'<span class="dist-sub">{sub}</span></summary>'
-            f'<div class="dist-body"><p>{live}</p><p>#1 on {when}, during the {phase}.</p></div></details>')
+def distinction_rank(standing):
+    """What the distinction calls STANDING: "#1", "Joint #1" when level at the top, or None anywhere else."""
+    if not standing or standing["rank"] != 1:
+        return None
+    return "Joint #1" if standing["tied"] else "#1"
+
+
+def distinction_html(standing):
+    """The distinction under the add-source button: one quiet line, there only while it is true. Off the top, or with no
+    standing to go by, it is nothing at all, and it comes back by itself. Nobody keeps it."""
+    rank = distinction_rank(standing)
+    if not rank:
+        return ""
+    return (f'<p class="distinction"><span class="dist-rank">{rank}</span> '
+            f'<span class="dist-title">most-added independent DMM source</span>'
+            f'<span class="dist-sub">{standing["adds"]} source additions</span></p>')
 
 
 def commissions_block(spec, root=None):
@@ -1414,10 +1383,8 @@ def finish_listings(spec, mods, out, home):
         (site / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(p, site / rel)
         files.add(rel)
-    if spec.get("distinction") is not None:
-        (site / DISTINCTION_FILE).write_text(dump_json({"standing": spec.get("_standing")}), encoding="utf-8",
-                                             newline="\n")
-        files.add(DISTINCTION_FILE)
+    (site / DISTINCTION_FILE).write_text(dump_json({"standing": spec.get("_standing")}), encoding="utf-8", newline="\n")
+    files.add(DISTINCTION_FILE)
     for m in mods:
         mid = m["id"]
         prefix = "teaser-" if m["status"] == "upcoming" else ""
@@ -2005,18 +1972,18 @@ def cmd_magician(args):
 
 
 def stale_reason(shown, now):
-    """Why the served distinction no longer matches the directory (None when it still reads true): SHOWN is what
-    the front page was built from (distinction.json's standing, None when it was built without one), NOW a fresh
-    directory_standing. The standing (first or not, level or not) changes the line, so it rebuilds at once; a count
-    alone waits until the served one is REFRESH_HOURS old, since the details say when it was counted."""
+    """Why the front page's distinction no longer reads true (None when it does): SHOWN is what the page was built from
+    (distinction.json's standing, None when it was built without one), NOW a fresh directory_standing. The line coming,
+    going or changing its rank rebuilds at once; a count alone waits until the shown one is REFRESH_HOURS old."""
     if now is None:
         return None  # the directory is down: the page keeps what it shows
-    if shown is None:
-        return "the front page was built without the directory"
-    if (shown["rank"], shown["tied"]) != (now["rank"], now["tied"]):
-        return f"the standing moved: #{shown['rank']} to #{now['rank']}" + (" (tied)" if now["tied"] else "")
+    was, is_now = distinction_rank(shown), distinction_rank(now)
+    if was != is_now:
+        return f"the line says {was or 'nothing'} and should say {is_now or 'nothing'}"
+    if not is_now or shown["adds"] == now["adds"]:
+        return None
     age = datetime.datetime.fromisoformat(now["checked"]) - datetime.datetime.fromisoformat(shown["checked"])
-    if shown["adds"] != now["adds"] and age >= datetime.timedelta(hours=REFRESH_HOURS):
+    if age >= datetime.timedelta(hours=REFRESH_HOURS):
         return f"{shown['adds']} additions shown, {now['adds']} now, counted {age.total_seconds() / 3600:.0f} h ago"
     return None
 
@@ -2029,10 +1996,9 @@ def cmd_watch(args):
     base = (o["--base-url"] or spec["base_url"]).rstrip("/") + "/"
     reason = None
     try:
-        if spec.get("distinction") is not None:
-            with http(base + DISTINCTION_FILE, timeout=20) as r:
-                shown = json.load(r)["standing"]
-            reason = stale_reason(shown, directory_standing(spec))
+        with http(base + DISTINCTION_FILE, timeout=20) as r:
+            shown = json.load(r)["standing"]
+        reason = stale_reason(shown, directory_standing(spec))
     except urllib.error.HTTPError as e:
         if e.code == 404:
             reason = f"the store does not serve {DISTINCTION_FILE} yet"

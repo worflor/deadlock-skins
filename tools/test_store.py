@@ -990,45 +990,24 @@ class CatalogOrder(unittest.TestCase):
 
 
 class Distinction(unittest.TestCase):
-    SPEC = {"source_id": "woflo-skins", "base_url": "https://woflo.dev/deadlock-skins/",
-            "distinction": {"date": "2026-12-21", "phase": "directory preview"}}
+    SPEC = {"source_id": "woflo-skins", "base_url": "https://woflo.dev/deadlock-skins/"}
+    FIRST = {"rank": 1, "tied": False, "adds": 86, "sources": 9, "checked": "2026-12-21T10:00:00+00:00"}
 
-    def html(self, standing):
-        return store.distinction_html(dict(self.SPEC, _standing=standing))
-
-    def test_first_says_so_with_the_live_count(self):
-        h = self.html({"rank": 1, "tied": False, "adds": 86, "sources": 9, "at": "21 December 2026, 14:05 UTC"})
-        self.assertIn('data-standing="first"', h)
+    def test_the_line_is_there_only_while_it_is_true(self):
+        h = store.distinction_html(self.FIRST)
         self.assertIn('<span class="dist-rank">#1</span> <span class="dist-title">most-added independent DMM source', h)
-        self.assertIn("86 source additions \u00b7 Directory preview", h)
-        self.assertIn("#1 of 9 independent sources", h)
-        self.assertIn("read 21 December 2026, 14:05 UTC", h)
+        self.assertIn("86 source additions", h)
+        self.assertIn(">Joint #1<", store.distinction_html(dict(self.FIRST, tied=True)))
+        for standing in (dict(self.FIRST, rank=2), dict(self.FIRST, rank=2, tied=True), None):
+            self.assertEqual(store.distinction_html(standing), "")
 
-    def test_level_at_the_top_is_joint(self):
-        h = self.html({"rank": 1, "tied": True, "adds": 86, "sources": 9, "at": "now"})
-        self.assertIn("Joint #1", h)
-        self.assertIn("joint #1 of 9", h)
-
-    def test_off_the_top_the_milestone_stays_and_the_place_moves_inside(self):
-        h = self.html({"rank": 4, "tied": False, "adds": 90, "sources": 12, "at": "now"})
-        self.assertIn('data-standing="past"', h)
-        self.assertIn("most-added independent DMM source during the directory preview</span>", h)
-        self.assertIn("21 December 2026", h)
-        summary = h.split("</summary>")[0]
-        self.assertNotIn("#4", summary)
-        self.assertIn("#4 of 12", h)
-
-    def test_without_the_directory_the_milestone_stands_alone(self):
-        h = self.html(None)
-        self.assertIn('data-standing="past"', h)
-        self.assertIn("could not be read", h)
-        self.assertNotIn("source additions", h)
-
-    def test_a_bad_setting_is_refused(self):
-        for d in ({"date": "21/12/2026", "phase": "preview"}, {"date": "2026-12-21", "phase": "<b>"},
-                  {"date": "2026-12-21"}):
-            with self.assertRaises(ValueError):
-                store.distinction_html(dict(self.SPEC, distinction=d))
+    def test_the_front_page_carries_the_line_or_nothing(self):
+        spec = store.store_spec()
+        self.assertIn('class="distinction"', store.front_block(dict(spec, _standing=self.FIRST)))
+        for standing in (dict(self.FIRST, rank=3), None):
+            block = store.front_block(dict(spec, _standing=standing))
+            self.assertNotIn("distinction", block)
+            self.assertNotIn("most-added", block)
 
     def test_the_standing_is_counted_like_sport(self):
         body = json.dumps({"entries": [
@@ -1057,15 +1036,20 @@ class Distinction(unittest.TestCase):
             store.http = real
 
 
-    def test_watch_rebuilds_on_the_standing_at_once_and_on_a_count_after_six_hours(self):
-        shown = {"rank": 1, "tied": False, "adds": 86, "checked": "2026-12-21T10:00:00+00:00"}
-        same = dict(shown, adds=88, checked="2026-12-21T12:00:00+00:00")
-        self.assertIsNone(store.stale_reason(shown, same))
-        self.assertIn("88 now", store.stale_reason(shown, dict(same, checked="2026-12-21T16:00:00+00:00")))
-        self.assertIn("#1 to #2", store.stale_reason(shown, dict(same, rank=2)))
-        self.assertIn("(tied)", store.stale_reason(shown, dict(same, tied=True)))
-        self.assertIsNone(store.stale_reason(shown, None))
-        self.assertIn("without the directory", store.stale_reason(None, same))
+    def test_watch_rebuilds_when_the_line_would_change(self):
+        first = self.FIRST
+        later = lambda h, **kw: dict(first, checked=f"2026-12-21T{10 + h}:00:00+00:00", **kw)
+        second = later(1, rank=2)
+        self.assertIn("should say nothing", store.stale_reason(first, second))
+        self.assertIn("should say Joint #1", store.stale_reason(first, later(1, tied=True)))
+        self.assertIn("says nothing and should say #1", store.stale_reason(second, later(2)))
+        self.assertIn("says nothing and should say #1", store.stale_reason(None, first))
+        self.assertIn("88 now", store.stale_reason(first, dict(later(6), adds=88)))
+        # Nothing on the page would change: a new count too soon, a place further down, a directory that is down.
+        self.assertIsNone(store.stale_reason(first, dict(later(2), adds=88)))
+        self.assertIsNone(store.stale_reason(second, dict(later(9, rank=4), adds=99)))
+        self.assertIsNone(store.stale_reason(None, second))
+        self.assertIsNone(store.stale_reason(first, None))
 
     def test_watch_asks_for_a_rebuild_only_when_one_would_help(self):
         def answer(served):
