@@ -128,9 +128,8 @@ obeys everything above: subject in the middle band, no baked-in type.
 
 `python tools/lead.py --frames <dir> <out.webp> [--focus X] [--fps N] [--hold FRAME:MS] [--boomerang]` makes it from
 rendered frames (Blender, Source 2 Viewer or in game; one numbered run like `frame_0001.png`, all one size,
-ideally 1920x1080 with no grain of their own; a contact sheet or anything else in the folder is left out), reading `timing.json` beside them if there is one (`{"fps": 24, "hold": {"frame": 1, "ms": 1200}}`). It gives
-every frame the same seeded grain (softer and lighter than the still's, shaped to what lossy WebP keeps: as much grain
-survives on screen for a quarter of the bytes), shows the hold as one frame with a long duration (free), and finds the
+ideally 1920x1080 and cleanly denoised; a contact sheet or anything else in the folder is left out), reading `timing.json` beside them if there is one (`{"fps": 24, "hold": {"frame": 1, "ms": 1200}}`). It adds
+no grain (only the still wears it: lossy WebP turns it into blotches and charges up to 15% for them), shows the hold as one frame with a long duration (free), and finds the
 size by search: the widest of 1920, 1600, 1280, 1120 and 960 px (never wider than the render: an upscale costs bytes
 and shows nothing more) that keeps quality 70, then the best quality that fits under DMM's 2 MiB per picture. It makes
 the WebP itself rather than through libwebp's animation encoder: the first frame whole, finer the longer it stands
@@ -140,7 +139,7 @@ cannot pile up into seams or ghosts, and whatever stands still is paid for once.
 refreshed as a whole every other frame, so slow fog and light move smoothly rather than in steps. Then it decodes the
 loop and compares every frame with what went in, block by block and in 4 px squares (a stale patch of light in a
 smooth place shows there even when its block's average passes), and writes nothing that strays. Six seconds of a
-figure moving against a still set fits at 1280 (quality 81), of a glass glove turning through lit fog at 1280; where
+figure moving against a still set fits at 1280 (quality 80), of a glass glove turning through lit fog at 1280; where
 everything moves (drifting fog, moving heads) a second costs about 450 KiB at 1280, so about four and a half seconds
 fit at 1280 and six at 960; a loop that will not fit is too long or too busy, or its frames are noisy (denoise the
 render).
