@@ -187,6 +187,38 @@ class Lead(unittest.TestCase):
                          (320, 180, 2))
         self.assertLessEqual(lead.ghosts(data, frames, durs), lead.MAX_BLOCK)
 
+    def test_a_smear_sees_a_stale_patch_and_not_the_codecs_fizz(self):
+        # A smooth frame: a block left 8 levels too bright is a stale patch the eye sees at once, yet MAX_BLOCK reads
+        # it as 8, under its limit. Fizz of +-12 levels on a busy texture averages to 12 there and is invisible.
+        smooth = Image.linear_gradient("L").resize((64, 64)).convert("RGB")
+        stale = smooth.copy()
+        stale.paste(ImageChops.add(smooth.crop((16, 16, 32, 32)), Image.new("RGB", (16, 16), (8, 8, 8))), (16, 16))
+        busy = lead.grain(Image.new("RGB", (64, 64), (120, 120, 120)), 30, 0.3)
+        fizz = Image.merge("RGB", [ImageChops.add(b, Image.effect_noise((64, 64), 12).point(lambda v: v // 8), 1, -16)
+                                   for b in busy.split()])
+        cells = (4, 4)
+        self.assertGreater(lead.smears(stale, smooth, lead.busyness(smooth), cells)[5], lead.SMEAR)
+        self.assertLess(max(lead.smears(fizz, busy, lead.busyness(busy), cells)), lead.SMEAR)
+        # A lone glint, one 4 px square, does not count: an edge or a patch always covers several.
+        glint = smooth.copy()
+        glint.paste((255, 255, 255), (36, 36, 40, 40))
+        self.assertLess(lead.smears(glint, smooth, lead.busyness(smooth), cells)[10], lead.SMEAR)
+
+    def test_a_block_between_two_sent_blocks_is_sent_too(self):
+        # Two squares move a block apart: the block between them goes in the same patch, so the patch has one soft
+        # edge round all three rather than one round each.
+        base = lead.grain(Image.new("RGB", (160, 96), (60, 70, 80)))
+        moved = base.copy()
+        moved.paste((220, 200, 120), (32, 32, 48, 48))
+        moved.paste((220, 200, 120), (64, 32, 80, 48))
+        data = lead.replenish([base, moved], [500, 42], 80, 4)
+        patch = [p for fourcc, p in lead.chunks(data) if fourcc == b"ANMF"][1]
+        x0, y0 = int.from_bytes(patch[0:3], "little") * 2, int.from_bytes(patch[3:6], "little") * 2
+        body = lead.chunk(b"VP8X", bytes([0x10, 0, 0, 0]) + patch[6:12]) + patch[16:]
+        alpha = Image.open(io.BytesIO(b"RIFF" + (4 + len(body)).to_bytes(4, "little") + b"WEBP" + body)).getchannel("A")
+        self.assertEqual(alpha.getpixel((56 - x0, 40 - y0)), 255, "the block between the two is part of the patch")
+        self.assertLessEqual(lead.ghosts(data, [base, moved], [500, 42]), lead.MAX_BLOCK)
+
     def test_frames_with_nothing_to_send_lengthen_the_one_before(self):
         f = lead.grain(Image.new("RGB", (320, 180), (90, 100, 110)))
         data = lead.replenish([f] * 5, [1500, 42, 41, 42, 42], 80, 4)
