@@ -219,11 +219,21 @@ def load_manifests(problems, root=ROOT):
         m["_dir"] = os.path.join(base, d)
         m["_rel"] = rel
         mods.append(m)
-    # catalog order: oldest mod first, so a new mod joins at the end and the front page does not reshuffle; what is
-    # coming after everything out, in the order it was announced
-    mods.sort(key=lambda m: (0, m["releases"][0]["date"], m["id"]) if m["releases"]
-              else (1, (m["listing"].get("teaser") or {}).get("date", ""), m["id"]))
+    # catalog order: what is out first, then what is coming. store.json's catalog_order is the shop window: the mods
+    # it names lead, in its order. Anything it leaves out follows: oldest first, so a new mod joins at the end and the
+    # front page does not reshuffle, and what is coming in the order it was announced.
+    rank = {mid: i for i, mid in enumerate(catalog_order(root))}
+    mods.sort(key=lambda m: (0, rank.get(m["id"], len(rank)), m["releases"][0]["date"], m["id"]) if m["releases"]
+              else (1, rank.get(m["id"], len(rank)), (m["listing"].get("teaser") or {}).get("date", ""), m["id"]))
     return mods
+
+
+def catalog_order(root=ROOT):
+    """store.json's catalog_order: the mod ids it puts first, in order. Nothing when there is no store.json (a test's
+    folder) or no such list; check_store says when the list itself is wrong."""
+    p = os.path.join(root, "store.json")
+    order = load_json(p).get("catalog_order", []) if os.path.isfile(p) else []
+    return [i for i in order if isinstance(i, str)] if isinstance(order, list) else []
 
 
 def front_block(spec, root=None):
@@ -281,6 +291,15 @@ def check_store(spec, mods, problems, root=None):
             problems.add(f"{THEME_MEDIA}/{name}", "a theme picture is a .jpg JPEG or a .png PNG with a lowercase name")
         if os.path.getsize(p) > PICTURE_MAX:
             problems.add(f"{THEME_MEDIA}/{name}", f"over {PICTURE_MAX // 1024} KiB: the repository holds it, so keep it small")
+    order = spec.get("catalog_order", [])
+    if not isinstance(order, list) or not all(isinstance(i, str) for i in order):
+        problems.add("store.json", "catalog_order is a list of mod ids, in the order the catalog shows them")
+    else:
+        ids = {m["id"] for m in mods}
+        for i in sorted(set(order) - ids):
+            problems.add("store.json", f"catalog_order names {i!r}, which is not a mod in skins/")
+        if len(set(order)) != len(order):
+            problems.add("store.json", "catalog_order names a mod twice")
     if any(m["id"] == THEME_MEDIA_URL.split("/")[1] for m in mods):
         problems.add("skins", f"a mod called {THEME_MEDIA_URL.split('/')[1]} would share {THEME_MEDIA_URL} with the theme's pictures")
 

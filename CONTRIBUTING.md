@@ -28,6 +28,9 @@ smoke: every served path answers, every zip is the manifest's bytes
   (version and sha256 of each platform's archive). Never `main`, never "latest". Changing the pin is a reviewed pull
   request.
 - **The store's look** is `theme/`, its name and address `store.json`, DMM's taxonomy `taxonomy.json`.
+- **The catalog's order** is store.json `catalog_order`, a list of mod ids: the front page, the catalog and DMM's
+  listing show them in that order, everything out before anything coming. A mod it leaves out follows the ones it
+  names, oldest first.
 - **The commissions panel** under the add-source button is `theme/commissions.html` (store.json `page.front`).
   Whether commissions are open is one setting, store.json `commissions.status`: `open`, `waitlist` or `closed`. The
   panel's dot follows it, and its strip says the matching line from `commissions.strip`. Pictures the theme shows are
