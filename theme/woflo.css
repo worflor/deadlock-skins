@@ -97,6 +97,20 @@ a.card-title:hover { text-decoration: none; text-shadow: var(--fringe); }
 .foot .aside { white-space: nowrap; }
 @media (max-width: 30rem) { .btn { flex: 1 1 100%; justify-content: center; } }
 
+/* The distinction under the add-source button (store.json distinction): one quiet line, the details on a click. */
+.distinction { margin: 1.4rem 0 0; max-width: var(--width); }
+.distinction > summary { list-style: none; cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline;
+  gap: 0.15rem 0.55rem; width: fit-content; }
+.distinction > summary::-webkit-details-marker { display: none; }
+.dist-rank { font-weight: 700; font-size: 1.05rem; letter-spacing: -0.01em; text-shadow: var(--fringe); }
+.dist-title { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+  color: rgb(var(--ink-rgb) / 0.82); }
+.dist-sub { flex-basis: 100%; font-size: 0.8rem; color: rgb(var(--ink-rgb) / 0.5); transition: color var(--t); }
+.distinction > summary:hover .dist-sub { color: rgb(var(--ink-rgb) / 0.75); }
+.dist-body { margin: 0.6rem 0 0; padding-left: 0.75rem; border-left: 1px solid var(--line); font-size: 0.8rem;
+  line-height: 1.6; color: rgb(var(--ink-rgb) / 0.55); }
+.dist-body p { margin: 0 0 0.35rem; }
+
 /* The commissions panel under the add-source button (theme/commissions.html). */
 .commission { margin: 1.5rem 0 0; max-width: var(--width); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5);
   background: var(--surface); }

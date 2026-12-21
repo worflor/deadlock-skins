@@ -7,6 +7,10 @@ on:
     types: [opened, synchronize, reopened, ready_for_review, edited]
   push:
     branches: [main]
+  # Every half hour, `watch` asks whether the front page's distinction (store.json distinction) still reads true and
+  # rebuilds only when it does not: a dirty flag, not a timer. The directory cannot be asked from the browser.
+  schedule:
+    - cron: "11,41 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -17,7 +21,27 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  watch:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      stale: ${{ steps.watch.outputs.stale }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - id: watch
+        name: Does the distinction still read true?
+        run: python tools/store.py watch
+
   check:
+    needs: watch
+    # A pull request, a push or a manual run always checks; the half-hourly run only when watch found it stale.
+    if: ${{ !cancelled() && (github.event_name != 'schedule' || needs.watch.outputs.stale == 'true') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -90,6 +114,7 @@ jobs:
       - name: Every served path answers, every zip is the manifest's bytes
         run: python tools/store.py smoke --tries 6
       - name: Tell DMM's source directory the catalog changed (a re-check now, not at its next 6-hour round)
+        if: github.event_name != 'schedule'  # a distinction refresh changes no catalog
         run: >-
           curl -fsS --max-time 20 -X POST https://api.deadlockmods.app/api/v2/source-directory/ping
           -H 'Content-Type: application/json'

@@ -6,6 +6,7 @@
     python tools/store.py guard   --base REV [--head REV] --event FILE
     python tools/store.py gate    --event FILE
     python tools/store.py smoke   [--base-url URL] [--tries N]
+    python tools/store.py watch   [--base-url URL]
     python tools/store.py record  --mod ID --zip FILE --baseline FILE [--write]
     python tools/store.py proofs  --mod ID --ledger proofs.tsv [--write]
     python tools/store.py magician
@@ -17,6 +18,7 @@ Exit 0 when everything holds, 1 when something does not (each failure on its own
 CI on GitHub runs `check` on every pull request and on main, then deploys exactly the tree `check` built. Understudy
 runs the same `check` on a candidate checkout before it pushes a branch.
 """
+import datetime
 import hashlib
 import html
 import importlib.util
@@ -55,6 +57,17 @@ MOVING_MAX = 2 * 1024 * 1024
 COMMISSION_STATES = ("open", "waitlist", "closed")
 # Pictures the theme shows, such as the panel's fair-play slider: theme/media/<name>, served at media/theme/<name>.
 THEME_MEDIA = "theme/media"
+# DMM's source directory, the list of independent sources the mod manager offers to add, with how often each was added.
+# store.json's distinction shows where this store stands in it (distinction_html). It sends no CORS header for other
+# sites, so a browser cannot ask it: every build reads it, and between builds `watch` asks it every half hour and
+# rebuilds only when the line would read differently (a dirty flag, not a timer).
+DIRECTORY = "https://api.deadlockmods.app/api/v2/source-directory"
+# What the front page's distinction was built from, served beside it so `watch` can compare without building.
+DISTINCTION_FILE = "distinction.json"
+# The longest a changed count may wait for a rebuild while the standing itself holds.
+REFRESH_HOURS = 6
+MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+          "November", "December")
 THEME_MEDIA_URL = "media/theme/"
 # "proven on build 6868", "tested on Deadlock builds 6865 and 6866", "works on build 6871": a claim that bytes were
 # seen working on a build. "Built for build N" is not one (it says what the release was made against).
@@ -237,8 +250,85 @@ def catalog_order(root=ROOT):
 
 
 def front_block(spec, root=None):
-    """The front page's own block (page.front, under the add-source button), with store.json's commissions setting
-    filled in: {commissions} is the status, {commissions_strip} its strip line. ValueError says what is wrong."""
+    """The front page's own block (page.front, under the add-source button), with store.json's settings filled in:
+    the commissions panel (commissions_block) and {distinction}, where the store stands in DMM's source directory
+    (distinction_html). ValueError says what is wrong."""
+    block = commissions_block(spec, root)
+    shown = block is not None and "{distinction}" in block
+    if spec.get("distinction") is None:
+        if shown:
+            raise ValueError(f"{spec['page']['front']} shows the distinction, and store.json has no distinction")
+        return block
+    if not shown or block.count("{distinction}") != 1:
+        raise ValueError("distinction needs {distinction} in page.front, once")
+    return block.replace("{distinction}", distinction_html(spec))
+
+
+def long_date(day):
+    """2026-12-21 as 21 December 2026, the way the store writes dates."""
+    y, m, d = (int(x) for x in day.split("-"))
+    return f"{d} {MONTHS[m - 1]} {y}"
+
+
+def directory_standing(spec, offline=False):
+    """Where this store stands in DMM's source directory, read once a build: {rank, tied, adds, sources, at}, rank
+    counted as in sport (two sources level on adds share a rank, and the next one down skips it). None offline, or when
+    the directory cannot be read: the front page then shows the milestone alone, never a stale or made-up count."""
+    if offline:
+        return None
+    try:
+        with http(DIRECTORY, timeout=20) as r:
+            entries = json.load(r)["entries"]
+        adds = {e["sourceId"]: int(e["addCount"]) for e in entries}
+        mine = adds[spec["source_id"]]
+    except (urllib.error.URLError, OSError, ValueError, KeyError, TypeError) as e:
+        say(f"directory: not read ({e}); the front page shows the milestone alone")
+        return None
+    now = datetime.datetime.now(datetime.timezone.utc)
+    standing = {"rank": 1 + sum(1 for n in adds.values() if n > mine),
+                "tied": sum(1 for n in adds.values() if n == mine) > 1, "adds": mine, "sources": len(adds),
+                "at": f"{long_date(now.strftime('%Y-%m-%d'))}, {now.strftime('%H:%M')} UTC",
+                "checked": now.isoformat(timespec="seconds")}
+    say(f"directory: #{standing['rank']}{' (tied)' if standing['tied'] else ''} of {standing['sources']}, "
+        f"{mine} additions")
+    return standing
+
+
+def distinction_html(spec):
+    """The distinction line under the add-source button: quiet, like a house showing an award. While the store is
+    the most-added independent source in DMM's directory it says so, with the live count; once it is not, the line
+    keeps the milestone (store.json distinction.since, the day it first was) and the live standing moves into the
+    details, so the front page never advertises a fourth place. The live standing comes from the build
+    (spec["_standing"], directory_standing); without it the milestone stands alone."""
+    d = spec["distinction"]
+    if not isinstance(d, dict) or set(d) != {"since", "phase"} \
+            or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(d["since"])) or not isinstance(d["phase"], str) \
+            or not d["phase"].strip() or re.search(r"[<>&{}]", d["phase"]):
+        raise ValueError("distinction needs since (the day it was first #1, YYYY-MM-DD) and phase (plain words, "
+                         "like directory preview)")
+    when, phase = long_date(d["since"]), d["phase"]
+    s = spec.get("_standing")
+    first = bool(s) and s["rank"] == 1
+    if first:
+        rank, title = ("Joint #1" if s["tied"] else "#1"), "most-added independent DMM source"
+        sub = f"{s['adds']} source additions \u00b7 {phase[0].upper() + phase[1:]}"
+    else:
+        rank, title, sub = "#1", f"most-added independent DMM source during the {phase}", when
+    if s:
+        place = f"{'joint ' if s['tied'] else ''}#{s['rank']} of {s['sources']}"
+        live = (f"Live from Deadlock Mod Manager's source directory: {place} independent sources by how often "
+                f"they were added, with {s['adds']}. Counted by DMM; refreshed {s['at']}.")
+    else:
+        live = "The live count from Deadlock Mod Manager's source directory could not be read at the last refresh."
+    return (f'<details class="distinction" data-standing="{"first" if first else "past"}">'
+            f'<summary><span class="dist-rank">{rank}</span> <span class="dist-title">{title}</span>'
+            f'<span class="dist-sub">{sub}</span></summary>'
+            f'<div class="dist-body"><p>{live}</p><p>First #1 on {when}, during the {phase}.</p></div></details>')
+
+
+def commissions_block(spec, root=None):
+    """page.front with store.json's commissions setting filled in: {commissions} is the status, {commissions_strip}
+    its strip line."""
     root = root or ROOT
     page = spec.get("page") or {}
     c = spec.get("commissions")
@@ -1322,6 +1412,10 @@ def finish_listings(spec, mods, out, home):
         (site / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(p, site / rel)
         files.add(rel)
+    if spec.get("distinction") is not None:
+        (site / DISTINCTION_FILE).write_text(dump_json({"standing": spec.get("_standing")}), encoding="utf-8",
+                                             newline="\n")
+        files.add(DISTINCTION_FILE)
     for m in mods:
         mid = m["id"]
         prefix = "teaser-" if m["status"] == "upcoming" else ""
@@ -1572,6 +1666,8 @@ def cmd_check(args):
               ["--offline", "--allow-draft", "--no-build"])
     problems = Problems()
     spec = store_spec()
+    if not o["--no-build"]:
+        spec = dict(spec, _standing=directory_standing(spec, o.get("--offline")))
     mods = load_manifests(problems)
     ids = [m["id"] for m in mods]
     say(f"manifests: {len(mods)} ({', '.join(ids)})")
@@ -1634,6 +1730,7 @@ def cmd_build(args):
         if not re.fullmatch(r"https?://[^\s?#]+/", o["--base-url"]):
             die("--base-url needs an http(s) address ending in /", 2)
         spec = dict(spec, base_url=o["--base-url"])
+    spec = dict(spec, _standing=directory_standing(spec, o.get("--offline")))
     mods = load_manifests(problems)
     check_store(spec, mods, problems)
     infos, assets = gather(spec, mods, o, problems, need_zips=True)
@@ -1904,11 +2001,46 @@ def cmd_magician(args):
     say(pinned_magician())
 
 
+def stale_reason(shown, now):
+    """Why the served distinction no longer matches the directory (None when it still reads true): SHOWN is what
+    the front page was built from (distinction.json's standing, None when it was built without one), NOW a fresh
+    directory_standing. The standing (first or not, level or not) changes the line, so it rebuilds at once; a count
+    alone waits until the served one is REFRESH_HOURS old, since the details say when it was counted."""
+    if now is None:
+        return None  # the directory is down: the page keeps what it shows
+    if shown is None:
+        return "the front page was built without the directory"
+    if (shown["rank"], shown["tied"]) != (now["rank"], now["tied"]):
+        return f"the standing moved: #{shown['rank']} to #{now['rank']}" + (" (tied)" if now["tied"] else "")
+    age = datetime.datetime.fromisoformat(now["checked"]) - datetime.datetime.fromisoformat(shown["checked"])
+    if shown["adds"] != now["adds"] and age >= datetime.timedelta(hours=REFRESH_HOURS):
+        return f"{shown['adds']} additions shown, {now['adds']} now, counted {age.total_seconds() / 3600:.0f} h ago"
+    return None
+
+
+def cmd_watch(args):
+    """Between builds, every half hour: does the front page's distinction still read true? Prints why not, and says
+    stale=true or stale=false to GitHub's step output when it runs there, so the pipe rebuilds only when it must."""
+    o = parse(args, ["--base-url"])
+    spec = store_spec()
+    base = (o["--base-url"] or spec["base_url"]).rstrip("/") + "/"
+    try:
+        with http(base + DISTINCTION_FILE, timeout=20) as r:
+            shown = json.load(r)["standing"]
+        reason = stale_reason(shown, directory_standing(spec))
+    except (urllib.error.URLError, OSError, ValueError, KeyError, TypeError) as e:
+        reason = f"the served {DISTINCTION_FILE} could not be read ({e})"
+    say(f"stale: {reason}" if reason else "fresh: the front page still reads true")
+    if os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+            f.write(f"stale={'true' if reason else 'false'}\n")
+
+
 def main():
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     cmds = {"check": cmd_check, "build": cmd_build, "guard": cmd_guard, "gate": cmd_gate, "smoke": cmd_smoke,
-            "record": cmd_record, "proofs": cmd_proofs, "magician": cmd_magician}
+            "record": cmd_record, "proofs": cmd_proofs, "magician": cmd_magician, "watch": cmd_watch}
     if len(sys.argv) < 2 or sys.argv[1] not in cmds:
         die(__doc__, 2)
     cmds[sys.argv[1]](sys.argv[2:])

@@ -9,6 +9,7 @@ import sys
 import tempfile
 import unittest
 import unittest.mock
+import urllib.error
 import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -986,6 +987,81 @@ class CatalogOrder(unittest.TestCase):
         p = store.Problems()
         store.check_store({"page": {}, "catalog_order": ["b", "a"]}, mods, p)
         self.assertEqual(p.items, [])
+
+
+class Distinction(unittest.TestCase):
+    SPEC = {"source_id": "woflo-skins", "distinction": {"since": "2026-12-21", "phase": "directory preview"}}
+
+    def html(self, standing):
+        return store.distinction_html(dict(self.SPEC, _standing=standing))
+
+    def test_first_says_so_with_the_live_count(self):
+        h = self.html({"rank": 1, "tied": False, "adds": 86, "sources": 9, "at": "21 December 2026, 14:05 UTC"})
+        self.assertIn('data-standing="first"', h)
+        self.assertIn('<span class="dist-rank">#1</span> <span class="dist-title">most-added independent DMM source', h)
+        self.assertIn("86 source additions \u00b7 Directory preview", h)
+        self.assertIn("#1 of 9 independent sources", h)
+        self.assertIn("refreshed 21 December 2026, 14:05 UTC", h)
+
+    def test_level_at_the_top_is_joint(self):
+        h = self.html({"rank": 1, "tied": True, "adds": 86, "sources": 9, "at": "now"})
+        self.assertIn("Joint #1", h)
+        self.assertIn("joint #1 of 9", h)
+
+    def test_off_the_top_the_milestone_stays_and_the_place_moves_inside(self):
+        h = self.html({"rank": 4, "tied": False, "adds": 90, "sources": 12, "at": "now"})
+        self.assertIn('data-standing="past"', h)
+        self.assertIn("most-added independent DMM source during the directory preview</span>", h)
+        self.assertIn("21 December 2026", h)
+        summary = h.split("</summary>")[0]
+        self.assertNotIn("#4", summary)
+        self.assertIn("#4 of 12", h)
+
+    def test_without_the_directory_the_milestone_stands_alone(self):
+        h = self.html(None)
+        self.assertIn('data-standing="past"', h)
+        self.assertIn("could not be read", h)
+        self.assertNotIn("source additions", h)
+
+    def test_a_bad_setting_is_refused(self):
+        for d in ({"since": "21/12/2026", "phase": "preview"}, {"since": "2026-12-21", "phase": "<b>"},
+                  {"since": "2026-12-21"}):
+            with self.assertRaises(ValueError):
+                store.distinction_html(dict(self.SPEC, distinction=d))
+
+    def test_the_standing_is_counted_like_sport(self):
+        body = json.dumps({"entries": [{"sourceId": "a", "addCount": 90}, {"sourceId": "woflo-skins", "addCount": 86},
+                                       {"sourceId": "b", "addCount": 86}, {"sourceId": "c", "addCount": 3}],
+                           "builders": []}).encode()
+        real = store.http
+        store.http = lambda url, **kw: io.BytesIO(body)
+        try:
+            s = store.directory_standing(self.SPEC)
+        finally:
+            store.http = real
+        self.assertEqual((s["rank"], s["tied"], s["adds"], s["sources"]), (2, True, 86, 4))
+        self.assertIsNone(store.directory_standing(self.SPEC, offline=True))
+
+    def test_an_unreadable_directory_is_no_standing(self):
+        def fail(url, **kw):
+            raise urllib.error.URLError("down")
+        real = store.http
+        store.http = fail
+        try:
+            self.assertIsNone(store.directory_standing(self.SPEC))
+        finally:
+            store.http = real
+
+
+    def test_watch_rebuilds_on_the_standing_at_once_and_on_a_count_after_six_hours(self):
+        shown = {"rank": 1, "tied": False, "adds": 86, "checked": "2026-12-21T10:00:00+00:00"}
+        same = dict(shown, adds=88, checked="2026-12-21T12:00:00+00:00")
+        self.assertIsNone(store.stale_reason(shown, same))
+        self.assertIn("88 now", store.stale_reason(shown, dict(same, checked="2026-12-21T16:00:00+00:00")))
+        self.assertIn("#1 to #2", store.stale_reason(shown, dict(same, rank=2)))
+        self.assertIn("(tied)", store.stale_reason(shown, dict(same, tied=True)))
+        self.assertIsNone(store.stale_reason(shown, None))
+        self.assertIn("without the directory", store.stale_reason(None, same))
 
 
 if __name__ == "__main__":
