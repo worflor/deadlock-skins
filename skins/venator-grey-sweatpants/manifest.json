@@ -34,6 +34,7 @@
     "sections": [],
     "preselect": [],
     "made": {
+      "lead-off-duty.webp": "blender",
       "cover.jpg": "blender",
       "venator-running.jpg": "game",
       "checking-the-ash.jpg": "blender",
@@ -49,6 +50,7 @@
       "back.jpg": "game"
     },
     "pictures": [
+      "lead-off-duty.webp",
       "cover.jpg",
       "hero-select.jpg",
       "checking-the-ash.jpg",
