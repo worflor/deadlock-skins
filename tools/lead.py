@@ -62,6 +62,10 @@ MOVING_BUDGET = MOVING_MAX - 48 * 1024
 # of whole frames measures 7 or 8 here, from the grain and the quality; a seam where libwebp's own animation encoder
 # patched part of a frame measured 14, and ghosts from its patches piling up 62.
 MAX_BLOCK = 10
+# The second gate, beside MAX_BLOCK: the decoded loop's worst smear (see SMEAR). Both must hold, so it can only refuse
+# a loop, never let through one MAX_BLOCK would not. Old encodes with plainly stale blocks of light that MAX_BLOCK
+# passed (worst block 7.7) measured 5 to 12 here; loops of whole frames measure 2.4 to 3.6, replenish's 3.8 to 4.
+MAX_SMEAR = 5
 # How replenish decides what to send again. BLOCK is its grid, VP8's own 16 px macroblock, so a patch never splits
 # one. A block's error is its mean difference from the frame, as ghosts measures it; its floor is the error it had
 # just after it was last sent, the best the encode can do there (high in brick or grain, low in a smooth sky). A
@@ -540,11 +544,11 @@ def moving_lead(folder, dst, focus=0.5, fps=None, hold=None, boomerang=None, say
         q -= 1
         data = replenish(frames_at(width), durs, q, 6)
     frames = frames_at(width)
-    off = ghosts(data, frames, durs)
-    say(f"  decoded back: worst block {off} levels off, worst smear {smeared(data, frames, durs)}")
-    if len(data) > MOVING_BUDGET or off > MAX_BLOCK:
-        raise SystemExit(f"the loop decodes {off} levels off its frames (the most is {MAX_BLOCK}), or will not fit: "
-                         "nothing was written")
+    off, smear = ghosts(data, frames, durs), smeared(data, frames, durs)
+    say(f"  decoded back: worst block {off} levels off, worst smear {smear}")
+    if len(data) > MOVING_BUDGET or off > MAX_BLOCK or smear > MAX_SMEAR:
+        raise SystemExit(f"the loop decodes {off} levels off its frames with a smear of {smear} (the most is "
+                         f"{MAX_BLOCK} and {MAX_SMEAR}), or will not fit: nothing was written")
     with open(dst, "wb") as f:
         f.write(data)
     return len(data), width, q, len(frames), sum(durs) / 1000

@@ -138,8 +138,9 @@ the WebP itself rather than through libwebp's animation encoder: the first frame
 the whole frame where that is as cheap, measured against the picture the decoder will really be showing, so misses
 cannot pile up into seams or ghosts, and whatever stands still is paid for once. A region that moves at all is
 refreshed as a whole every other frame, so slow fog and light move smoothly rather than in steps. Then it decodes the
-loop and compares every frame with what went in, block by block, and writes nothing that strays. Six seconds of a
-figure moving against a still set fits at 1280 (quality 81), of a glass glove turning through lit fog at 1120; where
+loop and compares every frame with what went in, block by block and in 4 px squares (a stale patch of light in a
+smooth place shows there even when its block's average passes), and writes nothing that strays. Six seconds of a
+figure moving against a still set fits at 1280 (quality 81), of a glass glove turning through lit fog at 1280; where
 everything moves (drifting fog, moving heads) a second costs about 450 KiB at 1280, so about four and a half seconds
 fit at 1280 and six at 960; a loop that will not fit is too long or too busy, or its frames are noisy (denoise the
 render).

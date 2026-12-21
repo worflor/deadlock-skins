@@ -107,6 +107,20 @@ class Lead(unittest.TestCase):
         _, width, _, _, _ = lead.moving_lead(folder, self.path("loop.webp"), say=lambda *_: None)
         self.assertEqual(width, 960, "1000 px of render is not upscaled to 1120")
 
+    def test_a_loop_that_smears_is_refused_even_when_its_blocks_pass(self):
+        folder = self.path("frames")
+        os.mkdir(folder)
+        for i in range(3):
+            Image.new("RGB", (960, 540), (60 + i * 20, 60, 60)).save(os.path.join(folder, f"frame_{i + 1:04d}.png"))
+        real = lead.smeared
+        lead.smeared = lambda *a: lead.MAX_SMEAR + 1
+        try:
+            with self.assertRaises(SystemExit):
+                lead.moving_lead(folder, self.path("loop.webp"), say=lambda *_: None)
+        finally:
+            lead.smeared = real
+        self.assertFalse(os.path.exists(self.path("loop.webp")), "nothing is written")
+
     def test_only_the_numbered_frames_go_in_the_loop(self):
         # A render folder also holds its contact sheet, and it sorts ahead of frame_0001: it must never be a frame.
         folder = self.path("frames")
