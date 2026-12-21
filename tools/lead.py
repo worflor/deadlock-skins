@@ -13,19 +13,21 @@ DMM cuts the first picture to the middle on its store card (192 px tall) and beh
 (about 4:1); only the gallery shows it whole.
 
 --frames makes a moving lead: DIR's frames (PNG or JPEG, in name order) as one looping animated WebP that DMM and the
-store play, fitted under DMM's 2 MiB per picture. A timing.json in DIR may say {"fps": 24, "hold": {"frame": 1,
-"ms": 1200}, "boomerang": false}; the flags override it. The loop starts on the hold frame, the cover the gesture
-lands on: it is the still that stands in wherever a picture cannot move (Magician serves it beside the loop), and it
-holds as one frame shown for MS, which costs nothing. The rest play at FPS and come back round to it. --boomerang
-plays the frames forward then back: right for a camera push or a light sweep, wrong for anything with weight in it.
-Every frame gets the same seeded grain, shaped for VP8 (see MOVING_GRAIN). The loop is made by hand rather than by
-libwebp's animation encoder: the first frame whole (finer the longer it stands), then each frame as a patch of only
-the blocks that need it, measured against what the decoder will really be showing (see replenish), so whatever
-stands still is paid for once. The size is found by search: the widest of 1920, 1600, 1280, 1120 and 960 px (never
-wider than the render) that keeps the quality at least 70, then the best quality that fits at it. The loop is decoded
-and checked block by block against its frames before anything is written (see ghosts).
+store play, fitted under DMM's 2 MiB per picture. A timing.json in DIR may say {"fps": 24, "hold": {"frame": 1, "ms":
+1200}, "boomerang": false}; the flags override it. The loop starts on the hold frame, the cover the gesture lands on:
+it is the still that stands in wherever a picture cannot move (Magician serves it beside the loop), and it holds as
+one frame shown for MS, which costs nothing. The rest play at FPS and come back round to it. --boomerang plays the
+frames forward then back: right for a camera push or a light sweep, wrong for anything with weight in it. It gets no
+grain (see GRAIN). The loop is made by hand rather than by libwebp's animation encoder: the first frame whole (finer
+the longer it stands), then each frame as a patch of only the blocks that need it, measured against what the decoder
+will really be showing (see replenish), so whatever stands still is paid for once. The size is found by search: the
+widest of 1920, 1600, 1280, 1120 and 960 px (never wider than the render) that keeps the quality at least 70, then the
+best quality that fits at it. The loop is decoded and checked block by block against its frames before anything is
+written (see ghosts).
 """
 import array
+import concurrent.futures
+import contextlib
 import functools
 import json
 import math
@@ -45,12 +47,9 @@ SIZE = (1920, 1080)
 GRAIN = 3.2          # the grain's strength: its standard deviation, in 8-bit levels
 GRAIN_SOFTEN = 0.55  # a slight blur, so the grain reads as film rather than pixel noise
 TILE = 1021          # the grain is a seeded tile this big (prime, so its repeat never lines up with anything)
-# The moving lead's grain: the same seeded grain, softer and lighter, because VP8 keeps only the coarse part of a
-# grain. The house grain on a lossy WebP frame at quality 75 kept a fifth of its strength (0.64 levels of its 3.2) and
-# cost 50-56% more bytes than no grain; this one keeps as much grain on screen (0.68) and costs 12-14% more. On a
-# moving loop the bytes it frees went into the picture: the v5 fog's encode came out 8% smaller with less error.
-MOVING_GRAIN = 1.4
-MOVING_GRAIN_SOFTEN = 1.4
+# Only the still wears it. On a moving lead lossy WebP keeps a fifth of the grain, as blotches in smooth light rather
+# than as grain, and charges 4 to 15% of the bytes for it: without it a loop came out closer to its render in every
+# measure, with no banding to hide.
 QUALITIES = (92, 90, 88, 86, 84, 82, 80)
 # A moving lead: the widths tried, widest first, and the least quality a width may keep before a narrower one is
 # better. A width wider than the render is never tried: the upscale costs bytes and shows nothing more. Under the
@@ -58,6 +57,9 @@ QUALITIES = (92, 90, 88, 86, 84, 82, 80)
 WIDTHS = (1920, 1600, 1280, 1120, 960)
 MOVING_QUALITY_FLOOR = 70
 MOVING_BUDGET = MOVING_MAX - 48 * 1024
+# The search tries every QUALITY_STEPth quality up to QUALITY_MAX, then the ones between the last that fits and the next.
+QUALITY_STEP = 4
+QUALITY_MAX = 92
 # How far a decoded loop may stray from its frames: the worst 16 px block's mean difference, in 8-bit levels. A loop
 # of whole frames measures 7 or 8 here, from the grain and the quality; a seam where libwebp's own animation encoder
 # patched part of a frame measured 14, and ghosts from its patches piling up 62.
@@ -71,13 +73,16 @@ MAX_SMEAR = 5
 # just after it was last sent, the best the encode can do there (high in brick or grain, low in a smooth sky). A
 # block is sent again once it is DRIFT levels worse than its floor, or STRAY off at all (under MAX_BLOCK, unless its
 # floor is already near that). Measuring from the floor rather than from zero is what keeps a busy texture from being
-# sent every frame for noise the encode could never take out anyway. Slow change (fog drifting a level a frame) would
+# sent every frame for noise the encode could never take out anyway. Sending eagerly at a slightly lower quality beats
+# sending late at a higher one: from DRIFT 2 to 1, the same smoothness cost 6% fewer bytes on the fog glove, 16% on the
+# moving fog and 24% on Venator, and the same low-pass error 2 to 15% fewer. (With grain in the frames it had to be 2:
+# the grain alone drifts by one.) Slow change (fog drifting a level a frame) would
 # then move in steps, block by block, so every SETTLE frames each block that has moved at all, more than STIR levels
 # since it was sent, is sent again with the others: a moving region refreshes as a whole a few times a second, like
 # keyframes but only where something moves, and at 6 a slow beam visibly stepped. Every other frame rather than every
 # third came out both smaller and closer on the v5 fog, where nearly everything moves.
 BLOCK = 16
-DRIFT = 2
+DRIFT = 1
 STRAY = 8
 SETTLE = 2
 STIR = 0.75
@@ -86,7 +91,7 @@ STIR = 0.75
 # best. Where everything moves (drifting fog, sweeping beams) a whole frame is often the cheaper of the two, as it has
 # no soft edges or alpha to carry.
 WHOLE_SHARE = 0.25
-WHOLE_SLACK = 1.2
+WHOLE_SLACK = 1.5
 # The first frame's quality: whatever never moves keeps it for the whole loop, so it is sent finer the longer it
 # lasts. It gets COVER_LIFT quality points for each doubling of the frames its blocks stay put, on average, up to
 # COVER_MAX. On Venator (a figure against a still set) that took the cover to 92 and cut the loop's average error by a
@@ -95,15 +100,16 @@ WHOLE_SLACK = 1.2
 COVER_LIFT = 4
 COVER_MAX = 92
 # The soft edge round a patch, so it never shows a seam: how far past its blocks it reaches (px) and how opaque it is
-# there (of 255). Flat steps rather than a smooth ramp, because WebP keeps alpha losslessly and steps cost under half
-# as much; 85 and 170 are then the only partial alphas, which keeps the blend exact (see blend). It also keeps VP8's
-# loop filter from smearing a patch's edge into the flat fill beside it, which with hard edges strayed by 12.
-FEATHER = ((6, 85), (4, 170), (2, 255))
+# there (of 255). A flat step rather than a smooth ramp, because WebP keeps alpha losslessly and a ramp cost over
+# twice as much; a second step at 85 cost more and showed no better. (85 and 170 are the partial alphas blend is exact
+# at.) It also keeps VP8's loop filter from smearing a patch's edge into the flat fill beside it, which with hard
+# edges strayed by 12.
+FEATHER = ((5, 170), (2, 255))
 # A block's smear (see smears): the third-worst of its sixteen 4 px squares' mean error, each divided by how busy the
 # frame is there. It sees what MAX_BLOCK's 16 px average misses or overrates: a stale block of light or a ghost of a
 # glass edge in a smooth place reads high, the codec's fizz on a busy edge reads low. A block whose smear passes
 # SMEAR is sent again even when its mean is fine; holding every block there costs about 0.1% more bytes.
-SMEAR = 4
+SMEAR = 3
 
 
 def frame(im, focus=0.5):
@@ -254,15 +260,25 @@ def chunk(fourcc, payload):
     return fourcc + struct.pack("<I", len(payload)) + payload + b"\0" * (len(payload) & 1)
 
 
-def still(im, quality, method):
+def still(im, quality, method=6):
     """IM (RGB, or RGBA for a patch) as one lossy WebP picture: its ALPH and VP8 chunks, which are an animation
-    frame's payload as they stand, and the picture as it decodes. Libwebp keeps the alpha losslessly."""
+    frame's payload as they stand, and the picture as it decodes. Libwebp keeps the alpha losslessly, and at method 6
+    it spent ten times as long on a patch's alpha as on its picture for next to nothing, so the alpha is packed on its
+    own, over a flat picture that is thrown away, with method 4."""
     b = io.BytesIO()
-    im.save(b, "WEBP", quality=quality, method=method)
+    im.convert("RGB").save(b, "WEBP", quality=quality, method=method)
     data = b.getvalue()
-    payload = b"".join(chunk(t, p) for t, p in chunks(data) if t in (b"ALPH", b"VP8 "))
+    payload = b"".join(chunk(t, p) for t, p in chunks(data) if t == b"VP8 ")
     with Image.open(io.BytesIO(data)) as shown:
-        return payload, shown.convert(im.mode)
+        shown = shown.convert("RGB")
+    if im.mode == "RGBA":
+        alpha, b = im.getchannel("A"), io.BytesIO()
+        flat = Image.new("RGBA", im.size)
+        flat.putalpha(alpha)
+        flat.save(b, "WEBP", quality=0, method=4)
+        payload = b"".join(chunk(t, p) for t, p in chunks(b.getvalue()) if t == b"ALPH") + payload
+        shown.putalpha(alpha)
+    return payload, shown
 
 
 def block_errors(a, b, cells, block=BLOCK):
@@ -359,7 +375,7 @@ def cover_quality(frames, quality):
     return max(quality, min(COVER_MAX, round(quality + COVER_LIFT * math.log2(sum(lasts) / len(lasts)))))
 
 
-def replenish(frames, durs, quality, method):
+def replenish(frames, durs, quality, method=6):
     """The loop as an animated WebP made by hand: the first frame whole, then each frame as one patch over what the
     decoder already shows.
 
@@ -427,9 +443,18 @@ def replenish(frames, durs, quality, method):
                 draw.rectangle((c0 * BLOCK - reach - box[0], r * BLOCK - reach - box[1],
                                 c1 * BLOCK + reach - 1 - box[0], (r + 1) * BLOCK + reach - 1 - box[1]), fill=level)
         patch = im.crop(box)
-        # Under the transparent part each block carries its own mean colour: flat, so VP8 spends next to nothing there.
+        # What the transparent part holds is never seen, so it holds what VP8 guesses for free: each block with nothing
+        # to show repeats the colour of the block before it (above it, at the start of a row), and one the soft edge
+        # reaches into is its own mean colour round the edge.
         cells = (-(-patch.width // BLOCK), -(-patch.height // BLOCK))
-        flat = patch.resize(cells, Image.BOX).resize((cells[0] * BLOCK, cells[1] * BLOCK), Image.NEAREST)
+        flat = patch.resize(cells, Image.BOX)
+        fill = flat.load()
+        shows = alpha.crop((0, 0, cells[0] * BLOCK, cells[1] * BLOCK)).resize(cells, Image.BOX).load()
+        for r in range(cells[1]):
+            for c in range(cells[0]):
+                if not shows[c, r] and (c or r):
+                    fill[c, r] = fill[c - 1, r] if c else fill[c, r - 1]
+        flat = flat.resize((cells[0] * BLOCK, cells[1] * BLOCK), Image.NEAREST)
         patch = Image.composite(patch, flat.crop((0, 0) + patch.size), alpha.point(lambda v: 255 if v else 0))
         patch.putalpha(alpha)
         payload, decoded = still(patch, quality, method)
@@ -484,6 +509,24 @@ def smeared(data, frames, durs):
     return round(worst, 1)
 
 
+@functools.lru_cache(maxsize=1)
+def moving_frames(files, focus, width):
+    """FILES, in play order, cut to the lead's frame at WIDTH. No grain: see the note at GRAIN."""
+    size, out = (width, round(width * SIZE[1] / SIZE[0])), {}
+    for p in files:
+        if p not in out:
+            with Image.open(p) as im:
+                f = frame(im.convert("RGB"), focus)
+            out[p] = f if size == SIZE else f.resize(size, Image.LANCZOS)
+    return [out[p] for p in files]
+
+
+def trial(job):
+    """One finished loop, for moving_lead's search: JOB is (files in play order, durations, focus, width, quality)."""
+    files, durs, focus, width, quality = job
+    return replenish(moving_frames(files, focus, width), durs, quality)
+
+
 def moving_lead(folder, dst, focus=0.5, fps=None, hold=None, boomerang=None, say=lambda m: print(m, flush=True)):
     """DIR's frames as the house moving lead (see the module doc). Returns (bytes, width, quality, frames, seconds)."""
     files = frame_files(folder, say)
@@ -492,58 +535,49 @@ def moving_lead(folder, dst, focus=0.5, fps=None, hold=None, boomerang=None, say
     with Image.open(files[0]) as im:
         native = min(im.width, round(im.height * SIZE[0] / SIZE[1]))  # the width frame() cuts before it scales
     widths = [w for w in WIDTHS if w <= native] or [WIDTHS[-1]]
-    cache, sizes = {}, {}
+    job = (tuple(files[i] for i in order), tuple(durs), focus)
+    # A long loop's trials run side by side, each in its own process with its own copy of the frames.
+    workers = min(6, (os.cpu_count() or 2) // 2) if len(files) >= 24 else 1
+    with (concurrent.futures.ProcessPoolExecutor(workers) if workers > 1 else contextlib.nullcontext()) as pool:
+        def ask(trials):
+            """Each (width, quality) of TRIALS as a finished loop, in that order."""
+            made = []
+            jobs = [job + t for t in trials]
+            for (w, q), data in zip(trials, pool.map(trial, jobs) if pool else map(trial, jobs)):
+                say(f"  {w} px, quality {q}: {len(data) // 1024} KiB")
+                made.append(data)
+            return made
 
-    def frames_at(width):
-        if width not in cache:
-            cache.clear()
-            size = (width, round(width * SIZE[1] / SIZE[0]))
-            out = []
-            for p in files:
-                with Image.open(p) as im:
-                    f = frame(im.convert("RGB"), focus)
-                out.append(grain(f if size == SIZE else f.resize(size, Image.LANCZOS), MOVING_GRAIN, MOVING_GRAIN_SOFTEN))
-            cache[width] = [out[i] for i in order]
-        return cache[width]
+        def best(width, qualities):
+            """The finest of QUALITIES that fits at WIDTH, as (quality, loop), or None. They are asked a few at a time,
+            coarsest first: once one is too big, so is every finer one."""
+            found = None
+            for i in range(0, len(qualities), 3):
+                some = qualities[i:i + 3]
+                fits = [(q, d) for q, d in zip(some, ask([(width, q) for q in some])) if len(d) <= MOVING_BUDGET]
+                found = fits[-1] if fits else found
+                if len(fits) < len(some):
+                    break
+            return found
 
-    def fits(width, q, scale):
-        if (width, q) not in sizes:
-            sizes[width, q] = len(replenish(frames_at(width), durs, q, 4))
-            say(f"  {width} px, quality {q}: {sizes[width, q] // 1024} KiB")
-        return sizes[width, q] * scale <= MOVING_BUDGET
-
-    def search(scale):
-        """The widest width that fits at the quality floor, then the best quality at it."""
-        for w in widths:
-            if fits(w, MOVING_QUALITY_FLOOR, scale):
-                width, lo, hi, q = w, MOVING_QUALITY_FLOOR + 1, 92, MOVING_QUALITY_FLOOR
+        # The widest width that keeps the quality floor, then the best quality at it; under the floor only when even
+        # the narrowest cannot keep it.
+        found, floors = None, ask([(w, MOVING_QUALITY_FLOOR) for w in widths]) if pool else None
+        for i, width in enumerate(widths):
+            data = floors[i] if pool else ask([(width, MOVING_QUALITY_FLOOR)])[0]
+            if len(data) <= MOVING_BUDGET:
+                found = MOVING_QUALITY_FLOOR, data
+                found = best(width, range(found[0] + QUALITY_STEP, QUALITY_MAX + 1, QUALITY_STEP)) or found
                 break
         else:
-            width, lo, hi, q = widths[-1], 30, MOVING_QUALITY_FLOOR - 1, None
-        while lo <= hi:
-            mid = (lo + hi) // 2
-            if fits(width, mid, scale):
-                q, lo = mid, mid + 1
-            else:
-                hi = mid - 1
-        return width, q
-
-    # Method 4 searches; method 6 makes the file that ships, a few percent smaller and several times slower. How much
-    # smaller is measured on the first file it makes, and the search runs again with that in hand, so the room it
-    # frees goes into the quality (or a wider width) rather than being left under the limit.
-    width, q = search(1.0)
-    if q is None:
+            found = best(width, range(MOVING_QUALITY_FLOOR - 40, MOVING_QUALITY_FLOOR, QUALITY_STEP))
+        if found:
+            found = best(width, range(found[0] + 1, min(found[0] + QUALITY_STEP, QUALITY_MAX + 1))) or found
+    if not found:
         raise SystemExit(f"no encode fits {MOVING_BUDGET // 1024} KiB: the loop is too long or too busy; shorten it, "
                          "calm it, or denoise the frames. Nothing was written")
-    data = replenish(frames_at(width), durs, q, 6)
-    better = search(min(1.0, len(data) / sizes[width, q]))
-    if better != (width, q):
-        width, q = better
-        data = replenish(frames_at(width), durs, q, 6)
-    while len(data) > MOVING_BUDGET and q > 30:
-        q -= 1
-        data = replenish(frames_at(width), durs, q, 6)
-    frames = frames_at(width)
+    q, data = found
+    frames = moving_frames(job[0], focus, width)
     off, smear = ghosts(data, frames, durs), smeared(data, frames, durs)
     say(f"  decoded back: worst block {off} levels off, worst smear {smear}")
     if len(data) > MOVING_BUDGET or off > MAX_BLOCK or smear > MAX_SMEAR:
