@@ -1,0 +1,36 @@
+# Does the front page's distinction (store.py distinction_html) still read true? Every half hour `store.py watch` compares
+# what the store serves with DMM's source directory, and starts the store's pipe only when the line would change: a
+# dirty flag, not a timer. It is its own workflow because a job skipped inside store.yml would skip the deploy after it.
+name: distinction
+
+on:
+  schedule:
+    - cron: "11,41 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write  # to start store.yml
+
+concurrency:
+  group: distinction
+
+jobs:
+  watch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - id: watch
+        name: Does the distinction still read true?
+        run: python tools/store.py watch
+      - name: Rebuild and deploy the store
+        if: steps.watch.outputs.stale == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run store.yml --ref main --repo "$GITHUB_REPOSITORY"

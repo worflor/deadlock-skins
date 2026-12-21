@@ -9,6 +9,7 @@ import sys
 import tempfile
 import unittest
 import unittest.mock
+import urllib.error
 import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -986,6 +987,89 @@ class CatalogOrder(unittest.TestCase):
         p = store.Problems()
         store.check_store({"page": {}, "catalog_order": ["b", "a"]}, mods, p)
         self.assertEqual(p.items, [])
+
+
+class Distinction(unittest.TestCase):
+    SPEC = {"source_id": "woflo-skins", "base_url": "https://woflo.dev/deadlock-skins/"}
+    FIRST = {"rank": 1, "tied": False, "adds": 86, "sources": 9, "checked": "2026-12-21T10:00:00+00:00"}
+
+    def test_the_line_is_there_only_while_it_is_true(self):
+        h = store.distinction_html(self.FIRST)
+        self.assertIn('<span class="dist-rank">#1</span> <span class="dist-title">most-added independent DMM source', h)
+        self.assertIn("86 source additions", h)
+        self.assertIn(">Joint #1<", store.distinction_html(dict(self.FIRST, tied=True)))
+        for standing in (dict(self.FIRST, rank=2), dict(self.FIRST, rank=2, tied=True), None):
+            self.assertEqual(store.distinction_html(standing), "")
+
+    def test_the_front_page_carries_the_line_or_nothing(self):
+        spec = store.store_spec()
+        self.assertIn('class="distinction"', store.front_block(dict(spec, _standing=self.FIRST)))
+        for standing in (dict(self.FIRST, rank=3), None):
+            block = store.front_block(dict(spec, _standing=standing))
+            self.assertNotIn("distinction", block)
+            self.assertNotIn("most-added", block)
+
+    def test_the_standing_is_counted_like_sport(self):
+        body = json.dumps({"entries": [
+            {"sourceId": "a", "descriptorUrl": "https://a.example/dmm-source.json", "addCount": 90},
+            {"sourceId": "woflo-skins", "descriptorUrl": self.SPEC["base_url"] + "dmm-source.json", "addCount": 86},
+            {"sourceId": "b", "descriptorUrl": "https://b.example/dmm-source.json", "addCount": 86},
+            {"sourceId": "woflo-skins", "descriptorUrl": "https://c.example/dmm-source.json", "addCount": 3}],
+            "builders": []}).encode()
+        real = store.http
+        store.http = lambda url, **kw: io.BytesIO(body)
+        try:
+            s = store.directory_standing(self.SPEC)
+        finally:
+            store.http = real
+        self.assertEqual((s["rank"], s["tied"], s["adds"], s["sources"]), (2, True, 86, 4))
+        self.assertIsNone(store.directory_standing(self.SPEC, offline=True))
+
+    def test_an_unreadable_directory_is_no_standing(self):
+        def fail(url, **kw):
+            raise urllib.error.URLError("down")
+        real = store.http
+        store.http = fail
+        try:
+            self.assertIsNone(store.directory_standing(self.SPEC))
+        finally:
+            store.http = real
+
+
+    def test_watch_rebuilds_when_the_line_would_change(self):
+        first = self.FIRST
+        later = lambda h, **kw: dict(first, checked=f"2026-12-21T{10 + h}:00:00+00:00", **kw)
+        second = later(1, rank=2)
+        self.assertIn("should say nothing", store.stale_reason(first, second))
+        self.assertIn("should say Joint #1", store.stale_reason(first, later(1, tied=True)))
+        self.assertIn("says nothing and should say #1", store.stale_reason(second, later(2)))
+        self.assertIn("says nothing and should say #1", store.stale_reason(None, first))
+        self.assertIn("88 now", store.stale_reason(first, dict(later(6), adds=88)))
+        # Nothing on the page would change: a new count too soon, a place further down, a directory that is down.
+        self.assertIsNone(store.stale_reason(first, dict(later(2), adds=88)))
+        self.assertIsNone(store.stale_reason(second, dict(later(9, rank=4), adds=99)))
+        self.assertIsNone(store.stale_reason(None, second))
+        self.assertIsNone(store.stale_reason(first, None))
+
+    def test_watch_asks_for_a_rebuild_only_when_one_would_help(self):
+        def answer(served):
+            def get(url, **kw):
+                if url.endswith(store.DISTINCTION_FILE):
+                    if isinstance(served, Exception):
+                        raise served
+                    return io.BytesIO(served)
+                raise urllib.error.URLError("the directory is down")
+            return get
+        gone = lambda code: urllib.error.HTTPError("u", code, "no", {}, None)
+        for served, stale in ((gone(404), "true"), (gone(503), "false"), (urllib.error.URLError("down"), "false"),
+                              (b"not json", "true"), (b'{"standing": null}', "false")):
+            out = os.path.join(tempfile.mkdtemp(), "out")
+            with unittest.mock.patch.object(store, "http", answer(served)), \
+                    unittest.mock.patch.object(store, "store_spec", lambda: self.SPEC), \
+                    unittest.mock.patch.dict(os.environ, {"GITHUB_OUTPUT": out}):
+                store.cmd_watch([])
+            with open(out, encoding="utf-8") as f:
+                self.assertEqual(f.read(), f"stale={stale}\n", served)
 
 
 if __name__ == "__main__":

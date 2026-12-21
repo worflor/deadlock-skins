@@ -6,6 +6,7 @@
     python tools/store.py guard   --base REV [--head REV] --event FILE
     python tools/store.py gate    --event FILE
     python tools/store.py smoke   [--base-url URL] [--tries N]
+    python tools/store.py watch   [--base-url URL]
     python tools/store.py record  --mod ID --zip FILE --baseline FILE [--write]
     python tools/store.py proofs  --mod ID --ledger proofs.tsv [--write]
     python tools/store.py magician
@@ -17,6 +18,7 @@ Exit 0 when everything holds, 1 when something does not (each failure on its own
 CI on GitHub runs `check` on every pull request and on main, then deploys exactly the tree `check` built. Understudy
 runs the same `check` on a candidate checkout before it pushes a branch.
 """
+import datetime
 import hashlib
 import html
 import importlib.util
@@ -55,6 +57,15 @@ MOVING_MAX = 2 * 1024 * 1024
 COMMISSION_STATES = ("open", "waitlist", "closed")
 # Pictures the theme shows, such as the panel's fair-play slider: theme/media/<name>, served at media/theme/<name>.
 THEME_MEDIA = "theme/media"
+# DMM's source directory, the list of independent sources the mod manager offers to add, with how often each was added.
+# While this store is first in it, the front page says so (distinction_html). It sends no CORS header for other sites, so
+# a browser cannot ask it: every build reads it, and between builds `watch` asks it every half hour and rebuilds only
+# when the line would read differently (a dirty flag, not a timer).
+DIRECTORY = "https://api.deadlockmods.app/api/v2/source-directory"
+# What the front page's distinction was built from, served beside it so `watch` can compare without building.
+DISTINCTION_FILE = "distinction.json"
+# The longest a changed count may wait for a rebuild while the standing itself holds.
+REFRESH_HOURS = 6
 THEME_MEDIA_URL = "media/theme/"
 # "proven on build 6868", "tested on Deadlock builds 6865 and 6866", "works on build 6871": a claim that bytes were
 # seen working on a build. "Built for build N" is not one (it says what the release was made against).
@@ -237,8 +248,58 @@ def catalog_order(root=ROOT):
 
 
 def front_block(spec, root=None):
-    """The front page's own block (page.front, under the add-source button), with store.json's commissions setting
-    filled in: {commissions} is the status, {commissions_strip} its strip line. ValueError says what is wrong."""
+    """The front page's own block (page.front, under the add-source button), filled in: the commissions panel
+    (commissions_block), and {distinction}, the line that shows only while this store is DMM's most-added source
+    (distinction_html). ValueError says what is wrong."""
+    block = commissions_block(spec, root)
+    return block and block.replace("{distinction}", distinction_html(spec.get("_standing")))
+
+
+def directory_standing(spec, offline=False):
+    """Where this store stands in DMM's source directory, read once a build: {rank, tied, adds, sources, checked}, rank
+    counted as in sport (two sources level on adds share a rank, and the next one down skips it). None offline, or when
+    the directory cannot be read: the front page then says nothing rather than guess."""
+    if offline:
+        return None
+    try:
+        with http(DIRECTORY, timeout=20) as r:
+            entries = json.load(r)["entries"]
+        adds = [int(e["addCount"]) for e in entries]
+        # By address as well as id: nothing stops another site from calling its source by the same id.
+        (mine,) = [int(e["addCount"]) for e in entries if e["sourceId"] == spec["source_id"]
+                   and e["descriptorUrl"] == spec["base_url"] + "dmm-source.json"]
+    except (urllib.error.URLError, OSError, ValueError, KeyError, TypeError) as e:
+        say(f"directory: not read ({e}); the front page says nothing about it")
+        return None
+    standing = {"rank": 1 + sum(1 for n in adds if n > mine), "tied": sum(1 for n in adds if n == mine) > 1,
+                "adds": mine, "sources": len(adds),
+                "checked": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")}
+    say(f"directory: #{standing['rank']}{' (tied)' if standing['tied'] else ''} of {standing['sources']}, "
+        f"{mine} additions")
+    return standing
+
+
+def distinction_rank(standing):
+    """What the distinction calls STANDING: "#1", "Joint #1" when level at the top, or None anywhere else."""
+    if not standing or standing["rank"] != 1:
+        return None
+    return "Joint #1" if standing["tied"] else "#1"
+
+
+def distinction_html(standing):
+    """The distinction under the add-source button: one quiet line, there only while it is true. Off the top, or with no
+    standing to go by, it is nothing at all, and it comes back by itself. Nobody keeps it."""
+    rank = distinction_rank(standing)
+    if not rank:
+        return ""
+    return (f'<p class="distinction"><span class="dist-rank">{rank}</span> '
+            f'<span class="dist-title">most-added independent DMM source</span>'
+            f'<span class="dist-sub">{standing["adds"]} source additions</span></p>')
+
+
+def commissions_block(spec, root=None):
+    """page.front with store.json's commissions setting filled in: {commissions} is the status, {commissions_strip}
+    its strip line."""
     root = root or ROOT
     page = spec.get("page") or {}
     c = spec.get("commissions")
@@ -1322,6 +1383,8 @@ def finish_listings(spec, mods, out, home):
         (site / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(p, site / rel)
         files.add(rel)
+    (site / DISTINCTION_FILE).write_text(dump_json({"standing": spec.get("_standing")}), encoding="utf-8", newline="\n")
+    files.add(DISTINCTION_FILE)
     for m in mods:
         mid = m["id"]
         prefix = "teaser-" if m["status"] == "upcoming" else ""
@@ -1572,6 +1635,8 @@ def cmd_check(args):
               ["--offline", "--allow-draft", "--no-build"])
     problems = Problems()
     spec = store_spec()
+    if not o["--no-build"]:
+        spec = dict(spec, _standing=directory_standing(spec, o.get("--offline")))
     mods = load_manifests(problems)
     ids = [m["id"] for m in mods]
     say(f"manifests: {len(mods)} ({', '.join(ids)})")
@@ -1634,6 +1699,8 @@ def cmd_build(args):
         if not re.fullmatch(r"https?://[^\s?#]+/", o["--base-url"]):
             die("--base-url needs an http(s) address ending in /", 2)
         spec = dict(spec, base_url=o["--base-url"])
+    # Asked for the store itself, whatever address this build is for.
+    spec = dict(spec, _standing=directory_standing(store_spec(), o.get("--offline")))
     mods = load_manifests(problems)
     check_store(spec, mods, problems)
     infos, assets = gather(spec, mods, o, problems, need_zips=True)
@@ -1904,11 +1971,54 @@ def cmd_magician(args):
     say(pinned_magician())
 
 
+def stale_reason(shown, now):
+    """Why the front page's distinction no longer reads true (None when it does): SHOWN is what the page was built from
+    (distinction.json's standing, None when it was built without one), NOW a fresh directory_standing. The line coming,
+    going or changing its rank rebuilds at once; a count alone waits until the shown one is REFRESH_HOURS old."""
+    if now is None:
+        return None  # the directory is down: the page keeps what it shows
+    was, is_now = distinction_rank(shown), distinction_rank(now)
+    if was != is_now:
+        return f"the line says {was or 'nothing'} and should say {is_now or 'nothing'}"
+    if not is_now or shown["adds"] == now["adds"]:
+        return None
+    age = datetime.datetime.fromisoformat(now["checked"]) - datetime.datetime.fromisoformat(shown["checked"])
+    if age >= datetime.timedelta(hours=REFRESH_HOURS):
+        return f"{shown['adds']} additions shown, {now['adds']} now, counted {age.total_seconds() / 3600:.0f} h ago"
+    return None
+
+
+def cmd_watch(args):
+    """Between builds, every half hour: does the front page's distinction still read true? Prints why not, and says
+    stale=true or stale=false to GitHub's step output when it runs there, so the pipe rebuilds only when it must."""
+    o = parse(args, ["--base-url"])
+    spec = store_spec()
+    base = (o["--base-url"] or spec["base_url"]).rstrip("/") + "/"
+    reason = None
+    try:
+        with http(base + DISTINCTION_FILE, timeout=20) as r:
+            shown = json.load(r)["standing"]
+        reason = stale_reason(shown, directory_standing(spec))
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            reason = f"the store does not serve {DISTINCTION_FILE} yet"
+        else:
+            say(f"could not look ({e}): a rebuild would not help")
+    except (ValueError, KeyError, TypeError) as e:
+        reason = f"the served {DISTINCTION_FILE} does not read ({e})"
+    except OSError as e:
+        say(f"could not look ({e}): a rebuild would not help")
+    say(f"stale: {reason}" if reason else "fresh: the front page still reads true")
+    if os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+            f.write(f"stale={'true' if reason else 'false'}\n")
+
+
 def main():
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     cmds = {"check": cmd_check, "build": cmd_build, "guard": cmd_guard, "gate": cmd_gate, "smoke": cmd_smoke,
-            "record": cmd_record, "proofs": cmd_proofs, "magician": cmd_magician}
+            "record": cmd_record, "proofs": cmd_proofs, "magician": cmd_magician, "watch": cmd_watch}
     if len(sys.argv) < 2 or sys.argv[1] not in cmds:
         die(__doc__, 2)
     cmds[sys.argv[1]](sys.argv[2:])
