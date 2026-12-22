@@ -121,6 +121,15 @@ a.card-title:hover { text-decoration: none; text-shadow: var(--fringe); }
 .com-body { padding: 0.25rem 1.1rem 1.25rem; border-top: 1px solid var(--line); }
 .com-intro { max-width: var(--prose); margin: 1rem 0 1.25rem; }
 .com-intro p { margin: 0 0 0.5rem; }
+.com-pro { margin: 0.7rem 0 0; color: var(--muted); font-size: 0.92rem; }
+.com-pro a { color: var(--accent); }
+.commission[open] + .com-pro { display: none; }
+.pro { margin: 0 0 1.25rem; padding: 0.9rem 1rem 1rem; border-radius: var(--radius); background: var(--soft); }
+.pro h3 { margin: 0; font-size: 1.1rem; }
+.pro p { margin: 0.4rem 0 0; max-width: var(--prose); }
+.pro .pro-go { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; margin-top: 0.8rem; }
+.pro-go span { color: var(--muted); font-size: 0.9rem; }
+.commission[data-status=closed] .pro-go .btn { display: none; }
 .tiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0.9rem; }
 .tier { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--radius); padding: 1.1rem 1.1rem 1rem;
   background: var(--bg); }
@@ -141,6 +150,9 @@ a.card-title:hover { text-decoration: none; text-shadow: var(--fringe); }
 .tier-list-h { margin: 1rem 0 0; font-size: 0.8rem; font-weight: 600; color: var(--muted); }
 .tier ul { margin-top: 0.4rem; }
 .tier-eg { margin: auto 0 0; padding-top: 0.9rem; font-size: 0.86rem; color: var(--muted); }
+.com-body .how-after { margin: 0.9rem 0 0; max-width: 42rem; font-size: 0.93rem; color: var(--muted); }
+.tier-eg.tier-mine { margin-top: 0; padding-top: 0.45rem; }
+.tier-mine a { color: var(--ink); }
 .com-all { margin: 1rem 0 0; font-size: 0.92rem; color: var(--muted); }
 .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.6rem 1.2rem; margin: 1.5rem 0 0;
   padding: 0; list-style: none; counter-reset: step; }
