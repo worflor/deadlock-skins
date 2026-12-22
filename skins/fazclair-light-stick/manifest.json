@@ -1,32 +1,33 @@
 {
   "schema": "deadlock-skins.mod/1",
   "id": "fazclair-light-stick",
-  "status": "upcoming",
+  "status": "released",
   "rights": "cleared",
   "source": {
     "repo": "worflor/deadlock-freddy-fazclair",
     "mod_toml": "model-replacements/freddy-fazclair/light-stick/mod.toml"
   },
   "listing": {
-    "name": "Fazclair — Official Light Stick",
+    "name": "Fazclair Official Light Stick",
     "author": "woflo",
     "hero": "Sinclair",
     "hero_id": "sinclair",
     "content_type": "skins",
     "nsfw": false,
-    "description": "The Fazclair concert light-stick for Sinclair, with its own shots, sounds and weapon card. Included with Freddy Fazclair.",
+    "description": "Sinclair's wand is the Fazclair show's light-stick now. It changes between four looks as you play, it fires confetti, and he has to hit it to reload. Cosmetic only.",
     "tags": [
       "sinclair",
       "weapon",
       "light-stick",
       "concert",
       "vfx",
+      "animations",
       "sounds",
       "cosmetic"
     ],
     "link": "https://woflo.dev/deadlock-skins/",
     "tagline": "Available in the lobby after the show.",
-    "blurb": "The Fazclair show’s concert light-stick is coming as a standalone weapon.",
+    "blurb": "The Fazclair show’s light-stick, for any Sinclair. It fires confetti, and he has to hit it to reload.",
     "links": [],
     "page": "page.html",
     "sections": [],
@@ -35,26 +36,77 @@
       "freddy-fazclair"
     ],
     "made": {
+      "lead-bouquet.webp": "blender",
+      "change.webp": "game",
+      "firing.jpg": "game",
       "teaser.jpg": "blender",
-      "bouquet-charcoal.jpg": "blender",
       "solo.jpg": "blender",
-      "tray.jpg": "blender",
-      "equipped-inspect.jpg": "game",
-      "firing.jpg": "game"
+      "tray.jpg": "blender"
     },
-    "teaser": {
-      "image": "teaser.jpg",
-      "date": "2026-12-06",
-      "when": "Soon",
-      "pictures": [
-        "equipped-inspect.jpg",
-        "bouquet-charcoal.jpg",
-        "firing.jpg",
-        "solo.jpg",
-        "tray.jpg"
-      ]
-    }
+    "pictures": [
+      "lead-bouquet.webp",
+      "change.webp",
+      "firing.jpg",
+      "teaser.jpg",
+      "solo.jpg",
+      "tray.jpg"
+    ]
   },
-  "releases": [],
-  "proofs": []
+  "releases": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-22",
+      "build": "release1",
+      "built_for": 6916,
+      "components": [
+        {
+          "id": "fazclair-light-stick",
+          "name": "Official Light Stick",
+          "description": "Sinclair's wand as an official concert light-stick: the stick in its four looks, its shots, its reload, its sounds and its weapon card. Cosmetic only.",
+          "order": 0,
+          "optional": false,
+          "pak": "pak17_dir.vpk",
+          "slot": 17,
+          "sha256": "596d021e6135a7d9b1f744ab8789c2723d53af19bf88bc2e5696be99f16b4163",
+          "size": 20790577
+        }
+      ],
+      "scenes": [],
+      "previews": [
+        "cover.png",
+        "in-game-change.png",
+        "in-game-firing.png"
+      ],
+      "asset": {
+        "tag": "fazclair-light-stick-1.0.0",
+        "name": "OfficialLightStick_1.0.0.zip",
+        "url": "https://github.com/worflor/deadlock-skins/releases/download/fazclair-light-stick-1.0.0/OfficialLightStick_1.0.0.zip",
+        "size": 11240759,
+        "sha256": "2187b600d7dc13fa6a69efbbe1af8af11676414c0151a059d2a7186c547c0bd8"
+      },
+      "served": "https://woflo.dev/deadlock-skins/files/OfficialLightStick_1.0.0.zip",
+      "valve_check": {
+        "baseline_build": 6916,
+        "files": 110,
+        "listing_sha256": "987b1f3180dbd65cd2cc72416e02c17dcfbd4b79070f0ab1f2e85642c2074261",
+        "identical": 0
+      },
+      "proven_on": [
+        6916
+      ],
+      "pending_on": []
+    }
+  ],
+  "proofs": [
+    {
+      "build": 6916,
+      "date": "2026-12-22",
+      "proof": "9c2ae7d78ca83018",
+      "owner": "fazclair_light_stick",
+      "file": "pak17_dir.vpk",
+      "crc32": "cdbde17a",
+      "sha256": "596d021e6135a7d9b1f744ab8789c2723d53af19bf88bc2e5696be99f16b4163",
+      "evidence_sha256": "2397f8e4b1ccf00167f5b8184846ae4e94a44417b43dc534e1ba21eb292e1e43"
+    }
+  ]
 }
