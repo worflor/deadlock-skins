@@ -1,0 +1,46 @@
+{
+  "schema": "deadlock-skins.mod/1",
+  "id": "rem-earworm",
+  "status": "upcoming",
+  "rights": "unreviewed",
+  "source": {
+    "repo": "worflor/deadlock-rem-earworm",
+    "mod_toml": "model-replacements/rem-earworm/mod.toml"
+  },
+  "listing": {
+    "name": "Earworm",
+    "author": "woflo",
+    "hero": "Rem",
+    "hero_id": "rem",
+    "content_type": "skins",
+    "nsfw": false,
+    "description": "An adaptive audio skin for Rem. It's a lullaby from an old cartoon, it brought the band, and the music changes with what you're doing. Cosmetic only.",
+    "tags": [
+      "rem",
+      "skin",
+      "adaptive-audio",
+      "music",
+      "cartoon",
+      "vfx",
+      "cosmetic"
+    ],
+    "link": "https://woflo.dev/deadlock-skins/",
+    "tagline": "A lullaby you won’t soon forget.",
+    "blurb": "Rem is a lullaby from an old cartoon, and it brought the band. Nobody has stayed awake for the ending yet.",
+    "links": [],
+    "page": "page.html",
+    "sections": [],
+    "preselect": [],
+    "alternatives": [],
+    "made": {
+      "teaser.webp": "drawn"
+    },
+    "teaser": {
+      "image": "teaser.webp",
+      "date": "2026-12-21",
+      "when": "Soon"
+    }
+  },
+  "releases": [],
+  "proofs": []
+}
