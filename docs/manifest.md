@@ -152,7 +152,7 @@ pictures, with its `made` like any other. The repository holds it up to 2 MiB (a
 Every picture the store shows carries a small badge in the store saying how it was made, so a player can tell what
 the skin looks like in their own game from a staged picture of it. `listing.made` maps each picture file to one of:
 `game` (In game: a screenshot, a SourceTV or replay frame), `viewer` (Source 2 Viewer), `tools` (Valve's Workshop
-Tools), `sfm` (Source Filmmaker), `blender` (Blender render), `render` (another 3D renderer), `drawn`, `ai`
+Tools), `sfm` (Source Filmmaker), `blender` (Blender render), `render` (another 3D renderer), `drawn` (Digitally illustrated), `ai`
 (AI-generated, or changed by an AI model). Every picture the store shows must have an entry and every entry a
 picture; anything else is refused. The words and the badge are Magician's (`made` on a bundle preview).
 
