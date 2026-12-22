@@ -1398,10 +1398,15 @@ def finish_listings(spec, mods, out, home):
         if m["status"] != "upcoming":
             manual_tip = "Without it, download the zip: its README has the steps, by hand or by import."
             install_tip = ("The ZIP’s README covers manual install and import. When copying files by hand, "
-                           "check for an existing VPK with the same filename before you copy.")
+                           "check for a VPK with the same filename first, so you don't overwrite another mod.")
             if page.count(manual_tip) != 1:
                 die(f"{mid}: the generator's manual-install instructions have changed")
             page = page.replace(manual_tip, install_tip, 1)
+            # The tip above has just said it.
+            page = page.replace("<p>Every download is a zip you can also install by hand; its README says how.</p>", "", 1)
+            # A listing with one part has nothing optional to tell it from.
+            if page.count(" (always installed). ") == 1 and len(m["releases"][-1]["components"]) == 1:
+                page = page.replace(" (always installed). ", ". ", 1)
             release = m["releases"][-1]
             build, version = release["built_for"], release["version"]
             # Both facts are distinct when a release was tested on other builds.

@@ -12,13 +12,13 @@
     "footer": "theme/footer.html",
     "front": "theme/commissions.html",
     "add_source": {
-      "note": "Add the source once to see the listings and get updates in Deadlock Mod Manager."
+      "note": "Add the source once to see the skins and get updates in Deadlock Mod Manager."
     }
   },
   "commissions": {
     "status": "open",
     "strip": {
-      "open": "Open for commissions",
+      "open": "Open for commissions and collabs",
       "waitlist": "Commissions: waitlist open",
       "closed": "Commissions closed for now"
     }
