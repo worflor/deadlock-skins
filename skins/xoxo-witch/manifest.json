@@ -137,7 +137,8 @@
         6909,
         6913,
         6940,
-        6942
+        6942,
+        6947
       ],
       "pending_on": []
     }
@@ -207,6 +208,17 @@
       "crc32": "3dd2f5bc",
       "sha256": "eee01614e6ced1c0987ec1f2857ac2a47d7d207f964d95865d59203d557468fc",
       "evidence_sha256": "b7b9dc10e2ef3dfa9609d54caf7d5155e530329bcfd087e98379151b988c3040",
+      "resources": "b092af00d0158bb3d3c4089b048583d9412dc1702809fcf5ff1e2d261f478c3b"
+    },
+    {
+      "build": 6947,
+      "date": "2026-12-23",
+      "proof": "279edec6ac219a77",
+      "owner": "baba_coven_hotline",
+      "file": "pak09_dir.vpk",
+      "crc32": "3dd2f5bc",
+      "sha256": "eee01614e6ced1c0987ec1f2857ac2a47d7d207f964d95865d59203d557468fc",
+      "evidence_sha256": "f816387baa10babee8a1700a495ea7668ce14f059eee7bebc8cc9cf3b0453234",
       "resources": "b092af00d0158bb3d3c4089b048583d9412dc1702809fcf5ff1e2d261f478c3b"
     }
   ]

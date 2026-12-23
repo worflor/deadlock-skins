@@ -118,7 +118,8 @@
       "proven_on": [
         6913,
         6940,
-        6942
+        6942,
+        6947
       ],
       "pending_on": []
     }
@@ -155,6 +156,17 @@
       "crc32": "d0f5dabf",
       "sha256": "dd65e505ee1ac37ff23e53f3e25111a93aa6182fe72115424ea181ca20b31ced",
       "evidence_sha256": "68d90b1b1e30519418ab5d43af11606c3ec1f3fbca60ef1417cd6585d1397837",
+      "resources": "e61855df9a9773bfb6138e15ca653f921f247e48927ccf023ea79ca57114445c"
+    },
+    {
+      "build": 6947,
+      "date": "2026-12-23",
+      "proof": "e43858e2d444e722",
+      "owner": "venator_grey_sweatpants",
+      "file": "pak16_dir.vpk",
+      "crc32": "d0f5dabf",
+      "sha256": "dd65e505ee1ac37ff23e53f3e25111a93aa6182fe72115424ea181ca20b31ced",
+      "evidence_sha256": "84d7b898ab4036a1c81019a45e15ad6d3d01dd29a09348eb6344b59fc94824a2",
       "resources": "e61855df9a9773bfb6138e15ca653f921f247e48927ccf023ea79ca57114445c"
     }
   ]
