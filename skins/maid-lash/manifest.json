@@ -416,6 +416,54 @@
         6942
       ],
       "pending_on": []
+    },
+    {
+      "version": "1.0.7",
+      "date": "2026-12-23",
+      "build": "b53",
+      "built_for": 6950,
+      "components": [
+        {
+          "id": "maid-lash",
+          "name": "Maid Lash: N°7, Grand Service",
+          "description": "Lash skin: outfit, cloth, VFX, HUD art, sounds and animations. Cosmetic only.",
+          "order": 0,
+          "optional": false,
+          "pak": "pak10_dir.vpk",
+          "slot": 10,
+          "sha256": "48139aff00ede4fe5b831174b81ec7c14e26ae8eb52afd3b900a8599125228f9",
+          "size": 117871380
+        }
+      ],
+      "scenes": [
+        "lash"
+      ],
+      "previews": [
+        "01-cover.jpg",
+        "02-hero-closeup.jpg",
+        "03-lash-front.png",
+        "04-lash-back.png",
+        "05-lash-side.png",
+        "06-lash-apron.png"
+      ],
+      "asset": {
+        "tag": "maid-lash-1.0.7",
+        "name": "MaidLash_N7-Grand-Service_1.0.7.zip",
+        "url": "https://github.com/worflor/deadlock-skins/releases/download/maid-lash-1.0.7/MaidLash_N7-Grand-Service_1.0.7.zip",
+        "size": 49883451,
+        "sha256": "463417ac5ed4a45dc437a9e85f3be0c04a92f288935bfd09ca8c033e01a5185a"
+      },
+      "served": "https://woflo.dev/deadlock-skins/files/MaidLash_N7-Grand-Service_1.0.7.zip",
+      "valve_check": {
+        "baseline_build": 6950,
+        "files": 770,
+        "listing_sha256": "f38674c26fb477440d1e94a71e964e83536ea84c3dcb937c5ef0309504876b65",
+        "identical": 0
+      },
+      "proven_on": [
+        6950
+      ],
+      "pending_on": []
     }
   ],
   "proofs": [
@@ -644,6 +692,28 @@
       "crc32": "30edd299",
       "sha256": "f9db48770f80db1434ae316398a07ab1d0c28e64c7ca7fd263931c5c83dbec70",
       "evidence_sha256": "dbdea40305ff68768f912089dfcd5a6e20e09b4647e7d18e1c401addf211eb3a"
+    },
+    {
+      "build": 6950,
+      "date": "2026-12-23",
+      "proof": "e099e6510bed5e21",
+      "owner": "lash_showcase",
+      "file": "maps/ui/hero_prefabs/lash.vpk",
+      "crc32": "60947de8",
+      "sha256": "6cc4ef7f7fbba58b432fad96763f6563797a4404cd775d184a13e8d2b18592f6",
+      "evidence_sha256": "bc114e22623332324978b324cbdf693686b66eb8e2c3cc5736dd362176154a68",
+      "resources": "4793d5345b97def963a7183e6839e66b297fab0a22d044b3cfe02d450b2b0dc5"
+    },
+    {
+      "build": 6950,
+      "date": "2026-12-23",
+      "proof": "e099e6510bed5e21",
+      "owner": "maid_lash",
+      "file": "pak10_dir.vpk",
+      "crc32": "0f92f3a9",
+      "sha256": "48139aff00ede4fe5b831174b81ec7c14e26ae8eb52afd3b900a8599125228f9",
+      "evidence_sha256": "bc114e22623332324978b324cbdf693686b66eb8e2c3cc5736dd362176154a68",
+      "resources": "4793d5345b97def963a7183e6839e66b297fab0a22d044b3cfe02d450b2b0dc5"
     }
   ]
 }
