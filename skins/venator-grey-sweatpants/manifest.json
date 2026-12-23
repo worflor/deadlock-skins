@@ -116,7 +116,9 @@
         "identical": 0
       },
       "proven_on": [
-        6913
+        6913,
+        6940,
+        6942
       ],
       "pending_on": []
     }
@@ -131,6 +133,28 @@
       "crc32": "d0f5dabf",
       "sha256": "dd65e505ee1ac37ff23e53f3e25111a93aa6182fe72115424ea181ca20b31ced",
       "evidence_sha256": "0ddd6c0b5a813bdac52f0a65297be356ff7f21f062f2a0eb635bc2e268af0898",
+      "resources": "e61855df9a9773bfb6138e15ca653f921f247e48927ccf023ea79ca57114445c"
+    },
+    {
+      "build": 6940,
+      "date": "2026-12-23",
+      "proof": "1a2f607f8999a6d0",
+      "owner": "venator_grey_sweatpants",
+      "file": "pak16_dir.vpk",
+      "crc32": "d0f5dabf",
+      "sha256": "dd65e505ee1ac37ff23e53f3e25111a93aa6182fe72115424ea181ca20b31ced",
+      "evidence_sha256": "c8aa3560448480602a00b20d24e7459878a54466de2b2135063f1bd454cb0d36",
+      "resources": "e61855df9a9773bfb6138e15ca653f921f247e48927ccf023ea79ca57114445c"
+    },
+    {
+      "build": 6942,
+      "date": "2026-12-23",
+      "proof": "93d865d9b33df2eb",
+      "owner": "venator_grey_sweatpants",
+      "file": "pak16_dir.vpk",
+      "crc32": "d0f5dabf",
+      "sha256": "dd65e505ee1ac37ff23e53f3e25111a93aa6182fe72115424ea181ca20b31ced",
+      "evidence_sha256": "68d90b1b1e30519418ab5d43af11606c3ec1f3fbca60ef1417cd6585d1397837",
       "resources": "e61855df9a9773bfb6138e15ca653f921f247e48927ccf023ea79ca57114445c"
     }
   ]

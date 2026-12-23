@@ -135,7 +135,9 @@
       },
       "proven_on": [
         6909,
-        6913
+        6913,
+        6940,
+        6942
       ],
       "pending_on": []
     }
@@ -183,6 +185,28 @@
       "crc32": "3dd2f5bc",
       "sha256": "eee01614e6ced1c0987ec1f2857ac2a47d7d207f964d95865d59203d557468fc",
       "evidence_sha256": "34ecf364b3a86f4caa9328ab8e33de86608a6cf117088db8c66967d78eb43d60",
+      "resources": "b092af00d0158bb3d3c4089b048583d9412dc1702809fcf5ff1e2d261f478c3b"
+    },
+    {
+      "build": 6940,
+      "date": "2026-12-23",
+      "proof": "e396c7f58db95ecc",
+      "owner": "baba_coven_hotline",
+      "file": "pak09_dir.vpk",
+      "crc32": "3dd2f5bc",
+      "sha256": "eee01614e6ced1c0987ec1f2857ac2a47d7d207f964d95865d59203d557468fc",
+      "evidence_sha256": "eff180879b18bd13ac3be07095ee78a14b0bb97531129b491535a3dc51f2f0cc",
+      "resources": "b092af00d0158bb3d3c4089b048583d9412dc1702809fcf5ff1e2d261f478c3b"
+    },
+    {
+      "build": 6942,
+      "date": "2026-12-23",
+      "proof": "dcbc42646adc720b",
+      "owner": "baba_coven_hotline",
+      "file": "pak09_dir.vpk",
+      "crc32": "3dd2f5bc",
+      "sha256": "eee01614e6ced1c0987ec1f2857ac2a47d7d207f964d95865d59203d557468fc",
+      "evidence_sha256": "b7b9dc10e2ef3dfa9609d54caf7d5155e530329bcfd087e98379151b988c3040",
       "resources": "b092af00d0158bb3d3c4089b048583d9412dc1702809fcf5ff1e2d261f478c3b"
     }
   ]
