@@ -263,7 +263,8 @@
         6909,
         6913,
         6940,
-        6942
+        6942,
+        6947
       ],
       "pending_on": []
     }
@@ -373,6 +374,17 @@
       "crc32": "599446fd",
       "sha256": "06efeb1c0f3b52aec88511a58e33bc4c5de1298b599358e270b8c39046ac695c",
       "evidence_sha256": "4ef57254cb73b7d1964c2fefeb541cc96ea6e066036d3304cefd0c91c115ba12",
+      "resources": "b248d9bb1a175fb44adf5c443187a8b5fd097090dca1f21c6d8859fef0bc8510"
+    },
+    {
+      "build": 6947,
+      "date": "2026-12-23",
+      "proof": "28ff19782ad667a0",
+      "owner": "loops_viscous",
+      "file": "pak20_dir.vpk",
+      "crc32": "599446fd",
+      "sha256": "06efeb1c0f3b52aec88511a58e33bc4c5de1298b599358e270b8c39046ac695c",
+      "evidence_sha256": "b454dacb01742fe9939148fe73ad3bb846f3bc6fc87e4ac2de5c234d24a0d8c2",
       "resources": "b248d9bb1a175fb44adf5c443187a8b5fd097090dca1f21c6d8859fef0bc8510"
     }
   ]

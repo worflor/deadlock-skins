@@ -93,7 +93,8 @@
       },
       "proven_on": [
         6916,
-        6942
+        6942,
+        6947
       ],
       "pending_on": []
     }
@@ -118,6 +119,17 @@
       "crc32": "cdbde17a",
       "sha256": "596d021e6135a7d9b1f744ab8789c2723d53af19bf88bc2e5696be99f16b4163",
       "evidence_sha256": "69e4b80537f5dd00b1a6f71d3d5311f3f1d614c05f40318ba071215ed012c7db"
+    },
+    {
+      "build": 6947,
+      "date": "2026-12-23",
+      "proof": "32c5dc433bdfa733",
+      "owner": "fazclair_light_stick",
+      "file": "pak21_dir.vpk",
+      "crc32": "cdbde17a",
+      "sha256": "596d021e6135a7d9b1f744ab8789c2723d53af19bf88bc2e5696be99f16b4163",
+      "evidence_sha256": "9c50a6b0438dc0d8fbbce2c74e4dff32644ebb6a6d2b93bf3b8c67cf779763a1",
+      "resources": "e9f01b9250ee32f5e0e4721a25342a077ecaa574d196d3af9eece78e72a8a325"
     }
   ]
 }

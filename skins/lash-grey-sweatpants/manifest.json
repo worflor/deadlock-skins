@@ -434,7 +434,8 @@
       "proven_on": [
         6913,
         6940,
-        6942
+        6942,
+        6947
       ],
       "pending_on": []
     }
@@ -556,6 +557,17 @@
       "crc32": "ec5c87d0",
       "sha256": "cba9ceebf5dcc9eaf335c649479c7b17a0816af63244c0978cd82dbf6d0ae14f",
       "evidence_sha256": "b3e3221a1dbd34cc09c40c777f7e29fef144db88b5bc193b6d31f7230bb35b58",
+      "resources": "d3fd4942436df982545a2d92c462dc2932dc4b255242593a0c25fff90fa886ca"
+    },
+    {
+      "build": 6947,
+      "date": "2026-12-23",
+      "proof": "5a6aa3493ab8ef1b",
+      "owner": "lash_grey_sweatpants",
+      "file": "pak10_dir.vpk",
+      "crc32": "ec5c87d0",
+      "sha256": "cba9ceebf5dcc9eaf335c649479c7b17a0816af63244c0978cd82dbf6d0ae14f",
+      "evidence_sha256": "3223145ec22fdf3b8354b29541beda01f4989350c215c302b3867511f945590f",
       "resources": "d3fd4942436df982545a2d92c462dc2932dc4b255242593a0c25fff90fa886ca"
     }
   ]
