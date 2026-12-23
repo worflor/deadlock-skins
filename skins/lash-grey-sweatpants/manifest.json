@@ -45,10 +45,16 @@
       "the-chair-routine.jpg": "blender",
       "lash-admiring-the-glass.jpg": "game",
       "lash-flog.jpg": "game",
-      "lash-grapple.jpg": "game"
+      "lash-grapple.jpg": "game",
+      "cold-shoulder.jpg": "blender",
+      "the-hold.jpg": "blender",
+      "the-chair-studio.jpg": "blender"
     },
     "pictures": [
       "cover.jpg",
+      "cold-shoulder.jpg",
+      "the-hold.jpg",
+      "the-chair-studio.jpg",
       "lash-admiring-the-glass.jpg",
       "center-stage-routine.jpg",
       "lash-flog.jpg",
@@ -63,11 +69,8 @@
       "lash-ground-strike.jpg",
       "lash-death-slam.jpg",
       "center-stage-studio.jpg",
-      "cold-shoulder.jpg",
       "glass-act.jpg",
       "make-it-rain-studio.jpg",
-      "the-chair-studio.jpg",
-      "the-hold.jpg",
       "the-hold-banner.jpg",
       "turned.jpg"
     ]
