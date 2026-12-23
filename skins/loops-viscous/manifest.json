@@ -45,18 +45,22 @@
       "in-game-cube.jpg": "game",
       "in-game-goo-ball.jpg": "game",
       "face-lead.jpg": "blender",
-      "dispenser.jpg": "blender"
+      "dispenser.jpg": "blender",
+      "in-game-run.jpg": "game",
+      "in-game-tail.jpg": "game"
     },
     "pictures": [
       "meme-wide.jpg",
-      "in-game-hero-fire.jpg",
+      "in-game-run.jpg",
       "face-lead.jpg",
       "in-game-goo-ball.jpg",
       "in-game-puddle-punch.jpg",
       "hero-showcase.jpg",
       "goo-ball-studio.jpg",
+      "in-game-hero-fire.jpg",
       "in-game-splatter.jpg",
       "in-game-cube.jpg",
+      "in-game-tail.jpg",
       "dispenser.jpg"
     ],
     "archived_pictures": [
@@ -267,6 +271,56 @@
         6947
       ],
       "pending_on": []
+    },
+    {
+      "version": "1.0.4",
+      "date": "2026-12-23",
+      "build": "release9",
+      "built_for": 6950,
+      "components": [
+        {
+          "id": "loops-viscous",
+          "name": "Lööps Viscous",
+          "description": "Viscous skin: the cat, milk, kit, dispenser, VFX, HUD art, sounds and animations. Cosmetic only.",
+          "order": 0,
+          "optional": false,
+          "pak": "pak20_dir.vpk",
+          "slot": 20,
+          "sha256": "153a26dd0ddab50a5352c1a01b086140a50d47ada7b03e63e25b6a9a138cac98",
+          "size": 68229908
+        }
+      ],
+      "scenes": [
+        "viscous"
+      ],
+      "previews": [
+        "01-cover.jpg",
+        "02-the-cat.png",
+        "03-viscous-hero.png",
+        "04-puddle-punch.png",
+        "05-splatter.png",
+        "06-cube.png",
+        "07-goo-ball.png",
+        "08-hud-portrait.png"
+      ],
+      "asset": {
+        "tag": "loops-viscous-1.0.4",
+        "name": "LoopsViscous_1.0.4.zip",
+        "url": "https://github.com/worflor/deadlock-skins/releases/download/loops-viscous-1.0.4/LoopsViscous_1.0.4.zip",
+        "size": 43498301,
+        "sha256": "027c4223579d1272cb3670a7dc9e9387474867b75c4500a671664784768c7cf6"
+      },
+      "served": "https://woflo.dev/deadlock-skins/files/LoopsViscous_1.0.4.zip",
+      "valve_check": {
+        "baseline_build": 6950,
+        "files": 499,
+        "listing_sha256": "504233b1a86149135bde00aee01d35256fc5fc4455a965e9eb53cb0c9d960f53",
+        "identical": 0
+      },
+      "proven_on": [
+        6950
+      ],
+      "pending_on": []
     }
   ],
   "proofs": [
@@ -386,6 +440,17 @@
       "sha256": "06efeb1c0f3b52aec88511a58e33bc4c5de1298b599358e270b8c39046ac695c",
       "evidence_sha256": "b454dacb01742fe9939148fe73ad3bb846f3bc6fc87e4ac2de5c234d24a0d8c2",
       "resources": "b248d9bb1a175fb44adf5c443187a8b5fd097090dca1f21c6d8859fef0bc8510"
+    },
+    {
+      "build": 6950,
+      "date": "2026-12-23",
+      "proof": "78a6d8dda0c04ebd",
+      "owner": "loops_viscous",
+      "file": "pak20_dir.vpk",
+      "crc32": "590f883f",
+      "sha256": "153a26dd0ddab50a5352c1a01b086140a50d47ada7b03e63e25b6a9a138cac98",
+      "evidence_sha256": "c429321d693c69f607290afdd1f92f7b24d58a672e95db8b605112eb8d530fce",
+      "resources": "32d662e29a53430db1cb6043d16b603f09fd488c71f96f8afc71dc83df4248ab"
     }
   ]
 }
