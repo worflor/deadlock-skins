@@ -261,7 +261,9 @@
       },
       "proven_on": [
         6909,
-        6913
+        6913,
+        6940,
+        6942
       ],
       "pending_on": []
     }
@@ -349,6 +351,28 @@
       "crc32": "599446fd",
       "sha256": "06efeb1c0f3b52aec88511a58e33bc4c5de1298b599358e270b8c39046ac695c",
       "evidence_sha256": "9cdbb8c8b9b72ac542cb7d1805d19047956dc57aff584dea0895c21610297ed1",
+      "resources": "b248d9bb1a175fb44adf5c443187a8b5fd097090dca1f21c6d8859fef0bc8510"
+    },
+    {
+      "build": 6940,
+      "date": "2026-12-23",
+      "proof": "a9b74623a661a784",
+      "owner": "loops_viscous",
+      "file": "pak20_dir.vpk",
+      "crc32": "599446fd",
+      "sha256": "06efeb1c0f3b52aec88511a58e33bc4c5de1298b599358e270b8c39046ac695c",
+      "evidence_sha256": "c511f656d8a3882dfb4de4a55c6e148b9c1c4a8785c49568954f6db79a0656a2",
+      "resources": "b248d9bb1a175fb44adf5c443187a8b5fd097090dca1f21c6d8859fef0bc8510"
+    },
+    {
+      "build": 6942,
+      "date": "2026-12-23",
+      "proof": "2d2a4daac73ea0c3",
+      "owner": "loops_viscous",
+      "file": "pak20_dir.vpk",
+      "crc32": "599446fd",
+      "sha256": "06efeb1c0f3b52aec88511a58e33bc4c5de1298b599358e270b8c39046ac695c",
+      "evidence_sha256": "4ef57254cb73b7d1964c2fefeb541cc96ea6e066036d3304cefd0c91c115ba12",
       "resources": "b248d9bb1a175fb44adf5c443187a8b5fd097090dca1f21c6d8859fef0bc8510"
     }
   ]

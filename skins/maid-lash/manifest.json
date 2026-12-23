@@ -412,7 +412,8 @@
         "identical": 0
       },
       "proven_on": [
-        6913
+        6913,
+        6942
       ],
       "pending_on": []
     }
@@ -633,6 +634,16 @@
       "sha256": "f9db48770f80db1434ae316398a07ab1d0c28e64c7ca7fd263931c5c83dbec70",
       "evidence_sha256": "a16382d7a9b10cb8ef212a5b68703fa94da83c47d740a5609543289698e4d435",
       "resources": "c50b722fa7e7b3f7b8c4cc697ed53150982cafd8e2f487af16ef14ddc2fa8486"
+    },
+    {
+      "build": 6942,
+      "date": "2026-12-23",
+      "proof": "3f961a89f3eb9b15",
+      "owner": "maid_lash",
+      "file": "pak10_dir.vpk",
+      "crc32": "30edd299",
+      "sha256": "f9db48770f80db1434ae316398a07ab1d0c28e64c7ca7fd263931c5c83dbec70",
+      "evidence_sha256": "dbdea40305ff68768f912089dfcd5a6e20e09b4647e7d18e1c401addf211eb3a"
     }
   ]
 }
