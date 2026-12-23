@@ -47,7 +47,8 @@
       "holy-card.jpg": "blender",
       "chapel.jpg": "viewer",
       "hero-select.jpg": "game",
-      "back.jpg": "game"
+      "back.jpg": "game",
+      "portraits.jpg": "blender"
     },
     "pictures": [
       "lead-off-duty.webp",
@@ -56,6 +57,7 @@
       "checking-the-ash.jpg",
       "venator-running.jpg",
       "ghost-gun.jpg",
+      "portraits.jpg",
       "sacred-heart.jpg",
       "knockback.jpg",
       "off-duty.jpg",
@@ -122,6 +124,59 @@
         6947
       ],
       "pending_on": []
+    },
+    {
+      "version": "1.0.1",
+      "date": "2026-12-23",
+      "build": "48",
+      "built_for": 6950,
+      "components": [
+        {
+          "id": "venator-grey-sweatpants",
+          "name": "Venator in nothing but grey sweatpants",
+          "description": "Venator skin: the body, the sweatpants, the smoke guns, ember and ash effects and his animations. Cosmetic only.",
+          "order": 0,
+          "optional": false,
+          "pak": "pak16_dir.vpk",
+          "slot": 16,
+          "sha256": "7bdf3fe62417667497b1284d5818f961e05d652fe9520db6a543f3d1310f37d0",
+          "size": 118090783
+        }
+      ],
+      "scenes": [],
+      "previews": [
+        "01-cover.jpg",
+        "02-ingame-run.jpg",
+        "03-checking-the-ash.jpg",
+        "04-ingame-ghost-gun.jpg",
+        "05-ingame-off-duty.jpg",
+        "06-ingame-knockback.jpg",
+        "07-ingame-crouched.jpg",
+        "08-ingame-weapon-swap.jpg",
+        "09-sacred-heart.jpg",
+        "10-holy-card.jpg",
+        "11-chapel.jpg",
+        "12-ingame-hero-select.jpg",
+        "13-ingame-back.jpg"
+      ],
+      "asset": {
+        "tag": "venator-grey-sweatpants-1.0.1",
+        "name": "VenatorGreySweatpants_1.0.1.zip",
+        "url": "https://github.com/worflor/deadlock-skins/releases/download/venator-grey-sweatpants-1.0.1/VenatorGreySweatpants_1.0.1.zip",
+        "size": 67658801,
+        "sha256": "47b51682815541c64c019494b736639cab10931fcfd7a06a84161b14156e9d5c"
+      },
+      "served": "https://woflo.dev/deadlock-skins/files/VenatorGreySweatpants_1.0.1.zip",
+      "valve_check": {
+        "baseline_build": 6950,
+        "files": 239,
+        "listing_sha256": "9f34523b8e8e89494a4dcc8cd2de68a246503ee514952b4777adc700e22a3837",
+        "identical": 0
+      },
+      "proven_on": [
+        6950
+      ],
+      "pending_on": []
     }
   ],
   "proofs": [
@@ -168,6 +223,17 @@
       "sha256": "dd65e505ee1ac37ff23e53f3e25111a93aa6182fe72115424ea181ca20b31ced",
       "evidence_sha256": "84d7b898ab4036a1c81019a45e15ad6d3d01dd29a09348eb6344b59fc94824a2",
       "resources": "e61855df9a9773bfb6138e15ca653f921f247e48927ccf023ea79ca57114445c"
+    },
+    {
+      "build": 6950,
+      "date": "2026-12-23",
+      "proof": "c8ff035bcb5e1bd6",
+      "owner": "venator_grey_sweatpants",
+      "file": "pak16_dir.vpk",
+      "crc32": "a07250e5",
+      "sha256": "7bdf3fe62417667497b1284d5818f961e05d652fe9520db6a543f3d1310f37d0",
+      "evidence_sha256": "7e5db5a25c44b3e2703e124356b8206a51a3ab5e901b089214316fc953e871b3",
+      "resources": "e148fcecd4aea2b282bb13b4af1ea282ffa5450f732ac6253232dd862ee10a32"
     }
   ]
 }
