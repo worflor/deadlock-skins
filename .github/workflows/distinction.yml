@@ -1,6 +1,7 @@
 # Does the front page's distinction (store.py distinction_html) still read true? Every half hour `store.py watch` compares
 # what the store serves with DMM's source directory, and starts the store's pipe only when the line would change: a
 # dirty flag, not a timer. It is its own workflow because a job skipped inside store.yml would skip the deploy after it.
+# The count it read also goes on the `stats` branch (tools/additions.py), which nothing deploys.
 name: distinction
 
 on:
@@ -9,7 +10,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write  # to push the stats branch
   actions: write  # to start store.yml
 
 concurrency:
@@ -28,9 +29,23 @@ jobs:
           python-version: "3.11"
       - id: watch
         name: Does the distinction still read true?
-        run: python tools/store.py watch
+        run: python tools/store.py watch --standing "$RUNNER_TEMP/standing.json"
       - name: Rebuild and deploy the store
         if: steps.watch.outputs.stale == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run store.yml --ref main --repo "$GITHUB_REPOSITORY"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: stats
+          path: stats
+      - name: Keep the count
+        run: |
+          python tools/additions.py record --standing "$RUNNER_TEMP/standing.json" --into stats
+          cd stats
+          git add -A
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "$(tail -n 1 additions.csv | cut -d, -f2) additions"
+          git push -q origin HEAD:stats

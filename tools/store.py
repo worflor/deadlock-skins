@@ -6,7 +6,7 @@
     python tools/store.py guard   --base REV [--head REV] --event FILE
     python tools/store.py gate    --event FILE
     python tools/store.py smoke   [--base-url URL] [--tries N]
-    python tools/store.py watch   [--base-url URL]
+    python tools/store.py watch   [--base-url URL] [--standing FILE]
     python tools/store.py record  --mod ID --zip FILE --baseline FILE [--write]
     python tools/store.py proofs  --mod ID --ledger proofs.tsv [--write]
     python tools/store.py magician
@@ -1995,15 +1995,19 @@ def stale_reason(shown, now):
 
 def cmd_watch(args):
     """Between builds, every half hour: does the front page's distinction still read true? Prints why not, and says
-    stale=true or stale=false to GitHub's step output when it runs there, so the pipe rebuilds only when it must."""
-    o = parse(args, ["--base-url"])
+    stale=true or stale=false to GitHub's step output when it runs there, so the pipe rebuilds only when it must.
+    --standing keeps what the directory said, for tools/additions.py; a directory that is down leaves no file."""
+    o = parse(args, ["--base-url", "--standing"])
     spec = store_spec()
+    now = directory_standing(spec)
+    if o["--standing"] and now:
+        Path(o["--standing"]).write_text(dump_json(now), encoding="utf-8", newline="\n")
     base = (o["--base-url"] or spec["base_url"]).rstrip("/") + "/"
     reason = None
     try:
         with http(base + DISTINCTION_FILE, timeout=20) as r:
             shown = json.load(r)["standing"]
-        reason = stale_reason(shown, directory_standing(spec))
+        reason = stale_reason(shown, now)
     except urllib.error.HTTPError as e:
         if e.code == 404:
             reason = f"the store does not serve {DISTINCTION_FILE} yet"
