@@ -62,7 +62,9 @@ QUALITY_STEP = 4
 QUALITY_MAX = 92
 # How far a decoded loop may stray from its frames: the worst 16 px block's mean difference, in 8-bit levels. A loop
 # of whole frames measures 7 or 8 here, from the grain and the quality; a seam where libwebp's own animation encoder
-# patched part of a frame measured 14, and ghosts from its patches piling up 62.
+# patched part of a frame measured 14, and ghosts from its patches piling up 62. Very fine detail (Maid Lash's frills)
+# can cost a frame sent whole that much by itself, so a block past it still passes if it is within DRIFT of what the
+# whole frame at the loop's quality gives there: that is the codec's price, and no patch of ours left it (see ghosts).
 MAX_BLOCK = 10
 # The second gate, beside MAX_BLOCK: the decoded loop's worst smear (see SMEAR). Both must hold, so it can only refuse
 # a loop, never let through one MAX_BLOCK would not. Old encodes with plainly stale blocks of light that MAX_BLOCK
@@ -473,12 +475,16 @@ def replenish(frames, durs, quality, method=6):
     return mux((w, h), out)
 
 
-def ghosts(data, frames, durs):
+def ghosts(data, frames, durs, quality=None):
     """How far the decoded loop strays from the frames it was made from: the worst 16 px block's mean difference over
     every frame, in 8-bit levels. libwebp merges a frame into the one before when they come out the same, so frames
-    are matched by time."""
+    are matched by time.
+
+    With QUALITY, the loop's own, a block past MAX_BLOCK counts as MAX_BLOCK when the frame sent whole at that quality
+    strays as far there (within DRIFT): dense detail costs that much however it is sent, and it is not a ghost."""
     starts = [sum(durs[:i]) for i in range(len(durs))]
     worst, t = 0, 0
+    price = {}
     with Image.open(io.BytesIO(data)) as im:
         cells = (max(1, im.width // 16), max(1, im.height // 16))
         for i in range(im.n_frames):
@@ -486,7 +492,13 @@ def ghosts(data, frames, durs):
             shown = im.convert("RGB")
             k = max(j for j, s in enumerate(starts) if s <= t)
             diff = ImageChops.difference(shown, frames[k]).convert("L").resize(cells, Image.BOX)
-            worst = max(worst, diff.getextrema()[1])
+            off = diff.getextrema()[1]
+            if off > MAX_BLOCK and quality is not None:
+                if k not in price:
+                    whole = still(frames[k], quality)[1]
+                    price[k] = ImageChops.difference(whole, frames[k]).convert("L").resize(cells, Image.BOX).tobytes()
+                off = max(min(e, MAX_BLOCK) if e <= p + DRIFT else e for e, p in zip(diff.tobytes(), price[k]))
+            worst = max(worst, off)
             t += im.info.get("duration", 0)
     return worst
 
@@ -578,7 +590,7 @@ def moving_lead(folder, dst, focus=0.5, fps=None, hold=None, boomerang=None, say
                          "calm it, or denoise the frames. Nothing was written")
     q, data = found
     frames = moving_frames(job[0], focus, width)
-    off, smear = ghosts(data, frames, durs), smeared(data, frames, durs)
+    off, smear = ghosts(data, frames, durs, q), smeared(data, frames, durs)
     say(f"  decoded back: worst block {off} levels off, worst smear {smear}")
     if len(data) > MOVING_BUDGET or off > MAX_BLOCK or smear > MAX_SMEAR:
         raise SystemExit(f"the loop decodes {off} levels off its frames with a smear of {smear} (the most is "

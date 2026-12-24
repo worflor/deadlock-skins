@@ -170,6 +170,19 @@ class Lead(unittest.TestCase):
         self.assertGreater(lead.ghosts(data, frames[::-1], durs), lead.MAX_BLOCK,
                            "a loop that shows other pictures than its frames is caught")
 
+    def test_dense_detail_is_not_a_ghost_and_a_stale_block_in_it_is(self):
+        # Texture so fine that a frame sent whole strays past MAX_BLOCK: that is the codec's price, not a ghost. A
+        # block of that texture showing the wrong picture is still caught.
+        frame = Image.new("RGB", (160, 96))
+        frame.putdata([((x * 97 + y * 57) % 256, (x * 31 + y * 151) % 256, (x * 199 + y * 23) % 256)
+                       for y in range(96) for x in range(160)])
+        whole = lead.mux((160, 96), [[0, 0, 160, 96, 500, False, lead.still(frame, 60)[0]]])
+        self.assertGreater(lead.ghosts(whole, [frame], [500]), lead.MAX_BLOCK, "the texture is as hard as it must be")
+        self.assertLessEqual(lead.ghosts(whole, [frame], [500], 60), lead.MAX_BLOCK)
+        meant = frame.copy()
+        meant.paste(ImageChops.invert(frame.crop((48, 32, 64, 48))), (48, 32))
+        self.assertGreater(lead.ghosts(whole, [meant], [500], 60), lead.MAX_BLOCK, "a stale block is still a ghost")
+
     def test_what_stands_still_is_sent_once(self):
         # A grained still set with one small square moving: after the first frame only the square's corner of the
         # picture is ever sent, a few hundred bytes a frame.
