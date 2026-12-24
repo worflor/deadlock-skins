@@ -257,7 +257,8 @@ def front_block(spec, root=None):
 
 def directory_standing(spec, offline=False):
     """Where this store stands in DMM's source directory, read once a build: {rank, tied, adds, sources, checked}, rank
-    counted as in sport (two sources level on adds share a rank, and the next one down skips it). None offline, or when
+    counted as in sport (two sources level on adds share a rank, and the next one down skips it), and what only
+    tools/additions.py keeps: {all_adds, best_other, mods, verified}. None offline, or when
     the directory cannot be read: the front page then says nothing rather than guess."""
     if offline:
         return None
@@ -266,14 +267,17 @@ def directory_standing(spec, offline=False):
             entries = json.load(r)["entries"]
         adds = [int(e["addCount"]) for e in entries]
         # By address as well as id: nothing stops another site from calling its source by the same id.
-        (mine,) = [int(e["addCount"]) for e in entries if e["sourceId"] == spec["source_id"]
-                   and e["descriptorUrl"] == spec["base_url"] + "dmm-source.json"]
+        (entry,) = [e for e in entries if e["sourceId"] == spec["source_id"]
+                    and e["descriptorUrl"] == spec["base_url"] + "dmm-source.json"]
+        mine = int(entry["addCount"])
     except (urllib.error.URLError, OSError, ValueError, KeyError, TypeError) as e:
         say(f"directory: not read ({e}); the front page says nothing about it")
         return None
     standing = {"rank": 1 + sum(1 for n in adds if n > mine), "tied": sum(1 for n in adds if n == mine) > 1,
                 "adds": mine, "sources": len(adds),
-                "checked": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")}
+                "checked": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+                "all_adds": sum(adds), "best_other": max((int(e["addCount"]) for e in entries if e is not entry), default=0),
+                "mods": entry.get("modCount"), "verified": entry.get("verified")}
     say(f"directory: #{standing['rank']}{' (tied)' if standing['tied'] else ''} of {standing['sources']}, "
         f"{mine} additions")
     return standing
@@ -1383,7 +1387,9 @@ def finish_listings(spec, mods, out, home):
         (site / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(p, site / rel)
         files.add(rel)
-    (site / DISTINCTION_FILE).write_text(dump_json({"standing": spec.get("_standing")}), encoding="utf-8", newline="\n")
+    shown = spec.get("_standing")
+    shown = shown and {k: shown[k] for k in ("rank", "tied", "adds", "sources", "checked")}
+    (site / DISTINCTION_FILE).write_text(dump_json({"standing": shown}), encoding="utf-8", newline="\n")
     files.add(DISTINCTION_FILE)
     for m in mods:
         mid = m["id"]

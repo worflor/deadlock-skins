@@ -1023,6 +1023,7 @@ class Distinction(unittest.TestCase):
         finally:
             store.http = real
         self.assertEqual((s["rank"], s["tied"], s["adds"], s["sources"]), (2, True, 86, 4))
+        self.assertEqual((s["all_adds"], s["best_other"]), (265, 90))
         self.assertIsNone(store.directory_standing(self.SPEC, offline=True))
 
     def test_an_unreadable_directory_is_no_standing(self):

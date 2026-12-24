@@ -1,12 +1,14 @@
 """How the store grows in Deadlock Mod Manager: keeps every count the watcher sees, and draws it.
 
-    python tools/additions.py record --standing FILE --into DIR [--mods DIR]
+    python tools/additions.py record --standing FILE --into DIR [--since TIME] [--mods DIR]
     python tools/additions.py draw --into DIR [--mods DIR]
 
 DIR is a checkout of the `stats` branch, which nothing deploys: additions.csv (the record), additions.svg and README.md
 (drawn from it). `record` takes the standing `store.py watch` just read, so it asks DMM nothing of its own, and adds a
-row when the count, the rank or the number of sources moved, or when it is the first look of the day. Between two rows
-nothing moved. Times are UTC in the record; days are the store's own (ZONE) on the chart.
+row when anything about this store or the number of sources moved (MOVES), or when it is the first look of the day.
+Between two rows every look read the same. The totals beside it are as they stood at that look; they add no rows of
+their own. Times are UTC in the record; days are the store's own (ZONE) on the chart. Nothing in the record can be
+asked for later: DMM keeps the present only. What can be worked out from it (pace, days, places) is not stored.
 
 Python 3.11 or later, standard library only.
 """
@@ -19,10 +21,23 @@ import sys
 from zoneinfo import ZoneInfo
 
 ZONE = ZoneInfo("America/Toronto")
-FIELDS = ["time", "additions", "rank", "sources"]
+# A column added later goes at the end, and older rows read as empty there.
+FIELDS = ["time", "since", "additions", "rank", "tied", "sources", "all_additions", "best_other", "mods", "verified"]
+MOVES = ["additions", "rank", "tied", "sources", "mods", "verified"]
+COLUMNS = """\
+| `time` | When the row was read, UTC. DMM's own answer can be five minutes old. |
+| `since` | The look before it. The change happened between the two. |
+| `additions` | Copies of DMM that have ever added the store. Each counts once, and removing the store does not take it back. |
+| `rank`, `tied` | Place among the listed sources, and whether it is shared (1) or not (0). |
+| `sources` | Sources listed. |
+| `all_additions` | Additions of every listed source together, this one included. |
+| `best_other` | The most additions any other source has. |
+| `mods` | Mods DMM counts here. |
+| `verified` | DMM's Verified badge: 1 or 0. |"""
 RECENT = 28  # days shown as columns
 WEEK = 7
 UNSEEN = datetime.timedelta(hours=36)  # a longer gap than this was not watched, and is drawn dashed
+SILENT = datetime.timedelta(hours=48)
 ROUND = (100, 250, 500, 1000, 2500, 5000, 10000)
 
 
@@ -30,7 +45,7 @@ def read(path):
     if not os.path.exists(path):
         return []
     with open(path, encoding="utf-8", newline="") as f:
-        return list(csv.DictReader(f))
+        return [{k: r.get(k) or "" for k in FIELDS} for r in csv.DictReader(f)]
 
 
 def when(row):
@@ -41,11 +56,18 @@ def day(row):
     return when(row).astimezone(ZONE).date()
 
 
-def observed(standing):
-    t = datetime.datetime.fromisoformat(standing["checked"]).astimezone(datetime.timezone.utc)
-    rank = f"{standing['rank']}{'=' if standing['tied'] else ''}"  # 2= is a shared second place
-    return {"time": t.strftime("%Y-%m-%dT%H:%M:%SZ"), "additions": str(standing["adds"]), "rank": rank,
-            "sources": str(standing["sources"])}
+def stamp(text):
+    return datetime.datetime.fromisoformat(text).astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def observed(standing, rows=(), since=""):
+    """STANDING as a row. SINCE is the look before this one; never earlier than the last row, which was a look too."""
+    seen = max([stamp(t) for t in (since, *(r["time"] for r in rows[-1:])) if t], default="")
+    cell = lambda v: "" if v is None else str(int(v))
+    return {"time": stamp(standing["checked"]), "since": seen, "additions": cell(standing["adds"]),
+            "rank": cell(standing["rank"]), "tied": cell(standing["tied"]), "sources": cell(standing["sources"]),
+            "all_additions": cell(standing.get("all_adds")), "best_other": cell(standing.get("best_other")),
+            "mods": cell(standing.get("mods")), "verified": cell(standing.get("verified"))}
 
 
 def worth_keeping(rows, new):
@@ -55,14 +77,18 @@ def worth_keeping(rows, new):
     last = rows[-1]
     if when(new) <= when(last):
         return False
-    return any(new[k] != last[k] for k in FIELDS[1:]) or day(new) != day(last)
+    return any(new[k] != last[k] for k in MOVES) or day(new) != day(last)
 
 
 def gains(rows):
     """{day: additions gained}, for each day whose own close and the day before's were both seen."""
-    close = {day(r): int(r["additions"]) for r in rows}
-    return {d: n - close[d - datetime.timedelta(days=1)] for d, n in close.items()
-            if d - datetime.timedelta(days=1) in close}
+    return {d: n for d, (n, took) in gained(rows).items() if took == 1}
+
+
+def gained(rows):
+    """{day: (additions, days they took)}: what each day seen added since the close before it."""
+    close = sorted({day(r): int(r["additions"]) for r in rows}.items())
+    return {d: (n - was, (d - before).days) for (before, was), (d, n) in zip(close, close[1:])}
 
 
 def pace(rows, days=WEEK):
@@ -195,7 +221,7 @@ def chart(rows):
 
 
 def page(rows, out_by_day):
-    got = gains(rows)
+    got = gained(rows)
     close = {day(r): r for r in rows}
     lines = ["# Store additions", "",
              "How many times the store has been added in Deadlock Mod Manager. It keeps itself, from the check that already "
@@ -205,13 +231,18 @@ def page(rows, out_by_day):
              "| Day | Total | New | Place | Out that day |", "|---|---:|---:|---|---|"]
     for d in sorted(set(close) | {x for x in out_by_day if day(rows[0]) <= x <= day(rows[-1])}, reverse=True):
         r = close.get(d)
-        place = f"#{r['rank'].replace('=', ' (tied)')} of {r['sources']}" if r and r["rank"] else ""
-        lines.append(f"| {short(d)} {d.year} | {r['additions'] if r else ''} | {format(got[d], '+') if d in got else ''} "
+        place = f"#{r['rank']}{' (tied)' if r['tied'] == '1' else ''} of {r['sources']}" if r and r["rank"] else ""
+        n, took = got.get(d, (None, 0))
+        new = "" if n is None else f"{n:+}" + (f" in {took} days" if took > 1 else "")
+        lines.append(f"| {short(d)} {d.year} | {r['additions'] if r else ''} | {new} "
                      f"| {place} | {', '.join(out_by_day.get(d, []))} |")
     reached = [(n, next((r for r in rows if int(r["additions"]) >= n), None)) for n in ROUND]
     reached = [f"{n:,} on {short(day(r))} {day(r).year}" for n, r in reached if r]
     if reached:
         lines += ["", "Round numbers: " + ", ".join(reached) + "."]
+    lines += ["", "## The record", "", "| Column | What it is |", "|---|---|", *COLUMNS.splitlines(), "",
+              "A row is written when something moved, and once a day when nothing did, so a missing day is a day nobody "
+              "looked. An empty cell was not kept at the time."]
     return "\n".join(lines) + "\n"
 
 
@@ -233,14 +264,19 @@ def main(argv):
     folder, mods = opt["--into"], opt.get("--mods", "skins")
     if argv[0] == "draw":
         return draw(folder, mods)
-    # No file: the directory could not be read this time, and a gap says so better than a guess.
-    if not os.path.exists(opt["--standing"]):
-        print("nothing to record")
-        return
-    with open(opt["--standing"], encoding="utf-8") as f:
-        new = observed(json.load(f))
     path = os.path.join(folder, "additions.csv")
     rows = read(path)
+    # No file: the directory could not be read this time, and a gap says so better than a guess. Two days of that is a
+    # changed answer or a store no longer listed, not a bad moment: fail for that one hour, so GitHub writes once or
+    # twice about it and not all day.
+    if not os.path.exists(opt["--standing"]):
+        print("nothing to record")
+        quiet = datetime.datetime.now(datetime.timezone.utc) - when(rows[-1]) if rows else datetime.timedelta()
+        if SILENT <= quiet < SILENT + datetime.timedelta(hours=1):
+            sys.exit("the directory has not been readable, or has not listed this store, for two days")
+        return
+    with open(opt["--standing"], encoding="utf-8") as f:
+        new = observed(json.load(f), rows, opt.get("--since", ""))
     if not worth_keeping(rows, new):
         print(f"still {new['additions']}")
         return
