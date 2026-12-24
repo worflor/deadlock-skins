@@ -12,7 +12,8 @@
     "footer": "theme/footer.html",
     "front": "theme/commissions.html",
     "add_source": {
-      "note": "Add the source once to see the skins and get updates in Deadlock Mod Manager."
+      "note": "Add the source once to see the skins and get updates in your mod manager.",
+      "shiv": true
     }
   },
   "commissions": {
