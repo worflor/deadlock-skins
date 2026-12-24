@@ -40,12 +40,17 @@ jobs:
           ref: stats
           path: stats
       - name: Keep the count
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          python tools/additions.py record --standing "$RUNNER_TEMP/standing.json" --into stats
+          # When the count was last looked at: a new one arrived between then and now.
+          since=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/distinction.yml/runs?status=success&per_page=1" \
+            --jq '.workflow_runs[0].run_started_at // empty' || true)
+          python tools/additions.py record --standing "$RUNNER_TEMP/standing.json" --since "$since" --into stats
           cd stats
           git add -A
           git diff --cached --quiet && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -q -m "$(tail -n 1 additions.csv | cut -d, -f2) additions"
+          git commit -q -m "$(tail -n 1 additions.csv | cut -d, -f3) additions"
           git push -q origin HEAD:stats
