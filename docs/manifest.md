@@ -124,7 +124,8 @@ boomerang suits a camera push or a light sweep.
 
 The hold frame is the cover: the loop opens on it, and it is the still that stands in where a picture cannot move
 (link previews, and people who asked their system for less motion), which Magician serves beside the loop. It still
-obeys everything above: subject in the middle band, no baked-in type.
+obeys everything above: subject in the middle band, no baked-in type. A loop made from a campaign still takes
+that picture's name and place, and the still leaves the gallery.
 
 `python tools/lead.py --frames <dir> <out.webp> [--focus X] [--fps N] [--hold FRAME:MS] [--boomerang]` makes it from
 rendered frames (Blender, Source 2 Viewer or in game; one numbered run like `frame_0001.png`, all one size,
