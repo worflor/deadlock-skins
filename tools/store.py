@@ -311,23 +311,33 @@ def distinction_rank(standing):
 
 def distinction_html(standing, history=()):
     """The distinction under the add-source button: one quiet line, there only while it is true. Off the top, or with no
-    standing to go by, it is nothing at all, and it comes back by itself. Nobody keeps it. HISTORY (additions_history)
-    draws the count's own climb into the number, which rolls over from the count before it (theme/woflo.css)."""
+    standing to go by, it is nothing at all, and it comes back by itself. Nobody keeps it. The place is what it says;
+    every so often a sheen crosses it and leaves the count there until the next one (theme/woflo.css). Under it, a
+    thank-you, with the count's own climb when HISTORY (additions_history) has one."""
     rank = distinction_rank(standing)
     if not rank:
         return ""
-    return (f'<p class="distinction"><span class="dist-rank">{rank}</span> '
-            f'<span class="dist-title">most-added independent DMM source</span>'
-            f'<span class="dist-sub">{count_html(standing, history)}</span></p>')
+    # DMM counts a copy when it adds the source and says nothing of removals, so the words are "adds", never "members".
+    # The stylesheet draws the count, so the page's own text, and a screen reader, have only the place.
+    return (f'<p class="distinction"><span class="dist-line"><span class="dist-place"><span class="dist-rank">{rank}</span> '
+            f'<span class="dist-title">most-added independent DMM source</span></span>'
+            f'<span class="dist-count" aria-hidden="true"><span class="dist-rank" data-say="{standing["adds"]}"></span> '
+            f'<span class="dist-title" data-say="adds so far"></span></span></span>'
+            f'<span class="dist-sub">{climb_svg(standing, history)}{HEART}<span>thanks to all of you</span></span></p>')
 
 
-def count_html(standing, history):
-    """What the distinction counts: the number alone, or with the climb to it when HISTORY has one."""
+HEART = ('<svg class="heart" viewBox="0 0 12 12" width="13" height="13" aria-hidden="true" focusable="false">'
+         + "".join(f'<path{c} d="M6 10.6C2.6 8.2 .9 6.3 .9 4.1C.9 2.4 2.2 1.2 3.7 1.2C4.7 1.2 5.5 1.7 6 2.5C6.5 1.7 7.3 1.2 '
+                   f'8.3 1.2C9.8 1.2 11.1 2.4 11.1 4.1C11.1 6.3 9.4 8.2 6 10.6Z"/>'
+                   for c in (' class="ghost cyan"', ' class="ghost red"', "")) + "</svg>")
+
+
+def climb_svg(standing, history):
+    """The count's climb over HISTORY to where it is now, as a small arrow; nothing when there is no climb to draw."""
     now = datetime.datetime.fromisoformat(standing["checked"])
-    points = [p for p in history if p[0] < now] + [(now, standing["adds"])]
-    drawn = additions.climb(points)
+    drawn = additions.climb([p for p in history if p[0] < now] + [(now, standing["adds"])])
     if not drawn:
-        return f'{standing["adds"]} source additions'
+        return ""
     line, tip = drawn
     ink = lambda i, colour, most: (
         f'<linearGradient id="climb-{i}" gradientUnits="userSpaceOnUse" x1="2" y1="0" x2="59" y2="0">'
@@ -337,18 +347,10 @@ def count_html(standing, history):
                              f'<path class="tip" d="{tip}"/></g>')
     star = lambda x, y, r, q: (f'<path class="spark" d="M{x} {y - r}Q{x + q} {y - q} {x + r} {y}Q{x + q} {y + q} {x} {y + r}'
                                f'Q{x - q} {y + q} {x - r} {y}Q{x - q} {y - q} {x} {y - r}Z"/>')
-    svg = ('<svg class="climb" viewBox="0 0 62 26" width="62" height="26" aria-hidden="true" focusable="false"><defs>'
-           + ink("w", "#F5F5F5", .72) + ink("c", "#0FF", .55) + ink("r", "#F33", .55) + "</defs>"
-           + pen("c", ' class="ghost cyan"') + pen("r", ' class="ghost red"') + pen("w")
-           + f'<path class="glint" pathLength="1" d="{line}"/>' + star(65, -4, 3, .5) + star(50, -3, 2, .3) + "</svg>")
-    count = str(standing["adds"])
-    was = str(next((n for _, n in reversed(points) if n < standing["adds"]), count)).rjust(len(count))
-    # The digits people see are drawn by the stylesheet, so the page's text has the number once.
-    digits = "".join(f'<i data-now="{a}"></i>' if a == b else f'<i class="roll" data-now="{a}" data-was="{b.strip()}"></i>'
-                     for a, b in zip(count, was))
-    since = points[0][0].astimezone(additions.ZONE).strftime("%B %Y")
-    return (f'{svg}<span><b><span class="sr">{count}</span><span class="count" aria-hidden="true">{digits}</span></b> '
-            f'source additions since {since}</span>')
+    return ('<svg class="climb" viewBox="0 0 62 26" width="62" height="26" aria-hidden="true" focusable="false"><defs>'
+            + ink("w", "#F5F5F5", .72) + ink("c", "#0FF", .55) + ink("r", "#F33", .55) + "</defs>"
+            + pen("c", ' class="ghost cyan"') + pen("r", ' class="ghost red"') + pen("w")
+            + f'<path class="glint" pathLength="1" d="{line}"/>' + star(65, -4, 3, .5) + star(50, -3, 2, .3) + "</svg>")
 
 
 def commissions_block(spec, root=None):
