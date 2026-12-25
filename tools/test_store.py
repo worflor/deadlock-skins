@@ -869,6 +869,25 @@ class Build(unittest.TestCase):
             self.assertEqual(c.exception.code, 2, bad)
 
 
+class Dates(unittest.TestCase):
+    """A bare date could be when a mod came out or when it last changed: the pages say which."""
+    CARD = '<article id="a"><span>Lash &middot; {} December</span></article><article id="b">Lash &middot; {} December</article>'
+
+    def say(self, page, releases):
+        return store.say_date(page, '<article id="b">', "</article>", [{"date": d} for d in releases],
+                              lambda d: f"{int(d[-2:])} December", "b")
+
+    def test_a_mod_with_an_update_says_updated_and_a_first_release_says_released(self):
+        page = self.CARD.format(23, 23)
+        self.assertEqual(self.say(page, ["2026-12-05", "2026-12-23"]), self.CARD.format(23, "updated 23"))
+        self.assertEqual(self.say(page, ["2026-12-23"]), self.CARD.format(23, "released 23"))
+
+    def test_a_page_the_generator_draws_differently_stops_the_build(self):
+        for page in (self.CARD.format(23, 22), "<p>no cards</p>"):
+            with self.assertRaises(SystemExit), unittest.mock.patch.object(store, "say"):
+                self.say(page, ["2026-12-23"])
+
+
 class Commissions(Fixture):
     """The front page's block under the add-source button, and store.json's one commissions setting."""
     BLOCK = '<details id="commissions" data-status="{commissions}"><summary>{commissions_strip}</summary></details>\n'

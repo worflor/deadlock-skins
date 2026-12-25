@@ -1425,6 +1425,19 @@ def teaser_media(m):
     return [base + ext(pics[0]), *(f"{base}-{os.path.splitext(p)[0]}{ext(p)}" for p in pics[1:])]
 
 
+def say_date(page, start, end, releases, long_date, where):
+    """Say what a listing's date is, in the part of PAGE from START to END: the generator prints the newest release's
+    date bare, and a player can't tell whether that is when the mod came out or when it last changed."""
+    i = page.find(start)
+    j = page.find(end, i)
+    day = long_date(releases[-1]["date"])
+    bare = f" &middot; {day}"
+    if i < 0 or j < 0 or page.count(bare, i, j) != 1:
+        die(f"{where}: the generator's date line has changed")
+    word = "updated" if len(releases) > 1 else "released"
+    return page[:i] + page[i:j].replace(bare, f" &middot; {word} {day}") + page[j:]
+
+
 def finish_listings(spec, mods, out, home):
     """Apply storefront presentation to the pages and catalog produced by the pinned generator."""
     module = importlib.util.spec_from_file_location("store_magician_source", os.path.join(home, "tools", "source.py"))
@@ -1441,6 +1454,12 @@ def finish_listings(spec, mods, out, home):
     shown = shown and {k: shown[k] for k in ("rank", "tied", "adds", "sources", "checked")}
     (site / DISTINCTION_FILE).write_text(dump_json({"standing": shown}), encoding="utf-8", newline="\n")
     files.add(DISTINCTION_FILE)
+    front_path = site / "index.html"
+    front = front_path.read_text(encoding="utf-8")
+    for m in released(mods):
+        front = say_date(front, f'<article class="card" id="{m["id"]}">', "</article>", m["releases"], source.long_date,
+                         f"the front page's {m['id']}")
+    front_path.write_text(front, encoding="utf-8", newline="\n")
     for m in mods:
         mid = m["id"]
         prefix = "teaser-" if m["status"] == "upcoming" else ""
@@ -1482,6 +1501,7 @@ def finish_listings(spec, mods, out, home):
                 else:
                     # Keep additional information such as an external distribution link.
                     page = page.replace(f"<p>{prior} ", "<p>", 1)
+            page = say_date(page, '<header class="top">', "</header>", m["releases"], source.long_date, mid)
             page_path.write_text(page, encoding="utf-8", newline="\n")
             continue
         manual = "<p>Every download is a zip you can also install by hand; its README says how.</p>"
