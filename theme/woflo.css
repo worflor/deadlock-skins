@@ -103,7 +103,51 @@ a.card-title:hover { text-decoration: none; text-shadow: var(--fringe); }
 .dist-rank { font-weight: 700; font-size: 1.05rem; letter-spacing: -0.01em; text-shadow: var(--fringe); }
 .dist-title { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
   color: rgb(var(--ink-rgb) / 0.82); }
-.dist-sub { flex-basis: 100%; font-size: 0.8rem; color: rgb(var(--ink-rgb) / 0.5); }
+.dist-sub { flex-basis: 100%; font-size: 0.8rem; color: rgb(var(--ink-rgb) / 0.5); display: flex; align-items: center; gap: 0.4rem;
+  margin-top: 0.1rem; }
+/* The count's climb (store.py count_html): the line draws itself up to the number, which rolls over from the count
+   before it. Then, every few seconds, a glint runs up the line and the colours part for a moment. */
+.dist-sub b { font-weight: 650; color: rgb(var(--ink-rgb) / 0.92); --rest: none; }
+.count { display: inline-flex; user-select: none; font-variant-numeric: tabular-nums; text-shadow: var(--rest);
+  animation: count-land 1000ms 1250ms ease-out, count-beat 6500ms 7750ms ease-out infinite; }
+.count i { font-style: normal; }
+.count i::after { content: attr(data-now); display: block; }
+.count .roll { position: relative; clip-path: inset(0 -4px); }
+.roll::before { content: attr(data-was); position: absolute; inset: 0; animation: roll-out 620ms 1230ms cubic-bezier(0.3, 0, 0.3, 1) both; }
+.roll::after { animation: roll-in 620ms 1230ms cubic-bezier(0.3, 1.25, 0.4, 1) both; }
+.roll:not(:last-child)::before, .roll:not(:last-child)::after { animation-delay: 1310ms; }
+.climb { flex: none; overflow: visible; margin: -5px 0 -5px -2px; transform: translateY(5px); }
+.climb g { fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.climb .line { stroke-dasharray: 1 2; animation: climb-draw 1100ms 300ms cubic-bezier(0.45, 0, 0.25, 1) backwards; }
+.climb .tip { animation: fadeUp 200ms 1250ms ease-out backwards; }
+.climb .ghost { --x: 1; transform: translateX(calc(var(--x) * 1px)); transition: translate 500ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  animation: climb-part 6500ms 1250ms cubic-bezier(0.3, 0.6, 0.3, 1) infinite; }
+.climb .cyan { --x: -1; }
+.climb .glint { fill: none; stroke: #FFFFFF; stroke-width: 2; stroke-linecap: round; stroke-dasharray: 0.09 3; opacity: 0;
+  animation: climb-glint 6500ms 6650ms linear infinite; }
+.climb .spark { fill: var(--ink); opacity: 0; transform-box: fill-box; transform-origin: center; animation: twinkle 1500ms 1350ms ease-in-out; }
+.climb .spark:last-child { animation-delay: 1700ms; }
+@media (hover: hover) {
+  .distinction:hover .ghost { translate: calc(var(--x) * 1.5px) calc(var(--x) * 2px); }
+  .distinction:hover b { --rest: var(--fringe); }
+  .distinction:hover .spark { animation: twinkle 1500ms 1350ms ease-in-out, twinkle-on 1500ms 150ms ease-in-out infinite; }
+  .distinction:hover .spark:last-child { animation-delay: 1700ms, 700ms; }
+}
+@keyframes climb-draw { from { stroke-dashoffset: 1.05; } }
+@keyframes climb-part { 0%, 30%, 100% { transform: translateX(calc(var(--x) * 1px)); }
+  9% { transform: translate(calc(var(--x) * 2.5px), calc(var(--x) * 2px)); } }
+@keyframes climb-glint { 0% { stroke-dashoffset: 0.05; opacity: 0; } 4% { opacity: 0.9; } 15% { opacity: 1; }
+  17%, 100% { stroke-dashoffset: -0.95; opacity: 0; } }
+@keyframes count-land { 0%, 100% { text-shadow: var(--rest); } 25% { color: #FFFFFF; text-shadow: var(--fringe-lg); } }
+@keyframes count-beat { 0%, 14%, 100% { text-shadow: var(--rest); } 4% { color: #FFFFFF; text-shadow: var(--fringe); } }
+@keyframes roll-in { from { transform: translateY(85%); opacity: 0; } }
+@keyframes roll-out { to { transform: translateY(-85%); opacity: 0; } }
+@keyframes twinkle { 0%, 70%, 100% { opacity: 0; transform: scale(0.3) rotate(-20deg); } 30% { opacity: 0.95; transform: none; } }
+@keyframes twinkle-on { 0%, 70%, 100% { opacity: 0; transform: scale(0.3) rotate(-20deg); } 30% { opacity: 0.95; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .climb *, .count, .roll::before, .roll::after { animation: none !important; transition: none; }
+  .roll::before { content: none; }
+}
 
 /* The commissions panel under the add-source button (theme/commissions.html). */
 .commission { margin: 1.5rem 0 0; max-width: var(--width); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5);
