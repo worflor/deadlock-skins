@@ -40,6 +40,9 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import additions  # noqa: E402
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCHEMA_ID = "deadlock-skins.mod/1"
 CACHE = os.path.join(ROOT, ".cache")
@@ -64,6 +67,8 @@ THEME_MEDIA = "theme/media"
 DIRECTORY = "https://api.deadlockmods.app/api/v2/source-directory"
 # What the front page's distinction was built from, served beside it so `watch` can compare without building.
 DISTINCTION_FILE = "distinction.json"
+# The count so far (tools/additions.py), which the distinction draws its climb from.
+HISTORY = "https://raw.githubusercontent.com/{repo}/stats/additions.csv"
 # The longest a changed count may wait for a rebuild while the standing itself holds.
 REFRESH_HOURS = 6
 THEME_MEDIA_URL = "media/theme/"
@@ -252,7 +257,7 @@ def front_block(spec, root=None):
     (commissions_block), and {distinction}, the line that shows only while this store is DMM's most-added source
     (distinction_html). ValueError says what is wrong."""
     block = commissions_block(spec, root)
-    return block and block.replace("{distinction}", distinction_html(spec.get("_standing")))
+    return block and block.replace("{distinction}", distinction_html(spec.get("_standing"), spec.get("_history", ())))
 
 
 def directory_standing(spec, offline=False):
@@ -283,6 +288,20 @@ def directory_standing(spec, offline=False):
     return standing
 
 
+def additions_history(spec, offline=False):
+    """The additions record as [(datetime, additions)], oldest first. Empty offline, or when it cannot be read: the
+    distinction then stands without its climb."""
+    if offline:
+        return []
+    try:
+        with http(HISTORY.format(repo=spec["repo"]), timeout=20) as r:
+            rows = additions.parse(io.TextIOWrapper(r, encoding="utf-8", newline=""))
+        return [(additions.when(row), int(row["additions"])) for row in rows]
+    except (urllib.error.URLError, OSError, ValueError, KeyError, TypeError) as e:
+        say(f"additions record: not read ({e}); the front page's line goes without its climb")
+        return []
+
+
 def distinction_rank(standing):
     """What the distinction calls STANDING: "#1", "Joint #1" when level at the top, or None anywhere else."""
     if not standing or standing["rank"] != 1:
@@ -290,15 +309,46 @@ def distinction_rank(standing):
     return "Joint #1" if standing["tied"] else "#1"
 
 
-def distinction_html(standing):
+def distinction_html(standing, history=()):
     """The distinction under the add-source button: one quiet line, there only while it is true. Off the top, or with no
-    standing to go by, it is nothing at all, and it comes back by itself. Nobody keeps it."""
+    standing to go by, it is nothing at all, and it comes back by itself. Nobody keeps it. HISTORY (additions_history)
+    draws the count's own climb into the number, which rolls over from the count before it (theme/woflo.css)."""
     rank = distinction_rank(standing)
     if not rank:
         return ""
     return (f'<p class="distinction"><span class="dist-rank">{rank}</span> '
             f'<span class="dist-title">most-added independent DMM source</span>'
-            f'<span class="dist-sub">{standing["adds"]} source additions</span></p>')
+            f'<span class="dist-sub">{count_html(standing, history)}</span></p>')
+
+
+def count_html(standing, history):
+    """What the distinction counts: the number alone, or with the climb to it when HISTORY has one."""
+    now = datetime.datetime.fromisoformat(standing["checked"])
+    points = [p for p in history if p[0] < now] + [(now, standing["adds"])]
+    drawn = additions.climb(points)
+    if not drawn:
+        return f'{standing["adds"]} source additions'
+    line, tip = drawn
+    ink = lambda i, colour, most: (
+        f'<linearGradient id="climb-{i}" gradientUnits="userSpaceOnUse" x1="2" y1="0" x2="59" y2="0">'
+        f'<stop offset="0" stop-color="{colour}" stop-opacity="0"/>'
+        f'<stop offset=".85" stop-color="{colour}" stop-opacity="{most}"/></linearGradient>')
+    pen = lambda i, cls="": (f'<g{cls} stroke="url(#climb-{i})"><path class="line" pathLength="1" d="{line}"/>'
+                             f'<path class="tip" d="{tip}"/></g>')
+    star = lambda x, y, r, q: (f'<path class="spark" d="M{x} {y - r}Q{x + q} {y - q} {x + r} {y}Q{x + q} {y + q} {x} {y + r}'
+                               f'Q{x - q} {y + q} {x - r} {y}Q{x - q} {y - q} {x} {y - r}Z"/>')
+    svg = ('<svg class="climb" viewBox="0 0 62 26" width="62" height="26" aria-hidden="true" focusable="false"><defs>'
+           + ink("w", "#F5F5F5", .72) + ink("c", "#0FF", .55) + ink("r", "#F33", .55) + "</defs>"
+           + pen("c", ' class="ghost cyan"') + pen("r", ' class="ghost red"') + pen("w")
+           + f'<path class="glint" pathLength="1" d="{line}"/>' + star(65, -4, 3, .5) + star(50, -3, 2, .3) + "</svg>")
+    count = str(standing["adds"])
+    was = str(next((n for _, n in reversed(points) if n < standing["adds"]), count)).rjust(len(count))
+    # The digits people see are drawn by the stylesheet, so the page's text has the number once.
+    digits = "".join(f'<i data-now="{a}"></i>' if a == b else f'<i class="roll" data-now="{a}" data-was="{b.strip()}"></i>'
+                     for a, b in zip(count, was))
+    since = points[0][0].astimezone(additions.ZONE).strftime("%B %Y")
+    return (f'{svg}<span><b><span class="sr">{count}</span><span class="count" aria-hidden="true">{digits}</span></b> '
+            f'source additions since {since}</span>')
 
 
 def commissions_block(spec, root=None):
@@ -1647,7 +1697,8 @@ def cmd_check(args):
     problems = Problems()
     spec = store_spec()
     if not o["--no-build"]:
-        spec = dict(spec, _standing=directory_standing(spec, o.get("--offline")))
+        spec = dict(spec, _standing=directory_standing(spec, o.get("--offline")),
+                    _history=additions_history(spec, o.get("--offline")))
     mods = load_manifests(problems)
     ids = [m["id"] for m in mods]
     say(f"manifests: {len(mods)} ({', '.join(ids)})")
@@ -1711,7 +1762,8 @@ def cmd_build(args):
             die("--base-url needs an http(s) address ending in /", 2)
         spec = dict(spec, base_url=o["--base-url"])
     # Asked for the store itself, whatever address this build is for.
-    spec = dict(spec, _standing=directory_standing(store_spec(), o.get("--offline")))
+    spec = dict(spec, _standing=directory_standing(store_spec(), o.get("--offline")),
+                _history=additions_history(spec, o.get("--offline")))
     mods = load_manifests(problems)
     check_store(spec, mods, problems)
     infos, assets = gather(spec, mods, o, problems, need_zips=True)

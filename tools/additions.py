@@ -10,12 +10,15 @@ Between two rows every look read the same. The totals beside it are as they stoo
 their own. Times are UTC in the record; days are the store's own (ZONE) on the chart. Nothing in the record can be
 asked for later: DMM keeps the present only. What can be worked out from it (pace, days, places) is not stored.
 
+The front page draws its climb from the same record (`climb`, for store.py distinction_html).
+
 Python 3.11 or later, standard library only.
 """
 import csv
 import datetime
 import glob
 import json
+import math
 import os
 import sys
 from zoneinfo import ZoneInfo
@@ -41,11 +44,15 @@ SILENT = datetime.timedelta(hours=48)
 ROUND = (100, 250, 500, 1000, 2500, 5000, 10000)
 
 
+def parse(lines):
+    return [{k: r.get(k) or "" for k in FIELDS} for r in csv.DictReader(lines)]
+
+
 def read(path):
     if not os.path.exists(path):
         return []
     with open(path, encoding="utf-8", newline="") as f:
-        return [{k: r.get(k) or "" for k in FIELDS} for r in csv.DictReader(f)]
+        return parse(f)
 
 
 def when(row):
@@ -78,6 +85,36 @@ def worth_keeping(rows, new):
     if when(new) <= when(last):
         return False
     return any(new[k] != last[k] for k in MOVES) or day(new) != day(last)
+
+
+def climb(points, width=62, height=26, pad=3, steps=15):
+    """The path of the count over POINTS, [(datetime, additions)] oldest first, as (line, arrowhead): from none at the
+    bottom left to the last count at the top right. It is smoothed through STEPS evenly spaced readings and never
+    overshoots one (a monotone cubic); a stretch nobody watched is a straight line. None when nothing has climbed."""
+    t = [p[0].timestamp() for p in points]
+    v = [p[1] for p in points]
+    if len(points) < 2 or t[-1] <= t[0] or v[-1] <= v[0]:
+        return None
+
+    def at(q):
+        for (a, b), (c, d) in zip(zip(t, t[1:]), zip(v, v[1:])):
+            if a <= q < b:
+                return c + (d - c) * (q - a) / (b - a)
+        return v[-1]
+
+    dx = (width - 2 * pad) / (steps - 1)
+    xy = [(pad + dx * i, height - pad - (height - 2 * pad) * at(t[0] + (t[-1] - t[0]) * i / (steps - 1)) / max(v))
+          for i in range(steps)]
+    rise = [(b[1] - a[1]) / dx for a, b in zip(xy, xy[1:])]
+    lean = [rise[0], *(0 if a * b <= 0 else 2 * a * b / (a + b) for a, b in zip(rise, rise[1:])), rise[-1]]
+    line = f"M{xy[0][0]:.1f} {xy[0][1]:.1f}"
+    for a, b, m, n in zip(xy, xy[1:], lean, lean[1:]):
+        line += (f"C{a[0] + dx / 3:.1f} {a[1] + m * dx / 3:.1f} {b[0] - dx / 3:.1f} {b[1] - n * dx / 3:.1f} "
+                 f"{b[0]:.1f} {b[1]:.1f}")
+    x, y = xy[-1]
+    way = math.atan(lean[-1])
+    (ax, ay), (bx, by) = [(x - 5.2 * math.cos(way + k), y - 5.2 * math.sin(way + k)) for k in (0.62, -0.62)]
+    return line, f"M{ax:.1f} {ay:.1f}L{x:.1f} {y:.1f}L{bx:.1f} {by:.1f}"
 
 
 def gains(rows):

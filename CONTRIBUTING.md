@@ -32,7 +32,8 @@ smoke: every served path answers, every zip is the manifest's bytes
   front page says "#1 most-added independent DMM source" only while that is true (`{distinction}` in
   `theme/commissions.html`). Off the top, or when the directory cannot be read, there is no line. The directory cannot
   be asked from a browser, so `.github/workflows/distinction.yml` compares it with the served `distinction.json` every
-  half hour (`store.py watch`) and starts the store's pipe only when the line would change.
+  half hour (`store.py watch`) and starts the store's pipe only when the line would change. The arrow into the count is
+  the count's own climb, drawn at each build from the additions record; without the record the line is only words.
 - **The additions record** is the `stats` branch: every count that watch reads, and a chart drawn from it
   (`tools/additions.py`). Nothing on it is deployed and a push to it starts no pipe.
 - **The catalog's order** is store.json `catalog_order`, a list of mod ids: the front page, the catalog and DMM's

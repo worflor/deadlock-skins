@@ -1,5 +1,6 @@
 """Tests for tools/store.py: python -m unittest discover -s tools -p "test_*.py" -v (no network, no game, no Magician)."""
 import copy
+import datetime
 import hashlib
 import io
 import json
@@ -10,6 +11,7 @@ import tempfile
 import unittest
 import unittest.mock
 import urllib.error
+import xml.etree.ElementTree as ET
 import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -1000,6 +1002,31 @@ class Distinction(unittest.TestCase):
         self.assertIn(">Joint #1<", store.distinction_html(dict(self.FIRST, tied=True)))
         for standing in (dict(self.FIRST, rank=2), dict(self.FIRST, rank=2, tied=True), None):
             self.assertEqual(store.distinction_html(standing), "")
+
+    def test_the_count_climbs_from_its_own_history(self):
+        at = lambda d: datetime.datetime(2026, 12, d, 10, tzinfo=datetime.timezone.utc)
+        history = [(at(3), 0), (at(6), 1), (at(19), 78), (at(20), 85), (at(22), 100)]  # the last came after this build
+        h = store.distinction_html(self.FIRST, history)
+        ET.fromstring(h)
+        self.assertIn('<i data-now="8"></i><i class="roll" data-now="6" data-was="5"></i>', h)
+        self.assertEqual("".join(ET.fromstring(h).itertext()),
+                         "#1 most-added independent DMM source86 source additions since December 2026")
+        # One more digit than the count before it, and nothing to roll from.
+        more = store.distinction_html(dict(self.FIRST, adds=100), [(at(3), 0), (at(20), 99)])
+        self.assertIn('<i class="roll" data-now="1" data-was=""></i>', more)
+        # No record, or one that shows no climb: the words alone.
+        for flat in ([], [(at(20), 86)]):
+            self.assertIn('<span class="dist-sub">86 source additions</span>', store.distinction_html(self.FIRST, flat))
+
+    def test_the_record_is_read_or_done_without(self):
+        body = b"time,additions,rank,sources\n2026-12-03T19:08:24Z,0,,\n2026-12-19T01:00:00Z,78,2,9\n"
+        spec = dict(self.SPEC, repo="someone/skins")
+        for answer, want in ((lambda url, **kw: io.BytesIO(body), [0, 78]),
+                             (lambda url, **kw: io.BytesIO(b"time,additions\nsoon,1\n"), []),
+                             (unittest.mock.Mock(side_effect=urllib.error.URLError("down")), [])):
+            with unittest.mock.patch.object(store, "http", answer):
+                self.assertEqual([n for _, n in store.additions_history(spec)], want)
+        self.assertEqual(store.additions_history(spec, offline=True), [])
 
     def test_the_front_page_carries_the_line_or_nothing(self):
         spec = store.store_spec()
