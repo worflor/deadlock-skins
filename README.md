@@ -6,7 +6,7 @@ How many times the store has been added in Deadlock Mod Manager. It keeps itself
 
 | Day | Total | New | Place | Out that day |
 |---|---:|---:|---|---|
-| 25 Dec 2026 | 113 | +1 | #1 of 12 |  |
+| 25 Dec 2026 | 113 | +1 | #1 of 13 |  |
 | 24 Dec 2026 | 112 | +7 | #1 of 11 |  |
 | 23 Dec 2026 | 105 | +4 | #1 of 11 | Lööps Viscous 1.0.4, Maid Lash: N°7, Grand Service 1.0.7, Venator in nothing but grey sweatpants 1.0.1 |
 | 22 Dec 2026 | 101 | +11 | #1 of 10 | Fazclair Official Light Stick 1.0.0 |
