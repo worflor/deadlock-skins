@@ -1017,7 +1017,9 @@ class Distinction(unittest.TestCase):
     def test_the_line_is_there_only_while_it_is_true(self):
         h = store.distinction_html(self.FIRST)
         self.assertIn('<span class="dist-rank">#1</span> <span class="dist-title">most-added independent DMM source', h)
-        self.assertIn("86 source additions", h)
+        self.assertIn('data-say="86"></span> <span class="dist-title" data-say="adds so far">', h)
+        self.assertEqual("".join(ET.fromstring(h).itertext()), "#1 most-added independent DMM source thanks to all of you",
+                         "the count is only ever drawn")
         self.assertIn(">Joint #1<", store.distinction_html(dict(self.FIRST, tied=True)))
         for standing in (dict(self.FIRST, rank=2), dict(self.FIRST, rank=2, tied=True), None):
             self.assertEqual(store.distinction_html(standing), "")
@@ -1027,15 +1029,12 @@ class Distinction(unittest.TestCase):
         history = [(at(3), 0), (at(6), 1), (at(19), 78), (at(20), 85), (at(22), 100)]  # the last came after this build
         h = store.distinction_html(self.FIRST, history)
         ET.fromstring(h)
-        self.assertIn('<i data-now="8"></i><i class="roll" data-now="6" data-was="5"></i>', h)
-        self.assertEqual("".join(ET.fromstring(h).itertext()),
-                         "#1 most-added independent DMM source86 source additions since December 2026")
-        # One more digit than the count before it, and nothing to roll from.
-        more = store.distinction_html(dict(self.FIRST, adds=100), [(at(3), 0), (at(20), 99)])
-        self.assertIn('<i class="roll" data-now="1" data-was=""></i>', more)
-        # No record, or one that shows no climb: the words alone.
+        self.assertIn('class="climb"', h)
+        # No record, or one that shows no climb: the words and the heart alone.
         for flat in ([], [(at(20), 86)]):
-            self.assertIn('<span class="dist-sub">86 source additions</span>', store.distinction_html(self.FIRST, flat))
+            self.assertNotIn('class="climb"', store.distinction_html(self.FIRST, flat))
+        # A count that came down is shown as it is.
+        self.assertIn('data-say="86"', store.distinction_html(self.FIRST, [(at(3), 0), (at(20), 90)]))
 
     def test_the_record_is_read_or_done_without(self):
         body = b"time,additions,rank,sources\n2026-12-03T19:08:24Z,0,,\n2026-12-19T01:00:00Z,78,2,9\n"
