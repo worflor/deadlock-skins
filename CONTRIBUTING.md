@@ -40,6 +40,10 @@ smoke: every served path answers, every zip is the manifest's bytes
 - **The catalog's order** is store.json `catalog_order`, a list of mod ids: the front page, the catalog and DMM's
   listing show them in that order, everything out before anything coming. A mod it leaves out follows the ones it
   names, oldest first.
+- **The add-source button** is one button for two mod managers, 70% DMM and 30% Shiv (store.json `page.add_source`,
+  `shiv`). Both read the same `dmm-source.json`, catalog and zips; nothing is written for either alone. DMM's half is its
+  own add link. Shiv has none, so its half copies the address, and Ctrl+V in Shiv opens it. What Shiv reads of a
+  source, and what it doesn't yet, is in Magician's `docs/reference/mod-source.md`.
 - **The commissions panel** under the add-source button is `theme/commissions.html` (store.json `page.front`).
   Whether commissions are open is one setting, store.json `commissions.status`: `open`, `waitlist` or `closed`. The
   panel's dot follows it, and its strip says the matching line from `commissions.strip`. Pictures the theme shows are
