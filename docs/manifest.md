@@ -133,7 +133,9 @@ ideally 1920x1080 and cleanly denoised; a contact sheet or anything else in the 
 no grain (only the still wears it: lossy WebP turns it into blotches and charges up to 15% for them), shows the hold as one frame with a long duration (free), and finds the
 size by search: the widest of 1920, 1600, 1280, 1120 and 960 px (never wider than the render: an upscale costs bytes
 and shows nothing more) that keeps quality 70, then the best quality that fits under DMM's 2 MiB per picture. If no width
-keeps it, faint changes (a level or two of light spilling over something still) are left alone and it tries again. It makes
+keeps it, faint changes (a level or two of light spilling over something still) are left alone and it tries again. If that is not enough, then while much of the picture is changing at once,
+what will change again within half a second is sent with less, softer if it moves, the way a camera blurs it (a small
+thing moving in a still picture stays sharp); only then may it be 864 px. It makes
 the WebP itself rather than through libwebp's animation encoder: the first frame whole, finer the longer it stands
 (whatever never moves keeps it all loop), then each frame as one soft-edged patch of the 16 px blocks that need it, or
 the whole frame where that is as cheap, measured against the picture the decoder will really be showing, so misses
