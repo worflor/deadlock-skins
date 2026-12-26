@@ -56,7 +56,7 @@ class Lead(unittest.TestCase):
             ImageDraw.Draw(im).ellipse((100 + i * 20, 200, 260 + i * 20, 360), fill=(220, 180, 90))
             files.append(self.path(f"frame_{i + 1:04d}.png"))
             im.save(files[-1])
-        job = (tuple(files), (42, 42, 42), 0.5, 960, 75)
+        job = (tuple(files), (42, 42, 42), 0.5, 960, 75, 1)
         with concurrent.futures.ProcessPoolExecutor(1) as pool:
             self.assertEqual(pool.submit(lead.trial, job).result(), lead.trial(job))
 
@@ -115,6 +115,38 @@ class Lead(unittest.TestCase):
             Image.new("RGB", (1000, 562), (60 + i * 20, 60, 60)).save(os.path.join(folder, f"frame_{i + 1:04d}.png"))
         _, width, _, _, _ = lead.moving_lead(folder, self.path("loop.webp"), say=lambda *_: None)
         self.assertEqual(width, 960, "1000 px of render is not upscaled to 1120")
+
+    def test_a_loop_that_cannot_fit_leaves_faint_changes_alone_before_quality_goes(self):
+        folder = self.path("frames")
+        os.mkdir(folder)
+        for i in range(3):
+            Image.new("RGB", (960, 540), (60 + i * 20, 60, 60)).save(os.path.join(folder, f"frame_{i + 1:04d}.png"))
+        real, asked = lead.trial, []
+
+        def attempt(fits_at):
+            def run(job):
+                asked.append(job[-2:])
+                return real(job) if job[-1] >= fits_at else bytes(lead.MOVING_BUDGET + 1)
+            return run
+        try:
+            lead.trial = attempt(lead.EASES[0])
+            lead.moving_lead(folder, self.path("loop.webp"), say=lambda *_: None)
+            self.assertEqual({e for _, e in asked}, {lead.EASES[0]}, "a loop that fits is made as it always was")
+            asked.clear()
+            lead.trial = attempt(lead.EASES[-1])
+            _, _, q, _, _ = lead.moving_lead(folder, self.path("loop.webp"), say=lambda *_: None)
+            self.assertGreaterEqual(q, lead.MOVING_QUALITY_FLOOR)
+            self.assertTrue(all(q >= lead.MOVING_QUALITY_FLOOR for q, _ in asked))
+        finally:
+            lead.trial = real
+
+    def test_an_eased_block_may_drift_further_but_not_far(self):
+        def sent(step, ease):
+            frames = [Image.new("RGB", (160, 96), (90 + (step if i else 0),) * 3) for i in range(2)]
+            return len(lead.replenish(frames, [42, 42], 80, 4, ease=ease))
+        still = sent(0, 1)
+        self.assertGreater(sent(30, 2), still, "a real change is always sent")
+        self.assertGreaterEqual(sent(2, 1), sent(2, 2))
 
     def test_a_loop_that_smears_is_refused_even_when_its_blocks_pass(self):
         folder = self.path("frames")

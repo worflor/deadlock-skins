@@ -132,7 +132,8 @@ rendered frames (Blender, Source 2 Viewer or in game; one numbered run like `fra
 ideally 1920x1080 and cleanly denoised; a contact sheet or anything else in the folder is left out), reading `timing.json` beside them if there is one (`{"fps": 24, "hold": {"frame": 1, "ms": 1200}}`). It adds
 no grain (only the still wears it: lossy WebP turns it into blotches and charges up to 15% for them), shows the hold as one frame with a long duration (free), and finds the
 size by search: the widest of 1920, 1600, 1280, 1120 and 960 px (never wider than the render: an upscale costs bytes
-and shows nothing more) that keeps quality 70, then the best quality that fits under DMM's 2 MiB per picture. It makes
+and shows nothing more) that keeps quality 70, then the best quality that fits under DMM's 2 MiB per picture. If no width
+keeps it, faint changes (a level or two of light spilling over something still) are left alone and it tries again. It makes
 the WebP itself rather than through libwebp's animation encoder: the first frame whole, finer the longer it stands
 (whatever never moves keeps it all loop), then each frame as one soft-edged patch of the 16 px blocks that need it, or
 the whole frame where that is as cheap, measured against the picture the decoder will really be showing, so misses
