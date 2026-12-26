@@ -88,6 +88,10 @@ DRIFT = 1
 STRAY = 8
 SETTLE = 2
 STIR = 0.75
+# How far a block may drift when a loop will not fit otherwise: these times DRIFT and STIR, the least first. Most of a
+# long loop over a still set is light spilling a level or two over things that never move, and at twice DRIFT that is
+# left alone: three stretches of a 19 second loop came out 8 to 16% smaller, inside both gates below.
+EASES = (1, 2)
 # A patch that would cover a quarter of the frame or more is weighed against the whole frame, sent opaque: the whole
 # frame wins if it costs no more than WHOLE_SLACK times the patch, since it also brings every other block back to its
 # best. Where everything moves (drifting fog, sweeping beams) a whole frame is often the cheaper of the two, as it has
@@ -377,7 +381,7 @@ def cover_quality(frames, quality):
     return max(quality, min(COVER_MAX, round(quality + COVER_LIFT * math.log2(sum(lasts) / len(lasts)))))
 
 
-def replenish(frames, durs, quality, method=6):
+def replenish(frames, durs, quality, method=6, ease=EASES[0]):
     """The loop as an animated WebP made by hand: the first frame whole, then each frame as one patch over what the
     decoder already shows.
 
@@ -394,10 +398,13 @@ def replenish(frames, durs, quality, method=6):
     that change every frame or two (the hero turning), which no schedule can skip, and a rule that weighed each
     refresh by how long it would last saved about 3% only by letting slow light step again.
 
+    EASE is how many times DRIFT and STIR a block may stray before it is sent again (see EASES).
+
     One displayed frame is one ANMF (a frame with nothing to send lengthens the one before), so DMM's WebView2 and the
     store play it like any animated WebP."""
     w, h = frames[0].size
     cols, rows = -(-w // BLOCK), -(-h // BLOCK)
+    drift, stir = DRIFT * ease, STIR * ease
     payload, shown = still(frames[0], cover_quality(frames, quality), method)
     out = [[0, 0, w, h, durs[0], False, payload]]
     floor = block_errors(frames[0], shown, (cols, rows))
@@ -408,8 +415,8 @@ def replenish(frames, durs, quality, method=6):
         sent = []
         for i, e in enumerate(errors):
             age[i] += 1
-            if (e > min(floor[i] + DRIFT, max(STRAY, floor[i] + 1))
-                    or settle and age[i] >= SETTLE and e > floor[i] + STIR):
+            if (e > min(floor[i] + drift, max(STRAY, floor[i] + 1))
+                    or settle and age[i] >= SETTLE and e > floor[i] + stir):
                 sent.append(i)
         # A block whose smear passes SMEAR goes too, and so does a block with two sent neighbours (across or down):
         # its soft edges would cost more than it does, so filling it makes the patch smaller as well as cleaner.
@@ -534,9 +541,9 @@ def moving_frames(files, focus, width):
 
 
 def trial(job):
-    """One finished loop, for moving_lead's search: JOB is (files in play order, durations, focus, width, quality)."""
-    files, durs, focus, width, quality = job
-    return replenish(moving_frames(files, focus, width), durs, quality)
+    """One finished loop, for moving_lead's search: JOB is (files in play order, durations, focus, width, quality, ease)."""
+    files, durs, focus, width, quality, ease = job
+    return replenish(moving_frames(files, focus, width), durs, quality, ease=ease)
 
 
 def moving_lead(folder, dst, focus=0.5, fps=None, hold=None, boomerang=None, say=lambda m: print(m, flush=True)):
@@ -548,13 +555,14 @@ def moving_lead(folder, dst, focus=0.5, fps=None, hold=None, boomerang=None, say
         native = min(im.width, round(im.height * SIZE[0] / SIZE[1]))  # the width frame() cuts before it scales
     widths = [w for w in WIDTHS if w <= native] or [WIDTHS[-1]]
     job = (tuple(files[i] for i in order), tuple(durs), focus)
+    ease = EASES[0]
     # A long loop's trials run side by side, each in its own process with its own copy of the frames.
     workers = min(6, (os.cpu_count() or 2) // 2) if len(files) >= 24 else 1
     with (concurrent.futures.ProcessPoolExecutor(workers) if workers > 1 else contextlib.nullcontext()) as pool:
         def ask(trials):
-            """Each (width, quality) of TRIALS as a finished loop, in that order."""
+            """Each (width, quality) of TRIALS as a finished loop at the ease in hand, in that order."""
             made = []
-            jobs = [job + t for t in trials]
+            jobs = [job + t + (ease,) for t in trials]
             for (w, q), data in zip(trials, pool.map(trial, jobs) if pool else map(trial, jobs)):
                 say(f"  {w} px, quality {q}: {len(data) // 1024} KiB")
                 made.append(data)
@@ -572,14 +580,18 @@ def moving_lead(folder, dst, focus=0.5, fps=None, hold=None, boomerang=None, say
                     break
             return found
 
-        # The widest width that keeps the quality floor, then the best quality at it; under the floor only when even
-        # the narrowest cannot keep it.
-        found, floors = None, ask([(w, MOVING_QUALITY_FLOOR) for w in widths]) if pool else None
-        for i, width in enumerate(widths):
-            data = floors[i] if pool else ask([(width, MOVING_QUALITY_FLOOR)])[0]
-            if len(data) <= MOVING_BUDGET:
-                found = MOVING_QUALITY_FLOOR, data
-                found = best(width, range(found[0] + QUALITY_STEP, QUALITY_MAX + 1, QUALITY_STEP)) or found
+        # The widest width that keeps the quality floor, then the best quality at it. When none keeps it, the same again
+        # with a block allowed to drift further; under the floor only when even the narrowest cannot keep it then.
+        found = None
+        for ease in EASES:
+            floors = ask([(w, MOVING_QUALITY_FLOOR) for w in widths]) if pool else None
+            for i, width in enumerate(widths):
+                data = floors[i] if pool else ask([(width, MOVING_QUALITY_FLOOR)])[0]
+                if len(data) <= MOVING_BUDGET:
+                    found = MOVING_QUALITY_FLOOR, data
+                    found = best(width, range(found[0] + QUALITY_STEP, QUALITY_MAX + 1, QUALITY_STEP)) or found
+                    break
+            if found:
                 break
         else:
             found = best(width, range(MOVING_QUALITY_FLOOR - 40, MOVING_QUALITY_FLOOR, QUALITY_STEP))
