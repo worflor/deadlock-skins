@@ -54,7 +54,7 @@ QUALITIES = (92, 90, 88, 86, 84, 82, 80)
 # A moving lead: the widths tried, widest first, and the least quality a width may keep before a narrower one is
 # better. A width wider than the render is never tried: the upscale costs bytes and shows nothing more. Under the
 # limit with some room, since DMM refuses a picture over it.
-WIDTHS = (1920, 1600, 1280, 1120, 960)
+WIDTHS = (1920, 1600, 1280, 1120, 960, 864)
 MOVING_QUALITY_FLOOR = 70
 MOVING_BUDGET = MOVING_MAX - 48 * 1024
 # The search tries every QUALITY_STEPth quality up to QUALITY_MAX, then the ones between the last that fits and the next.
@@ -70,6 +70,9 @@ MAX_BLOCK = 10
 # a loop, never let through one MAX_BLOCK would not. Old encodes with plainly stale blocks of light that MAX_BLOCK
 # passed (worst block 7.7) measured 5 to 12 here; loops of whole frames measure 2.4 to 3.6, replenish's 3.8 to 4.
 MAX_SMEAR = 5
+# The same for a loop that sends its passing blocks with less (see BRIEF): their softness alone measures 6 to 7. A
+# single frame shown one frame late measured over 100.
+MAX_SMEAR_BRIEF = 8
 # How replenish decides what to send again. BLOCK is its grid, VP8's own 16 px macroblock, so a patch never splits
 # one. A block's error is its mean difference from the frame, as ghosts measures it; its floor is the error it had
 # just after it was last sent, the best the encode can do there (high in brick or grain, low in a smooth sky). A
@@ -88,10 +91,30 @@ DRIFT = 1
 STRAY = 8
 SETTLE = 2
 STIR = 0.75
-# How far a block may drift when a loop will not fit otherwise: these times DRIFT and STIR, the least first. Most of a
-# long loop over a still set is light spilling a level or two over things that never move, and at twice DRIFT that is
-# left alone: three stretches of a 19 second loop came out 8 to 16% smaller, inside both gates below.
-EASES = (1, 2)
+# A block that changes again within BRIEF frames, by more than PASSING levels, is on screen too briefly to be looked at,
+# so a loop that will not fit otherwise sends it with less when much of the picture is changing: the patch's quality
+# falls towards BRIEF_QUALITY, and what moves is softened by up to BRIEF_SOFT px, the way a camera blurs it. Both come
+# in with the share of the picture that is brief, in full at CROWD. When only a little moves it is where everyone is
+# looking, and it costs little, so it stays sharp: without that, the threads of silk a whole scene was about turned to
+# mush. Light sweeping over a thing that stands still is not movement and never softens it: what is left of a block's
+# change once brightness and contrast are allowed for has to be over a level more than SHADED of its own detail (see
+# moved). Whatever then stands still for HOLDS frames is sent once more at the loop's own quality. Shorter pauses are
+# not worth a second sending (18 frames rather than 60 cost 12% more), nor is the end of the loop, as the first frame
+# comes round again there, sharp. A 19 second loop whose whole picture changes several times over came out a quarter
+# smaller at the same width.
+BRIEF = 12
+PASSING = 2
+CROWD = 0.2
+HOLDS = 120
+SHADED = 0.4
+BRIEF_QUALITY = 20
+BRIEF_SOFT = 1.0
+# What the search gives up when a loop will not keep the quality floor, the least first, as (ease, brief, narrowest).
+# EASE is how many times DRIFT and STIR a block may stray before it is sent again: most of a long loop over a still
+# set is light spilling a level or two over things that never move, and at twice DRIFT that is left alone (8 to 16%
+# smaller over three stretches of a 19 second loop, inside both gates below). BRIEF spends less on what is only
+# passing. NARROWEST is the last of WIDTHS it may try. A loop that fits at the first is made exactly as it always was.
+THRIFTS = ((1, False, 960), (2, False, 960), (2, True, 960), (2, True, 864), (3, True, 864))
 # A patch that would cover a quarter of the frame or more is weighed against the whole frame, sent opaque: the whole
 # frame wins if it costs no more than WHOLE_SLACK times the patch, since it also brings every other block back to its
 # best. Where everything moves (drifting fog, sweeping beams) a whole frame is often the cheaper of the two, as it has
@@ -381,7 +404,55 @@ def cover_quality(frames, quality):
     return max(quality, min(COVER_MAX, round(quality + COVER_LIFT * math.log2(sum(lasts) / len(lasts)))))
 
 
-def replenish(frames, durs, quality, method=6, ease=EASES[0]):
+def moved(a, b, cells, block):
+    """How far each block of A has moved to become B, row by row over CELLS: the spread left between them, in levels,
+    once A is allowed the best change of brightness and contrast, less SHADED of B's own spread. Light passing over a
+    thing that stands still measures nothing here, however far it swings or whichever side it comes from, since the
+    shape stays; a thing that moves measures most of its own detail."""
+    size = (cells[0] * block, cells[1] * block)
+    x, y = (im.convert("L").crop((0, 0) + size).convert("F") for im in (a, b))
+    mean = lambda f: ImageMath.lambda_eval(f, x=x, y=y).resize(cells, Image.BOX)  # noqa: E731
+    left = ImageMath.lambda_eval(
+        lambda e: (e["yy"] - e["y"] * e["y"]) - (e["xy"] - e["x"] * e["y"]) * (e["xy"] - e["x"] * e["y"])
+        / (e["xx"] - e["x"] * e["x"] + 1),
+        x=mean(lambda e: e["x"] + 0), y=mean(lambda e: e["y"] + 0), xx=mean(lambda e: e["x"] * e["x"]),
+        yy=mean(lambda e: e["y"] * e["y"]), xy=mean(lambda e: e["x"] * e["y"]))
+    spread = ImageMath.lambda_eval(lambda e: e["yy"] - e["y"] * e["y"], y=mean(lambda e: e["y"] + 0),
+                                   yy=mean(lambda e: e["y"] * e["y"]))
+    return [math.sqrt(max(v, 0)) - SHADED * math.sqrt(max(w, 0))
+            for v, w in zip(array.array("f", left.tobytes()), array.array("f", spread.tobytes()))]
+
+
+def lasting(frames, cells):
+    """For each frame, how many frames each of its blocks lasts before it has changed by more than PASSING, and which
+    of those blocks move rather than only change their light, looking no further than HOLDS ahead (a block that lasts
+    HOLDS + 1 is at rest). Measured at quarter size. Nothing lasts past the end of the loop, where the
+    first frame comes round again, sharp."""
+    small = [f.resize((max(1, f.width // 4), max(1, f.height // 4)), Image.BOX) for f in frames]
+    out = []
+    for n in range(len(frames)):
+        lasts, moves = [min(HOLDS + 1, len(frames) - n)] * (cells[0] * cells[1]), set()
+        for ahead in range(1, min(HOLDS, len(frames) - 1 - n) + 1):
+            if small[n + ahead].tobytes() == small[n + ahead - 1].tobytes():
+                continue
+            for i, e in enumerate(block_errors(small[n + ahead], small[n], cells, BLOCK // 4)):
+                if lasts[i] > ahead and e > PASSING:
+                    lasts[i] = ahead
+            if ahead <= BRIEF:
+                moves.update(i for i, e in enumerate(moved(small[n + ahead], small[n], cells, BLOCK // 4)) if e > 1)
+        out.append((lasts, {i for i in moves if lasts[i] <= BRIEF}))
+    return out
+
+
+def passing(im, moves, cells):
+    """IM with the blocks in MOVES softened by BRIEF_SOFT, and the rest as it is."""
+    mask = Image.new("L", cells)
+    mask.putdata([255 if i in moves else 0 for i in range(cells[0] * cells[1])])
+    mask = mask.resize((cells[0] * BLOCK, cells[1] * BLOCK), Image.NEAREST).crop((0, 0) + im.size)
+    return Image.composite(im.filter(ImageFilter.GaussianBlur(BRIEF_SOFT)), im, mask)
+
+
+def replenish(frames, durs, quality, method=6, ease=1, brief=False):
     """The loop as an animated WebP made by hand: the first frame whole, then each frame as one patch over what the
     decoder already shows.
 
@@ -398,7 +469,8 @@ def replenish(frames, durs, quality, method=6, ease=EASES[0]):
     that change every frame or two (the hero turning), which no schedule can skip, and a rule that weighed each
     refresh by how long it would last saved about 3% only by letting slow light step again.
 
-    EASE is how many times DRIFT and STIR a block may stray before it is sent again (see EASES).
+    EASE is how many times DRIFT and STIR a block may stray before it is sent again (see THRIFTS). BRIEF sends what is
+    about to change again with less (see BRIEF).
 
     One displayed frame is one ANMF (a frame with nothing to send lengthens the one before), so DMM's WebView2 and the
     store play it like any animated WebP."""
@@ -409,10 +481,14 @@ def replenish(frames, durs, quality, method=6, ease=EASES[0]):
     out = [[0, 0, w, h, durs[0], False, payload]]
     floor = block_errors(frames[0], shown, (cols, rows))
     age = [0] * len(floor)
+    life = lasting(frames, (cols, rows)) if brief else None
+    smear_floor = [0.0] * len(floor)  # a brief block's smear as it was sent, so its softness is not sent again
+    coarse = set()  # the blocks last sent with less
     for n, (im, ms) in enumerate(zip(frames[1:], durs[1:])):
         errors = block_errors(im, shown, (cols, rows))
         settle = n % SETTLE == 0
         sent = []
+        lasts, moves = life[n + 1] if brief else (None, ())
         for i, e in enumerate(errors):
             age[i] += 1
             if (e > min(floor[i] + drift, max(STRAY, floor[i] + 1))
@@ -422,7 +498,8 @@ def replenish(frames, durs, quality, method=6, ease=EASES[0]):
         # its soft edges would cost more than it does, so filling it makes the patch smaller as well as cleaner.
         busy = busyness(im)
         chosen = set(sent)
-        chosen.update(i for i, v in enumerate(smears(shown, im, busy, (cols, rows))) if v > SMEAR)
+        chosen.update(i for i, v in enumerate(smears(shown, im, busy, (cols, rows)))
+                      if v > (max(SMEAR, smear_floor[i] + 0.5) if brief else SMEAR))
         holes = set()
         for i in range(cols * rows):
             if i not in chosen:
@@ -430,6 +507,11 @@ def replenish(frames, durs, quality, method=6, ease=EASES[0]):
                 if ((c and i - 1 in chosen) + (c < cols - 1 and i + 1 in chosen)
                         + (r and i - cols in chosen) + (r < rows - 1 and i + cols in chosen)) >= 2:
                     holes.add(i)
+        if brief:
+            # What was last sent with less and has come to rest goes again, once little is moving that would share
+            # its patch and pull the quality down.
+            if 8 * sum(lasts[i] <= BRIEF for i in chosen | holes) <= len(coarse):
+                chosen |= {i for i in coarse if lasts[i] > HOLDS}
         sent = sorted(chosen | holes)
         if not sent:
             out[-1][4] += ms
@@ -451,7 +533,15 @@ def replenish(frames, durs, quality, method=6, ease=EASES[0]):
             for c0, c1, r in runs:
                 draw.rectangle((c0 * BLOCK - reach - box[0], r * BLOCK - reach - box[1],
                                 c1 * BLOCK + reach - 1 - box[0], (r + 1) * BLOCK + reach - 1 - box[1]), fill=level)
-        patch = im.crop(box)
+        aim, q = im, quality  # what is sent, and how finely
+        if brief:
+            busy_now = sum(lasts[i] <= BRIEF for i in sent)
+            thrift = min(1, busy_now / (CROWD * cols * rows))
+            aim = Image.blend(im, passing(im, moves, (cols, rows)), thrift)
+            q = round(quality + (min(BRIEF_QUALITY, quality) - quality) * thrift * (busy_now / len(sent)) ** 2)
+            coarse.difference_update(sent)
+            coarse.update(i for i in sent if q < quality - 8 or thrift > 0.5 and i in moves)
+        patch = aim.crop(box)
         # What the transparent part holds is never seen, so it holds what VP8 guesses for free: each block with nothing
         # to show repeats the colour of the block before it (above it, at the start of a row), and one the soft edge
         # reaches into is its own mean colour round the edge.
@@ -466,29 +556,39 @@ def replenish(frames, durs, quality, method=6, ease=EASES[0]):
         flat = flat.resize((cells[0] * BLOCK, cells[1] * BLOCK), Image.NEAREST)
         patch = Image.composite(patch, flat.crop((0, 0) + patch.size), alpha.point(lambda v: 255 if v else 0))
         patch.putalpha(alpha)
-        payload, decoded = still(patch, quality, method)
+        payload, decoded = still(patch, q, method)
         if len(sent) >= WHOLE_SHARE * cols * rows:
-            whole, whole_shown = still(im, quality, method)
+            whole, whole_shown = still(aim, q, method)
             if len(whole) <= WHOLE_SLACK * len(payload):
                 shown = whole_shown
+                if brief:
+                    coarse = {i for i in range(cols * rows) if q < quality - 8 or thrift > 0.5 and i in moves}
                 floor, age = block_errors(im, shown, (cols, rows)), [0] * len(floor)
+                if brief:
+                    smear_floor = smears(shown, im, busy, (cols, rows))
                 out.append([0, 0, w, h, ms, False, whole])
                 continue
         shown.paste(blend(shown.crop(box), decoded), box[:2])
         after = block_errors(im, shown, (cols, rows))
         for i in sent:
             floor[i], age[i] = after[i], 0
+        if brief:
+            left = smears(shown, im, busy, (cols, rows))
+            for i in sent:
+                smear_floor[i] = left[i]
         out.append([box[0], box[1], patch.width, patch.height, ms, True, payload])
     return mux((w, h), out)
 
 
-def ghosts(data, frames, durs, quality=None):
+def ghosts(data, frames, durs, quality=None, brief=False):
     """How far the decoded loop strays from the frames it was made from: the worst 16 px block's mean difference over
     every frame, in 8-bit levels. libwebp merges a frame into the one before when they come out the same, so frames
     are matched by time.
 
     With QUALITY, the loop's own, a block past MAX_BLOCK counts as MAX_BLOCK when the frame sent whole at that quality
-    strays as far there (within DRIFT): dense detail costs that much however it is sent, and it is not a ghost."""
+    strays as far there (within DRIFT): dense detail costs that much however it is sent, and it is not a ghost. In a
+    BRIEF loop that frame is one sent with less (see BRIEF), and a block may be as far off as it allows and STRAY more,
+    which is as far as replenish lets one go before it sends it again."""
     starts = [sum(durs[:i]) for i in range(len(durs))]
     worst, t = 0, 0
     price = {}
@@ -502,9 +602,10 @@ def ghosts(data, frames, durs, quality=None):
             off = diff.getextrema()[1]
             if off > MAX_BLOCK and quality is not None:
                 if k not in price:
-                    whole = still(frames[k], quality)[1]
+                    whole = (still(frames[k].filter(ImageFilter.GaussianBlur(BRIEF_SOFT)), BRIEF_QUALITY)[1] if brief
+                             else still(frames[k], quality)[1])
                     price[k] = ImageChops.difference(whole, frames[k]).convert("L").resize(cells, Image.BOX).tobytes()
-                off = max(min(e, MAX_BLOCK) if e <= p + DRIFT else e for e, p in zip(diff.tobytes(), price[k]))
+                off = max(min(e, MAX_BLOCK) if e <= p + (STRAY if brief else DRIFT) else e for e, p in zip(diff.tobytes(), price[k]))
             worst = max(worst, off)
             t += im.info.get("duration", 0)
     return worst
@@ -541,9 +642,10 @@ def moving_frames(files, focus, width):
 
 
 def trial(job):
-    """One finished loop, for moving_lead's search: JOB is (files in play order, durations, focus, width, quality, ease)."""
-    files, durs, focus, width, quality, ease = job
-    return replenish(moving_frames(files, focus, width), durs, quality, ease=ease)
+    """One finished loop, for moving_lead's search: JOB is (files in play order, durations, focus, width, quality, ease,
+    brief)."""
+    files, durs, focus, width, quality, ease, brief = job
+    return replenish(moving_frames(files, focus, width), durs, quality, ease=ease, brief=brief)
 
 
 def moving_lead(folder, dst, focus=0.5, fps=None, hold=None, boomerang=None, say=lambda m: print(m, flush=True)):
@@ -555,14 +657,14 @@ def moving_lead(folder, dst, focus=0.5, fps=None, hold=None, boomerang=None, say
         native = min(im.width, round(im.height * SIZE[0] / SIZE[1]))  # the width frame() cuts before it scales
     widths = [w for w in WIDTHS if w <= native] or [WIDTHS[-1]]
     job = (tuple(files[i] for i in order), tuple(durs), focus)
-    ease = EASES[0]
+    ease, brief, _ = THRIFTS[0]
     # A long loop's trials run side by side, each in its own process with its own copy of the frames.
     workers = min(6, (os.cpu_count() or 2) // 2) if len(files) >= 24 else 1
     with (concurrent.futures.ProcessPoolExecutor(workers) if workers > 1 else contextlib.nullcontext()) as pool:
         def ask(trials):
-            """Each (width, quality) of TRIALS as a finished loop at the ease in hand, in that order."""
+            """Each (width, quality) of TRIALS as a finished loop at the thrift in hand, in that order."""
             made = []
-            jobs = [job + t + (ease,) for t in trials]
+            jobs = [job + t + (ease, brief) for t in trials]
             for (w, q), data in zip(trials, pool.map(trial, jobs) if pool else map(trial, jobs)):
                 say(f"  {w} px, quality {q}: {len(data) // 1024} KiB")
                 made.append(data)
@@ -581,12 +683,16 @@ def moving_lead(folder, dst, focus=0.5, fps=None, hold=None, boomerang=None, say
             return found
 
         # The widest width that keeps the quality floor, then the best quality at it. When none keeps it, the same again
-        # with a block allowed to drift further; under the floor only when even the narrowest cannot keep it then.
+        # giving up a little more each time (see THRIFTS); under the floor only when even the last cannot keep it.
         found = None
-        for ease in EASES:
-            floors = ask([(w, MOVING_QUALITY_FLOOR) for w in widths]) if pool else None
-            for i, width in enumerate(widths):
+        sizes = {}
+        for ease, brief, narrowest in THRIFTS:
+            # A width that came out at twice the limit is not asked for again: no thrift halves a loop.
+            some = [w for w in widths if w >= narrowest and sizes.get(w, 0) < 2 * MOVING_BUDGET] or widths[-1:]
+            floors = ask([(w, MOVING_QUALITY_FLOOR) for w in some]) if pool else None
+            for i, width in enumerate(some):
                 data = floors[i] if pool else ask([(width, MOVING_QUALITY_FLOOR)])[0]
+                sizes[width] = len(data)
                 if len(data) <= MOVING_BUDGET:
                     found = MOVING_QUALITY_FLOOR, data
                     found = best(width, range(found[0] + QUALITY_STEP, QUALITY_MAX + 1, QUALITY_STEP)) or found
@@ -602,11 +708,12 @@ def moving_lead(folder, dst, focus=0.5, fps=None, hold=None, boomerang=None, say
                          "calm it, or denoise the frames. Nothing was written")
     q, data = found
     frames = moving_frames(job[0], focus, width)
-    off, smear = ghosts(data, frames, durs, q), smeared(data, frames, durs)
+    off, smear = ghosts(data, frames, durs, q, brief), smeared(data, frames, durs)
+    smear_max = MAX_SMEAR_BRIEF if brief else MAX_SMEAR
     say(f"  decoded back: worst block {off} levels off, worst smear {smear}")
-    if len(data) > MOVING_BUDGET or off > MAX_BLOCK or smear > MAX_SMEAR:
+    if len(data) > MOVING_BUDGET or off > MAX_BLOCK or smear > smear_max:
         raise SystemExit(f"the loop decodes {off} levels off its frames with a smear of {smear} (the most is "
-                         f"{MAX_BLOCK} and {MAX_SMEAR}), or will not fit: nothing was written")
+                         f"{MAX_BLOCK} and {smear_max}), or will not fit: nothing was written")
     with open(dst, "wb") as f:
         f.write(data)
     return len(data), width, q, len(frames), sum(durs) / 1000

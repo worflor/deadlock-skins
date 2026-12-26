@@ -6,7 +6,7 @@ import sys
 import tempfile
 import unittest
 
-from PIL import Image, ImageChops, ImageDraw, ImageStat
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageStat
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lead  # noqa: E402
@@ -56,7 +56,7 @@ class Lead(unittest.TestCase):
             ImageDraw.Draw(im).ellipse((100 + i * 20, 200, 260 + i * 20, 360), fill=(220, 180, 90))
             files.append(self.path(f"frame_{i + 1:04d}.png"))
             im.save(files[-1])
-        job = (tuple(files), (42, 42, 42), 0.5, 960, 75, 1)
+        job = (tuple(files), (42, 42, 42), 0.5, 960, 75, 1, True)
         with concurrent.futures.ProcessPoolExecutor(1) as pool:
             self.assertEqual(pool.submit(lead.trial, job).result(), lead.trial(job))
 
@@ -125,18 +125,20 @@ class Lead(unittest.TestCase):
 
         def attempt(fits_at):
             def run(job):
-                asked.append(job[-2:])
-                return real(job) if job[-1] >= fits_at else bytes(lead.MOVING_BUDGET + 1)
+                asked.append((job[-3], job[-2:]))
+                return real(job) if job[-2:] == fits_at else bytes(lead.MOVING_BUDGET + 1)
             return run
         try:
-            lead.trial = attempt(lead.EASES[0])
+            lead.trial = attempt((1, False))
             lead.moving_lead(folder, self.path("loop.webp"), say=lambda *_: None)
-            self.assertEqual({e for _, e in asked}, {lead.EASES[0]}, "a loop that fits is made as it always was")
+            self.assertEqual({t for _, t in asked}, {(1, False)}, "a loop that fits is made as it always was")
             asked.clear()
-            lead.trial = attempt(lead.EASES[-1])
+            lead.trial = attempt(lead.THRIFTS[-1][:2])
             _, _, q, _, _ = lead.moving_lead(folder, self.path("loop.webp"), say=lambda *_: None)
             self.assertGreaterEqual(q, lead.MOVING_QUALITY_FLOOR)
             self.assertTrue(all(q >= lead.MOVING_QUALITY_FLOOR for q, _ in asked))
+            self.assertEqual(list(dict.fromkeys(t for _, t in asked)), list(dict.fromkeys(t[:2] for t in lead.THRIFTS)),
+                             "it gives up the least first")
         finally:
             lead.trial = real
 
@@ -147,6 +149,37 @@ class Lead(unittest.TestCase):
         still = sent(0, 1)
         self.assertGreater(sent(30, 2), still, "a real change is always sent")
         self.assertGreaterEqual(sent(2, 1), sent(2, 2))
+
+    def test_light_on_a_still_thing_is_not_movement(self):
+        cells = (20, 6)
+        still = Image.effect_noise((320, 96), 60).convert("RGB")
+        dimmed = [still.point(lambda v, k=k: round(v * (1 - 0.08 * k)) + 3 * k) for k in range(6)]
+        lasts, moves = lead.lasting(dimmed, cells)[0]
+        self.assertLessEqual(max(lasts), lead.BRIEF, "the light changes everywhere")
+        self.assertEqual(moves, set(), "and nothing moves")
+        slid = [ImageChops.offset(still, 8 * k, 0) for k in range(6)]
+        self.assertGreater(len(lead.lasting(slid, cells)[0][1]), 100, "the same picture sliding is all movement")
+
+    def test_a_crowd_of_movement_costs_less_and_a_lone_thing_moving_stays_sharp(self):
+        noise = Image.effect_noise((960, 540), 60).filter(ImageFilter.GaussianBlur(1)).convert("RGB")
+
+        def loop(size):
+            """A patch of noise SIZE across, sliding over grey."""
+            frames = []
+            for k in range(6):
+                im = Image.new("RGB", (960, 540), (110, 110, 110))
+                im.paste(ImageChops.offset(noise, 8 * k, 0).crop((0, 0) + size), (320, 160))
+                frames.append(im)
+            return frames, [lead.replenish(frames, [42] * 6, 80, 4, brief=b) for b in (False, True)]
+
+        def off(data, frames):
+            with Image.open(io.BytesIO(data)) as im:
+                im.seek(2)
+                return sum(lead.block_errors(im.convert("RGB"), frames[2], (60, 34)))
+        _, (plain, thrifty) = loop((640, 380))
+        self.assertLess(len(thrifty), 0.7 * len(plain))
+        frames, (plain, thrifty) = loop((48, 48))
+        self.assertLess(off(thrifty, frames), 1.1 * off(plain, frames))
 
     def test_a_loop_that_smears_is_refused_even_when_its_blocks_pass(self):
         folder = self.path("frames")
