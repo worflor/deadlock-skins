@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 590" width="760" height="590" role="img" aria-label="115 additions so far, 5.3 a day over the last 7 days">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 590" width="760" height="590" role="img" aria-label="116 additions so far, 5.4 a day over the last 7 days">
 <style>
   svg { --paper:#ffffff; --ink:#191919; --soft:#666666; --grid:#e7e7e7; --base:#c2c2c2; --mark:#6a4ce2 }
   @media (prefers-color-scheme: dark) {
@@ -16,11 +16,11 @@
   .mark { fill: var(--mark) } .ring { fill: var(--mark); stroke: var(--paper); stroke-width: 2 }
 </style>
 <rect class="paper" width="760" height="590" rx="12"/>
-<text x="56.0" y="74.0" class="big" text-anchor="start">115</text>
+<text x="56.0" y="74.0" class="big" text-anchor="start">116</text>
 <text x="56.0" y="98.0" class="" text-anchor="start">times the store has been added</text>
-<text x="330.0" y="74.0" class="stat" text-anchor="start">+0</text>
+<text x="330.0" y="74.0" class="stat" text-anchor="start">+1</text>
 <text x="330.0" y="98.0" class="" text-anchor="start">today</text>
-<text x="440.0" y="74.0" class="stat" text-anchor="start">5.3</text>
+<text x="440.0" y="74.0" class="stat" text-anchor="start">5.4</text>
 <text x="440.0" y="98.0" class="" text-anchor="start">a day, last 7 days</text>
 <text x="610.0" y="74.0" class="stat" text-anchor="start">+11</text>
 <text x="610.0" y="98.0" class="" text-anchor="start">best day, 22 Dec</text>
@@ -33,49 +33,50 @@
 <text x="46.0" y="227.3" class="tick" text-anchor="end">100</text>
 <line x1="56" x2="716" y1="160.0" y2="160.0" class="grid"/>
 <text x="46.0" y="164.0" class="tick" text-anchor="end">150</text>
-<line class="line unseen" x1="56.0" y1="350.0" x2="118.8" y2="348.7"/>
-<line class="line unseen" x1="118.8" y1="348.7" x2="511.8" y2="251.2"/>
-<line class="line" x1="511.8" y1="251.2" x2="552.9" y2="241.1"/>
-<line class="line" x1="552.9" y1="241.1" x2="564.1" y2="237.3"/>
-<line class="line" x1="564.1" y1="237.3" x2="566.7" y2="236.0"/>
-<line class="line" x1="566.7" y1="236.0" x2="575.1" y2="236.0"/>
-<line class="line" x1="575.1" y1="236.0" x2="585.0" y2="236.0"/>
-<line class="line" x1="585.0" y1="236.0" x2="585.7" y2="234.7"/>
-<line class="line" x1="585.7" y1="234.7" x2="586.9" y2="233.5"/>
-<line class="line" x1="586.9" y1="233.5" x2="588.6" y2="232.2"/>
-<line class="line" x1="588.6" y1="232.2" x2="589.2" y2="230.9"/>
-<line class="line" x1="589.2" y1="230.9" x2="589.7" y2="229.7"/>
-<line class="line" x1="589.7" y1="229.7" x2="592.1" y2="228.4"/>
-<line class="line" x1="592.1" y1="228.4" x2="595.1" y2="225.9"/>
-<line class="line" x1="595.1" y1="225.9" x2="596.2" y2="224.6"/>
-<line class="line" x1="596.2" y1="224.6" x2="596.8" y2="223.3"/>
-<line class="line" x1="596.8" y1="223.3" x2="600.2" y2="222.1"/>
-<line class="line" x1="600.2" y1="222.1" x2="601.5" y2="222.1"/>
-<line class="line" x1="601.5" y1="222.1" x2="603.3" y2="222.1"/>
-<line class="line" x1="603.3" y1="222.1" x2="615.0" y2="220.8"/>
-<line class="line" x1="615.0" y1="220.8" x2="616.2" y2="220.8"/>
-<line class="line" x1="616.2" y1="220.8" x2="619.1" y2="219.5"/>
-<line class="line" x1="619.1" y1="219.5" x2="626.3" y2="218.3"/>
-<line class="line" x1="626.3" y1="218.3" x2="628.8" y2="217.0"/>
-<line class="line" x1="628.8" y1="217.0" x2="631.5" y2="217.0"/>
-<line class="line" x1="631.5" y1="217.0" x2="634.3" y2="215.7"/>
-<line class="line" x1="634.3" y1="215.7" x2="639.0" y2="214.5"/>
-<line class="line" x1="639.0" y1="214.5" x2="644.9" y2="211.9"/>
-<line class="line" x1="644.9" y1="211.9" x2="646.1" y2="210.7"/>
-<line class="line" x1="646.1" y1="210.7" x2="653.3" y2="210.7"/>
-<line class="line" x1="653.3" y1="210.7" x2="654.1" y2="209.4"/>
-<line class="line" x1="654.1" y1="209.4" x2="655.5" y2="208.1"/>
-<line class="line" x1="655.5" y1="208.1" x2="659.7" y2="208.1"/>
-<line class="line" x1="659.7" y1="208.1" x2="666.7" y2="206.9"/>
-<line class="line" x1="666.7" y1="206.9" x2="675.4" y2="206.9"/>
-<line class="line" x1="675.4" y1="206.9" x2="679.6" y2="206.9"/>
-<line class="line" x1="679.6" y1="206.9" x2="683.1" y2="206.9"/>
-<line class="line" x1="683.1" y1="206.9" x2="685.5" y2="205.6"/>
-<line class="line" x1="685.5" y1="205.6" x2="687.8" y2="205.6"/>
-<line class="line" x1="687.8" y1="205.6" x2="697.8" y2="205.6"/>
-<line class="line" x1="697.8" y1="205.6" x2="699.5" y2="204.3"/>
-<line class="line" x1="699.5" y1="204.3" x2="716.0" y2="204.3"/>
-<circle class="ring" cx="716.0" cy="204.3" r="5"/>
+<line class="line unseen" x1="56.0" y1="350.0" x2="118.0" y2="348.7"/>
+<line class="line unseen" x1="118.0" y1="348.7" x2="506.1" y2="251.2"/>
+<line class="line" x1="506.1" y1="251.2" x2="546.7" y2="241.1"/>
+<line class="line" x1="546.7" y1="241.1" x2="557.7" y2="237.3"/>
+<line class="line" x1="557.7" y1="237.3" x2="560.3" y2="236.0"/>
+<line class="line" x1="560.3" y1="236.0" x2="568.7" y2="236.0"/>
+<line class="line" x1="568.7" y1="236.0" x2="578.5" y2="236.0"/>
+<line class="line" x1="578.5" y1="236.0" x2="579.1" y2="234.7"/>
+<line class="line" x1="579.1" y1="234.7" x2="580.3" y2="233.5"/>
+<line class="line" x1="580.3" y1="233.5" x2="581.9" y2="232.2"/>
+<line class="line" x1="581.9" y1="232.2" x2="582.6" y2="230.9"/>
+<line class="line" x1="582.6" y1="230.9" x2="583.1" y2="229.7"/>
+<line class="line" x1="583.1" y1="229.7" x2="585.4" y2="228.4"/>
+<line class="line" x1="585.4" y1="228.4" x2="588.4" y2="225.9"/>
+<line class="line" x1="588.4" y1="225.9" x2="589.5" y2="224.6"/>
+<line class="line" x1="589.5" y1="224.6" x2="590.1" y2="223.3"/>
+<line class="line" x1="590.1" y1="223.3" x2="593.4" y2="222.1"/>
+<line class="line" x1="593.4" y1="222.1" x2="594.7" y2="222.1"/>
+<line class="line" x1="594.7" y1="222.1" x2="596.5" y2="222.1"/>
+<line class="line" x1="596.5" y1="222.1" x2="608.1" y2="220.8"/>
+<line class="line" x1="608.1" y1="220.8" x2="609.3" y2="220.8"/>
+<line class="line" x1="609.3" y1="220.8" x2="612.1" y2="219.5"/>
+<line class="line" x1="612.1" y1="219.5" x2="619.2" y2="218.3"/>
+<line class="line" x1="619.2" y1="218.3" x2="621.7" y2="217.0"/>
+<line class="line" x1="621.7" y1="217.0" x2="624.3" y2="217.0"/>
+<line class="line" x1="624.3" y1="217.0" x2="627.2" y2="215.7"/>
+<line class="line" x1="627.2" y1="215.7" x2="631.8" y2="214.5"/>
+<line class="line" x1="631.8" y1="214.5" x2="637.6" y2="211.9"/>
+<line class="line" x1="637.6" y1="211.9" x2="638.8" y2="210.7"/>
+<line class="line" x1="638.8" y1="210.7" x2="645.9" y2="210.7"/>
+<line class="line" x1="645.9" y1="210.7" x2="646.7" y2="209.4"/>
+<line class="line" x1="646.7" y1="209.4" x2="648.0" y2="208.1"/>
+<line class="line" x1="648.0" y1="208.1" x2="652.2" y2="208.1"/>
+<line class="line" x1="652.2" y1="208.1" x2="659.1" y2="206.9"/>
+<line class="line" x1="659.1" y1="206.9" x2="667.7" y2="206.9"/>
+<line class="line" x1="667.7" y1="206.9" x2="671.9" y2="206.9"/>
+<line class="line" x1="671.9" y1="206.9" x2="675.3" y2="206.9"/>
+<line class="line" x1="675.3" y1="206.9" x2="677.7" y2="205.6"/>
+<line class="line" x1="677.7" y1="205.6" x2="680.0" y2="205.6"/>
+<line class="line" x1="680.0" y1="205.6" x2="689.8" y2="205.6"/>
+<line class="line" x1="689.8" y1="205.6" x2="691.5" y2="204.3"/>
+<line class="line" x1="691.5" y1="204.3" x2="707.8" y2="204.3"/>
+<line class="line" x1="707.8" y1="204.3" x2="716.0" y2="203.1"/>
+<circle class="ring" cx="716.0" cy="203.1" r="5"/>
 <text x="56.0" y="370.0" class="" text-anchor="start">3 Dec</text>
 <text x="716.0" y="370.0" class="" text-anchor="end">27 Dec</text>
 <text x="56.0" y="408.0" class="head" text-anchor="start">New each day, last 28 days</text>
@@ -96,5 +97,7 @@
 <path class="mark" d="M624.7,550 V498.0 q0,-4.0 4.0,-4.0 h9.6 q4.0,0 4.0,4.0 V550 Z"><title>24 Dec: +7</title></path>
 <path class="mark" d="M648.3,550 V538.0 q0,-4.0 4.0,-4.0 h9.6 q4.0,0 4.0,4.0 V550 Z"><title>25 Dec: +2</title></path>
 <path class="mark" d="M671.9,550 V546.0 q0,-4.0 4.0,-4.0 h9.6 q4.0,0 4.0,4.0 V550 Z"><title>26 Dec: +1</title></path>
+<path class="mark" d="M695.4,550 V546.0 q0,-4.0 4.0,-4.0 h9.6 q4.0,0 4.0,4.0 V550 Z"><title>27 Dec: +1</title></path>
+<text x="704.2" y="535.0" class="val" text-anchor="middle">1</text>
 <text x="704.2" y="570.0" class="" text-anchor="middle">27 Dec</text>
 </svg>
