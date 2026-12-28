@@ -63,7 +63,25 @@ a.card-title:hover { text-decoration: none; text-shadow: var(--fringe); }
 }
 .btn.add-btn:active { transform: scale(0.98); box-shadow: none; }
 @media (prefers-reduced-motion: reduce) { .btn.add-btn, .btn.add-btn:hover { transform: none; transition: none; } }
+/* Split with Shiv, 70:30: the ring goes round both halves, and each half lights its own end of it. */
+.add-split { width: min(100%, 22rem); border: 1.5px solid transparent; border-radius: 0.6rem;
+  background:
+    linear-gradient(180deg, #1A1A1D, #0F0F11) padding-box,
+    linear-gradient(115deg, rgb(0 255 255 / 0.9), rgb(255 255 255 / 0.85) 50%, rgb(255 40 80 / 0.9)) border-box;
+  box-shadow: -3px 0 18px rgb(0 255 255 / 0.16), 3px 0 18px rgb(255 40 80 / 0.16); transition: box-shadow var(--t); }
+.add-split .btn.add-btn, .add-split .btn.add-btn:hover, .add-split .btn.add-btn:active { border: 0; background: none; box-shadow: none; transform: none; }
+.add-split .btn.add-btn { padding-inline: 0.5em; transition: background-color var(--t), text-shadow var(--t); }
+.add-split .btn.add-btn:first-child { border-radius: 0.5rem 0 0 0.5rem; }
+.add-split .btn.add-btn:last-child { position: relative; border-radius: 0 0.5rem 0.5rem 0; color: rgb(var(--ink-rgb) / 0.8); }
+.add-split .btn.add-btn:last-child::before { content: ""; position: absolute; inset: 22% auto 22% 0; width: 1px; background: rgb(var(--ink-rgb) / 0.22); }
+.add-split .btn.add-btn:hover { color: #FFFFFF; background: rgb(var(--ink-rgb) / 0.07); text-shadow: var(--fringe); }
+.add-split .btn.add-btn:active { background: rgb(var(--ink-rgb) / 0.12); }
+.add-split:has(.add-btn:first-child:hover) { box-shadow: -5px 0 28px rgb(0 255 255 / 0.34), 3px 0 18px rgb(255 40 80 / 0.12); }
+.add-split:has(.add-btn:last-child:hover) { box-shadow: -3px 0 18px rgb(0 255 255 / 0.12), 5px 0 28px rgb(255 40 80 / 0.36); }
+.add-split .btn.add-btn:focus-visible { outline: 2px solid rgb(var(--cyan) / 0.75); outline-offset: 3px; }
 .add-note { color: rgb(var(--ink-rgb) / 0.6); font-size: clamp(0.82rem, 0.78rem + 0.2vw, 0.92rem); }
+.add-say [role=status] { color: rgb(var(--ink-rgb) / 0.9); }
+.add-get { color: rgb(var(--ink-rgb) / 0.5); }
 .add-get a { color: rgb(var(--ink-rgb) / 0.5); text-decoration-color: rgb(var(--ink-rgb) / 0.25); transition: color var(--t); }
 .add-get a:hover { color: var(--ink); }
 .more { text-decoration: none; opacity: 0.7; transition: opacity var(--t); }
@@ -95,7 +113,7 @@ a.card-title:hover { text-decoration: none; text-shadow: var(--fringe); }
 .foot a { color: rgb(var(--ink-rgb) / 0.7); transition: color var(--t); }
 .foot a:hover { color: var(--ink); }
 .foot .aside { white-space: nowrap; }
-@media (max-width: 30rem) { .btn { flex: 1 1 100%; justify-content: center; } }
+@media (max-width: 30rem) { .btn { flex: 1 1 100%; justify-content: center; } .add-split { width: 100%; } }
 
 /* The distinction under the add-source button: one quiet line, there only while the store is DMM's most-added source. */
 .distinction { margin: 1.4rem 0 0; max-width: var(--width); display: flex; flex-wrap: wrap; align-items: baseline;
