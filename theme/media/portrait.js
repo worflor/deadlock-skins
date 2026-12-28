@@ -157,7 +157,7 @@ class LightPortrait extends HTMLElement {
     try { this.program(); await this.load(); } catch (e) { console.warn("light-portrait:", e.message); return; }
     this.now = { px: 0.545, py: 0.402, mx: 0, my: 0, hov: 0, t: 0, sx: 0, sy: 0, vx: 0, vy: 0, burst: 0, bv: 0 };
     this.aim = { px: 0.545, py: 0.402, mx: 0, my: 0, hov: 0 };
-    this.nudge = 3.6; this.linger = 0; this.quality = 1; this.slow = 0; this.shown = 0; this.intro = this.calm.matches ? 1 : 0;
+    this.nudge = 3.6; this.until = 0; this.quality = 1; this.slow = 0; this.shown = 0; this.intro = this.calm.matches ? 1 : 0;
     this.ready = true;
     this.listen();
     this.watch();
@@ -257,31 +257,54 @@ class LightPortrait extends HTMLElement {
       this.lifted = e.timeStamp;
       if (e.pointerType === "touch" && this.from && Math.hypot(e.clientX - this.from[0], e.clientY - this.from[1]) < 10) pluck();
     });
-    // The browser took the finger to scroll or zoom.
-    on("pointercancel", e => { if (mine(e)) this.release(); });
+    // The browser took the finger to scroll or zoom. Touch events go on through a scroll, so the light stays under the
+    // finger while the page moves. It doesn't ring then, and it lets go if the finger goes quiet, until it moves again, or if a second one lands.
+    on("pointercancel", e => {
+      if (!mine(e)) return;
+      if (e.pointerType !== "touch" || this.calm.matches) return this.release();
+      this.lead = null; this.scrolling = true; this.hold(1100);
+    });
+    const quiet = { passive: true };
+    this.addEventListener("touchmove", e => {
+      if (!this.scrolling) return;
+      if (e.touches.length > 1) { this.scrolling = false; return this.release(); }
+      this.last = null; this.place(e.touches[0]); this.hold(1100);
+    }, quiet);
+    for (const type of ["touchend", "touchcancel"]) this.addEventListener(type, () => {
+      if (this.scrolling) { this.scrolling = false; this.hold(250); }
+    }, quiet);
     on("pointerleave", e => {
       if (!mine(e)) return;
       // A finger or pen leaves the moment it lifts. The light waits there a little, or a tap would show nothing.
-      if (e.pointerType !== "mouse" && e.timeStamp - this.lifted < 60) { this.lead = null; this.linger = 1.1; this.wake(); }
-      else this.release();
+      // Slipping off the edge gets a few frames to come back, so skimming it doesn't drop the light.
+      const tapped = e.pointerType !== "mouse" && e.timeStamp - this.lifted < 60;
+      this.lead = null; this.hold(tapped ? 1100 : 150);
     });
     this.calm.addEventListener("change", () => this.wake());
   }
 
   follow(e) {
     if (!e.isPrimary) return;
-    if (e.pointerId !== this.lead) { this.lead = e.pointerId; this.last = this.from = null; this.lifted = -1e9; }
+    if (e.pointerId !== this.lead) { this.lead = e.pointerId; this.last = this.from = null; this.lifted = -1e9; this.scrolling = false; }
+    this.place(e);
+  }
+
+  // Where the light goes, from a pointer or a touch.
+  place(e) {
     // A finger keeps its hold when it slides off the edge, so the light stops there.
     const r = this.getBoundingClientRect(), unit = v => Math.min(1, Math.max(0, v)), c = this.crop();
     const x = unit((e.clientX - r.left) / r.width), y = unit((e.clientY - r.top) / r.height);
     Object.assign(this.aim, { hov: 1, mx: x * 2 - 1, my: y * 2 - 1, px: c[0] + x * c[2], py: c[1] + y * c[3] });
     if (this.now.hov < 0.05) { this.now.px = this.aim.px; this.now.py = this.aim.py; }
     if (this.last && !this.calm.matches) { this.now.vx += (x - this.last[0]) * 620; this.now.vy += (y - this.last[1]) * 420; }
-    this.last = [x, y]; this.nudge = 6.5; this.linger = 0; this.wake();
+    this.last = [x, y]; this.nudge = 6.5; this.until = 0; this.wake();
   }
 
+  // Keep the light where it is for a moment. By the clock, not by frames, or a slow phone would hold on for longer.
+  hold(ms) { this.until = performance.now() + ms; this.wake(); }
+
   release() {
-    this.lead = this.last = null; this.linger = 0;
+    this.lead = this.last = null; this.until = 0;
     Object.assign(this.aim, { hov: 0, mx: 0, my: 0 }); this.wake();
   }
 
@@ -299,7 +322,7 @@ class LightPortrait extends HTMLElement {
     if (this.slow > 40 && this.quality > 0.6) { this.quality *= 0.75; this.slow = 0; }
 
     now.t += dt;
-    if (this.linger > 0 && (this.linger -= dt) <= 0) this.release();
+    if (this.until && performance.now() >= this.until) this.release();
     // Asked for less motion, now or halfway through: whatever was moving stops where it rests.
     if (calm) { Object.assign(now, { mx: 0, my: 0, sx: 0, sy: 0, vx: 0, vy: 0, burst: 0, bv: 0 }); this.intro = 1; }
     const ease = (k, to, rate) => { now[k] += (to - now[k]) * (1 - Math.exp(-dt * rate)); };
@@ -330,7 +353,7 @@ class LightPortrait extends HTMLElement {
     gl.uniform1f(u.burst, now.burst); gl.uniform1f(u.intro, this.intro);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     this.toggleAttribute("live", true);
-    const still = calm && !(this.linger > 0) && Math.abs(aim.hov - now.hov) < 0.002 && Math.abs(aim.px - now.px) + Math.abs(aim.py - now.py) < 0.001;
+    const still = calm && !this.until && Math.abs(aim.hov - now.hov) < 0.002 && Math.abs(aim.px - now.px) + Math.abs(aim.py - now.py) < 0.001;
     if (this.visible && !still) this.raf = requestAnimationFrame(n => this.frame(n));
   }
 }
