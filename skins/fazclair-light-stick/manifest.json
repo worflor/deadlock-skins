@@ -97,6 +97,49 @@
         6947
       ],
       "pending_on": []
+    },
+    {
+      "version": "1.0.1",
+      "date": "2026-12-28",
+      "build": "release2",
+      "built_for": 6965,
+      "components": [
+        {
+          "id": "fazclair-light-stick",
+          "name": "Official Light Stick",
+          "description": "Sinclair's wand as an official concert light-stick: the stick in its four looks, its shots, its reload, its sounds and its weapon card. Cosmetic only.",
+          "order": 0,
+          "optional": false,
+          "pak": "pak17_dir.vpk",
+          "slot": 17,
+          "sha256": "334e226c7eeb9251500fdbffbb4e709774e5e84d421c31bfbaa8aef71959f343",
+          "size": 20790577
+        }
+      ],
+      "scenes": [],
+      "previews": [
+        "cover.png",
+        "in-game-change.png",
+        "in-game-firing.png"
+      ],
+      "asset": {
+        "tag": "fazclair-light-stick-1.0.1",
+        "name": "OfficialLightStick_1.0.1.zip",
+        "url": "https://github.com/worflor/deadlock-skins/releases/download/fazclair-light-stick-1.0.1/OfficialLightStick_1.0.1.zip",
+        "size": 11960484,
+        "sha256": "1fa9a45a3dfd62876e12135d0720a456be09e4de1ceb43d849615045014aaf8b"
+      },
+      "served": "https://woflo.dev/deadlock-skins/files/OfficialLightStick_1.0.1.zip",
+      "valve_check": {
+        "baseline_build": 6965,
+        "files": 110,
+        "listing_sha256": "525f1404473d3f8b320146cc5a875dd3bc6668f8916eeeaa880218a221b6e868",
+        "identical": 0
+      },
+      "proven_on": [
+        6965
+      ],
+      "pending_on": []
     }
   ],
   "proofs": [
@@ -130,6 +173,17 @@
       "sha256": "596d021e6135a7d9b1f744ab8789c2723d53af19bf88bc2e5696be99f16b4163",
       "evidence_sha256": "9c50a6b0438dc0d8fbbce2c74e4dff32644ebb6a6d2b93bf3b8c67cf779763a1",
       "resources": "e9f01b9250ee32f5e0e4721a25342a077ecaa574d196d3af9eece78e72a8a325"
+    },
+    {
+      "build": 6965,
+      "date": "2026-12-28",
+      "proof": "401c976a7c8c44d9",
+      "owner": "fazclair_light_stick",
+      "file": "pak17_dir.vpk",
+      "crc32": "6a356307",
+      "sha256": "334e226c7eeb9251500fdbffbb4e709774e5e84d421c31bfbaa8aef71959f343",
+      "evidence_sha256": "febfaaf55aac4d37f56388a62860f128ec1068892fb4d8d33eab798937da81b5",
+      "resources": "f27d2ca2f0973320929b02194701a72b543a75226bb14463c823385f73fe9498"
     }
   ]
 }
