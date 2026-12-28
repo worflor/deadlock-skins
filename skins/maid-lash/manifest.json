@@ -464,6 +464,54 @@
         6950
       ],
       "pending_on": []
+    },
+    {
+      "version": "1.0.8",
+      "date": "2026-12-28",
+      "build": "b54",
+      "built_for": 6965,
+      "components": [
+        {
+          "id": "maid-lash",
+          "name": "Maid Lash: N°7, Grand Service",
+          "description": "Lash skin: outfit, cloth, VFX, HUD art, sounds and animations. Cosmetic only.",
+          "order": 0,
+          "optional": false,
+          "pak": "pak10_dir.vpk",
+          "slot": 10,
+          "sha256": "3add32583e9054c43eea276d6f2665f4820b6dc1e8c4060f89915d3c40e1353d",
+          "size": 117868940
+        }
+      ],
+      "scenes": [
+        "lash"
+      ],
+      "previews": [
+        "01-cover.jpg",
+        "02-hero-closeup.jpg",
+        "03-lash-front.png",
+        "04-lash-back.png",
+        "05-lash-side.png",
+        "06-lash-apron.png"
+      ],
+      "asset": {
+        "tag": "maid-lash-1.0.8",
+        "name": "MaidLash_N7-Grand-Service_1.0.8.zip",
+        "url": "https://github.com/worflor/deadlock-skins/releases/download/maid-lash-1.0.8/MaidLash_N7-Grand-Service_1.0.8.zip",
+        "size": 57309410,
+        "sha256": "e0770bf9da2be843d173d71eee6cae5c2694b8feb60d13ffd9ca515628f829d2"
+      },
+      "served": "https://woflo.dev/deadlock-skins/files/MaidLash_N7-Grand-Service_1.0.8.zip",
+      "valve_check": {
+        "baseline_build": 6965,
+        "files": 770,
+        "listing_sha256": "8bb78594f36d5ba000c97d6daf237513a3dc03bde7c5ed110464cf20eaf5f2f6",
+        "identical": 0
+      },
+      "proven_on": [
+        6965
+      ],
+      "pending_on": []
     }
   ],
   "proofs": [
@@ -714,6 +762,17 @@
       "sha256": "48139aff00ede4fe5b831174b81ec7c14e26ae8eb52afd3b900a8599125228f9",
       "evidence_sha256": "bc114e22623332324978b324cbdf693686b66eb8e2c3cc5736dd362176154a68",
       "resources": "4793d5345b97def963a7183e6839e66b297fab0a22d044b3cfe02d450b2b0dc5"
+    },
+    {
+      "build": 6965,
+      "date": "2026-12-28",
+      "proof": "7d44972ac8e6e7d5",
+      "owner": "maid_lash",
+      "file": "pak10_dir.vpk",
+      "crc32": "d74f53cb",
+      "sha256": "3add32583e9054c43eea276d6f2665f4820b6dc1e8c4060f89915d3c40e1353d",
+      "evidence_sha256": "1f009711456d5231049c31f7357c7ed2c998428fe1a15a483856740e3dfe7b3d",
+      "resources": "5c854a0aada096b0dec7978ac705589a211d8d9b4fb620374c5c075f5635a209"
     }
   ]
 }
