@@ -6,6 +6,7 @@ How many times the store has been added in Deadlock Mod Manager. It keeps itself
 
 | Day | Total | New | Place | Out that day |
 |---|---:|---:|---|---|
+| 28 Dec 2026 | 118 | +0 | #1 of 17 |  |
 | 27 Dec 2026 | 118 | +3 | #1 of 17 |  |
 | 26 Dec 2026 | 115 | +1 | #1 of 15 |  |
 | 25 Dec 2026 | 114 | +2 | #1 of 14 |  |
