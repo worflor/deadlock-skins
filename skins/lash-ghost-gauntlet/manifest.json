@@ -180,7 +180,8 @@
       "proven_on": [
         6913,
         6942,
-        6947
+        6947,
+        6965
       ],
       "pending_on": []
     }
@@ -260,6 +261,17 @@
       "sha256": "03d1b43e9609ff722888d4fecb16fcb5973d83b5860791f3f464a91ae29253a5",
       "evidence_sha256": "32e1e643ab4173cae8ff79f669181345de059a747bf7a18e35e6f57fcf1a876e",
       "resources": "e43d5ba469813ba804ba176d5bdd7167abdc903b6f5223f23f1aa9a6126ac075"
+    },
+    {
+      "build": 6965,
+      "date": "2026-12-28",
+      "proof": "e76c8b344c694597",
+      "owner": "lash_ghost_gauntlet",
+      "file": "pak21_dir.vpk",
+      "crc32": "5f4ad8ea",
+      "sha256": "03d1b43e9609ff722888d4fecb16fcb5973d83b5860791f3f464a91ae29253a5",
+      "evidence_sha256": "ed597ec9517c15fbb4415f5d91580ede558fc86c2f1150f58ed3f5d599afad5a",
+      "resources": "e54d706973c92905e20ff09dc7052d07e83115f572416638c891882c43cd051f"
     }
   ]
 }
