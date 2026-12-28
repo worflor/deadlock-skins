@@ -157,7 +157,7 @@ class LightPortrait extends HTMLElement {
     try { this.program(); await this.load(); } catch (e) { console.warn("light-portrait:", e.message); return; }
     this.now = { px: 0.545, py: 0.402, mx: 0, my: 0, hov: 0, t: 0, sx: 0, sy: 0, vx: 0, vy: 0, burst: 0, bv: 0 };
     this.aim = { px: 0.545, py: 0.402, mx: 0, my: 0, hov: 0 };
-    this.nudge = 3.6; this.until = 0; this.quality = 1; this.slow = 0; this.shown = 0; this.intro = this.calm.matches ? 1 : 0;
+    this.nudge = 3.6; this.until = 0; this.quality = 1; this.slow = 0; this.pace = 0.016; this.shown = 0; this.intro = this.calm.matches ? 1 : 0;
     this.ready = true;
     this.listen();
     this.watch();
@@ -316,10 +316,16 @@ class LightPortrait extends HTMLElement {
   frame(time) {
     this.raf = 0;
     const { gl, u, now, aim } = this, calm = this.calm.matches;
-    const dt = Math.min(0.05, this.time ? (time - this.time) / 1000 : 0.016); this.time = time;
-    // A slow device gets fewer pixels, not fewer frames.
-    this.slow = Math.max(0, this.slow + (dt > 0.024 ? 1 : -0.5));
-    if (this.slow > 40 && this.quality > 0.6) { this.quality *= 0.75; this.slow = 0; }
+    const gap = this.time ? (time - this.time) / 1000 : 0.016, dt = Math.min(0.05, gap); this.time = time;
+    // A slow device gets fewer pixels, not fewer frames. If that doesn't make it faster, it's the screen or a battery
+    // saver that holds the pace, and the pixels come back for good.
+    this.pace += (gap - this.pace) * 0.1;
+    this.slow = Math.max(0, this.slow + (gap > 0.024 ? 1 : -0.5));
+    if (this.slow > 40 && !this.settled) {
+      if (this.quality > 0.6) { this.before ??= this.pace; this.quality *= 0.75; }
+      else { this.settled = true; if (this.pace > this.before * 0.85) this.quality = 1; }
+      this.slow = 0;
+    }
 
     now.t += dt;
     if (this.until && performance.now() >= this.until) this.release();
