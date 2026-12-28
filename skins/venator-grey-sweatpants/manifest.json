@@ -177,6 +177,59 @@
         6950
       ],
       "pending_on": []
+    },
+    {
+      "version": "1.0.2",
+      "date": "2026-12-28",
+      "build": "49",
+      "built_for": 6965,
+      "components": [
+        {
+          "id": "venator-grey-sweatpants",
+          "name": "Venator in nothing but grey sweatpants",
+          "description": "Venator skin: the body, the sweatpants, the smoke guns, ember and ash effects and his animations. Cosmetic only.",
+          "order": 0,
+          "optional": false,
+          "pak": "pak16_dir.vpk",
+          "slot": 16,
+          "sha256": "87467ec251ea4e5fe2a71daa781228dec94e5be9066308acd18c4e796da3a2d3",
+          "size": 120018809
+        }
+      ],
+      "scenes": [],
+      "previews": [
+        "01-cover.jpg",
+        "02-ingame-run.jpg",
+        "03-checking-the-ash.jpg",
+        "04-ingame-ghost-gun.jpg",
+        "05-ingame-off-duty.jpg",
+        "06-ingame-knockback.jpg",
+        "07-ingame-crouched.jpg",
+        "08-ingame-weapon-swap.jpg",
+        "09-sacred-heart.jpg",
+        "10-holy-card.jpg",
+        "11-chapel.jpg",
+        "12-ingame-hero-select.jpg",
+        "13-ingame-back.jpg"
+      ],
+      "asset": {
+        "tag": "venator-grey-sweatpants-1.0.2",
+        "name": "VenatorGreySweatpants_1.0.2.zip",
+        "url": "https://github.com/worflor/deadlock-skins/releases/download/venator-grey-sweatpants-1.0.2/VenatorGreySweatpants_1.0.2.zip",
+        "size": 78731570,
+        "sha256": "0d926199e5e0cb38b525d3b08157166a763034696fc2ef143d597dac07cc76c8"
+      },
+      "served": "https://woflo.dev/deadlock-skins/files/VenatorGreySweatpants_1.0.2.zip",
+      "valve_check": {
+        "baseline_build": 6965,
+        "files": 246,
+        "listing_sha256": "c5b23537622cd26b9d769ed72ec38a1e52cf04e017e445b282eaab786f4a3ec1",
+        "identical": 0
+      },
+      "proven_on": [
+        6965
+      ],
+      "pending_on": []
     }
   ],
   "proofs": [
@@ -234,6 +287,17 @@
       "sha256": "7bdf3fe62417667497b1284d5818f961e05d652fe9520db6a543f3d1310f37d0",
       "evidence_sha256": "7e5db5a25c44b3e2703e124356b8206a51a3ab5e901b089214316fc953e871b3",
       "resources": "e148fcecd4aea2b282bb13b4af1ea282ffa5450f732ac6253232dd862ee10a32"
+    },
+    {
+      "build": 6965,
+      "date": "2026-12-28",
+      "proof": "966fa49954f0c202",
+      "owner": "venator_grey_sweatpants",
+      "file": "pak16_dir.vpk",
+      "crc32": "f9095f07",
+      "sha256": "87467ec251ea4e5fe2a71daa781228dec94e5be9066308acd18c4e796da3a2d3",
+      "evidence_sha256": "f6720f4a96ec106ad244b5d96076a3ae1802106dced6cc17ee8f1238630305af",
+      "resources": "f5109ff8c892e8da0bd163118cdeef27636b47c813813c75494deba1364b3114"
     }
   ]
 }
