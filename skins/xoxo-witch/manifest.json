@@ -141,6 +141,50 @@
         6947
       ],
       "pending_on": []
+    },
+    {
+      "version": "1.0.2",
+      "date": "2026-12-28",
+      "build": "6965.1",
+      "built_for": 6965,
+      "components": [
+        {
+          "id": "xoxo-witch",
+          "name": "XOXO, Witch💋",
+          "description": "Baba's weapon: the phone, her selfie reloads, kiss and glitter effects, phone sounds and a new weapon card. Cosmetic only.",
+          "order": 0,
+          "optional": false,
+          "pak": "pak14_dir.vpk",
+          "slot": 14,
+          "sha256": "8f303be1b89469e2f808cb6158a3e4bcac81c955c3fe5d26c2cc57bcc4da4141",
+          "size": 61502242
+        }
+      ],
+      "scenes": [],
+      "previews": [
+        "01-cover.jpg",
+        "02-in-game-reload.jpg",
+        "03-in-game-fight.jpg",
+        "04-park-bench.jpg"
+      ],
+      "asset": {
+        "tag": "xoxo-witch-1.0.2",
+        "name": "XOXOWitch_1.0.2.zip",
+        "url": "https://github.com/worflor/deadlock-skins/releases/download/xoxo-witch-1.0.2/XOXOWitch_1.0.2.zip",
+        "size": 27958532,
+        "sha256": "319d8c48d1cebd8070f342c428e14166cff5faed86e211d25ca45d1fa3099445"
+      },
+      "served": "https://woflo.dev/deadlock-skins/files/XOXOWitch_1.0.2.zip",
+      "valve_check": {
+        "baseline_build": 6965,
+        "files": 137,
+        "listing_sha256": "ecf9e29fa6dd4b5eb49c8e5c4265a81f44467dac52b6e1284c04ae57a523a6fa",
+        "identical": 0
+      },
+      "proven_on": [
+        6965
+      ],
+      "pending_on": []
     }
   ],
   "proofs": [
@@ -220,6 +264,17 @@
       "sha256": "eee01614e6ced1c0987ec1f2857ac2a47d7d207f964d95865d59203d557468fc",
       "evidence_sha256": "f816387baa10babee8a1700a495ea7668ce14f059eee7bebc8cc9cf3b0453234",
       "resources": "b092af00d0158bb3d3c4089b048583d9412dc1702809fcf5ff1e2d261f478c3b"
+    },
+    {
+      "build": 6965,
+      "date": "2026-12-28",
+      "proof": "0cc05531b8daf759",
+      "owner": "baba_coven_hotline",
+      "file": "pak09_dir.vpk",
+      "crc32": "776387a5",
+      "sha256": "8f303be1b89469e2f808cb6158a3e4bcac81c955c3fe5d26c2cc57bcc4da4141",
+      "evidence_sha256": "844ed4c5f40e9960640192277b559e96936a49f9440ff3b4097239bed0f912dc",
+      "resources": "94548f18833207e55805097d5da5c63248054289b915af96c0155a4b2519b272"
     }
   ]
 }
