@@ -439,6 +439,60 @@
         6947
       ],
       "pending_on": []
+    },
+    {
+      "version": "1.0.7",
+      "date": "2026-12-28",
+      "build": "6965.1",
+      "built_for": 6965,
+      "components": [
+        {
+          "id": "lash-grey-sweatpants",
+          "name": "Lash in nothing but grey sweatpants",
+          "description": "Lash skin: the sweatpants, the glass gauntlet, chalk and glass effects, the spectral rope, cables and whip, hero cards and his animations. Cosmetic only.",
+          "order": 0,
+          "optional": false,
+          "pak": "pak10_dir.vpk",
+          "slot": 10,
+          "sha256": "6b3347c70b50d2dd9a02df08509d05befb52d240b34cafa600a4016a99ab1e4e",
+          "size": 57090628
+        }
+      ],
+      "scenes": [],
+      "previews": [
+        "01-cover.jpg",
+        "02-standing.jpg",
+        "03-crouch.jpg",
+        "04-turned.jpg",
+        "05-glass-act.jpg",
+        "06-cold-shoulder.jpg",
+        "07-center-stage-studio.jpg",
+        "08-make-it-rain-studio.jpg",
+        "09-the-chair-studio.jpg",
+        "10-the-hold.jpg",
+        "11-the-hold-banner.jpg",
+        "12-center-stage-routine.jpg",
+        "13-make-it-rain-routine.jpg",
+        "14-the-chair-routine.jpg"
+      ],
+      "asset": {
+        "tag": "lash-grey-sweatpants-1.0.7",
+        "name": "LashGreySweatpants_1.0.7.zip",
+        "url": "https://github.com/worflor/deadlock-skins/releases/download/lash-grey-sweatpants-1.0.7/LashGreySweatpants_1.0.7.zip",
+        "size": 34927322,
+        "sha256": "8c31a91f7efb9cadd67f3704c3f52561334c4761bb454ac8cc08d249665362fd"
+      },
+      "served": "https://woflo.dev/deadlock-skins/files/LashGreySweatpants_1.0.7.zip",
+      "valve_check": {
+        "baseline_build": 6965,
+        "files": 157,
+        "listing_sha256": "ed7f508aa8ec9ccf0b1929febe00bb5e2eed9d04dbfdf650b2e824de8b2e37ea",
+        "identical": 0
+      },
+      "proven_on": [
+        6965
+      ],
+      "pending_on": []
     }
   ],
   "proofs": [
@@ -570,6 +624,17 @@
       "sha256": "cba9ceebf5dcc9eaf335c649479c7b17a0816af63244c0978cd82dbf6d0ae14f",
       "evidence_sha256": "3223145ec22fdf3b8354b29541beda01f4989350c215c302b3867511f945590f",
       "resources": "d3fd4942436df982545a2d92c462dc2932dc4b255242593a0c25fff90fa886ca"
+    },
+    {
+      "build": 6965,
+      "date": "2026-12-28",
+      "proof": "af7489c86cf37dac",
+      "owner": "lash_grey_sweatpants",
+      "file": "pak10_dir.vpk",
+      "crc32": "dec1c469",
+      "sha256": "6b3347c70b50d2dd9a02df08509d05befb52d240b34cafa600a4016a99ab1e4e",
+      "evidence_sha256": "0a883a1d12dd5b862d4feaa496d02beab011738b74074c91d065145a22632b5b",
+      "resources": "5ac50c31b3057384f2bc779e3747a3a79e20053890f91b18c1610a10f315b0ac"
     }
   ]
 }
