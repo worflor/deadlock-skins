@@ -42,8 +42,10 @@ smoke: every served path answers, every zip is the manifest's bytes
   names, oldest first.
 - **The commissions panel** under the add-source button is `theme/commissions.html` (store.json `page.front`).
   Whether commissions are open is one setting, store.json `commissions.status`: `open`, `waitlist` or `closed`. The
-  panel's dot follows it, and its strip says the matching line from `commissions.strip`. Pictures the theme shows are
-  in `theme/media/` and served at `media/theme/`.
+  panel's dot follows it, and its strip says the matching line from `commissions.strip`. Pictures and
+  scripts the theme uses are in `theme/media/` and served at `media/theme/`. `portrait.webp` keeps the layers
+  `portrait.js` lights in a chunk of its own, so don't re-encode or optimise it: the picture would stay and the light
+  would go.
 - **GitHub settings** the pipes rely on: [docs/github-settings.md](docs/github-settings.md).
 
 ## Kinds of pull request
