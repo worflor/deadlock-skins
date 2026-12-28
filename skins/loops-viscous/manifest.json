@@ -323,6 +323,56 @@
         6950
       ],
       "pending_on": []
+    },
+    {
+      "version": "1.0.5",
+      "date": "2026-12-28",
+      "build": "release10",
+      "built_for": 6965,
+      "components": [
+        {
+          "id": "loops-viscous",
+          "name": "Lööps Viscous",
+          "description": "Viscous skin: the cat, milk, kit, dispenser, VFX, HUD art, sounds and animations. Cosmetic only.",
+          "order": 0,
+          "optional": false,
+          "pak": "pak20_dir.vpk",
+          "slot": 20,
+          "sha256": "35b9cc2f2a4de33dd826a14103a176db4706c32cd4e840dd7624fd7bdf915bab",
+          "size": 68229876
+        }
+      ],
+      "scenes": [
+        "viscous"
+      ],
+      "previews": [
+        "01-cover.jpg",
+        "02-the-cat.png",
+        "03-viscous-hero.png",
+        "04-puddle-punch.png",
+        "05-splatter.png",
+        "06-cube.png",
+        "07-goo-ball.png",
+        "08-hud-portrait.png"
+      ],
+      "asset": {
+        "tag": "loops-viscous-1.0.5",
+        "name": "LoopsViscous_1.0.5.zip",
+        "url": "https://github.com/worflor/deadlock-skins/releases/download/loops-viscous-1.0.5/LoopsViscous_1.0.5.zip",
+        "size": 47261705,
+        "sha256": "7f6eda215cfef4c8390c4b7d494ff828da97d31d5666f581aff8e01c9b6cbf7e"
+      },
+      "served": "https://woflo.dev/deadlock-skins/files/LoopsViscous_1.0.5.zip",
+      "valve_check": {
+        "baseline_build": 6965,
+        "files": 499,
+        "listing_sha256": "c9141a266491a2dcbb4b5c085d5c2b717439eae63c1e9c2c3227624df5cb8f7d",
+        "identical": 0
+      },
+      "proven_on": [
+        6965
+      ],
+      "pending_on": []
     }
   ],
   "proofs": [
@@ -453,6 +503,17 @@
       "sha256": "153a26dd0ddab50a5352c1a01b086140a50d47ada7b03e63e25b6a9a138cac98",
       "evidence_sha256": "c429321d693c69f607290afdd1f92f7b24d58a672e95db8b605112eb8d530fce",
       "resources": "32d662e29a53430db1cb6043d16b603f09fd488c71f96f8afc71dc83df4248ab"
+    },
+    {
+      "build": 6965,
+      "date": "2026-12-28",
+      "proof": "907cf31e119c348c",
+      "owner": "loops_viscous",
+      "file": "pak20_dir.vpk",
+      "crc32": "f47d05ea",
+      "sha256": "35b9cc2f2a4de33dd826a14103a176db4706c32cd4e840dd7624fd7bdf915bab",
+      "evidence_sha256": "f491c43c1940ede1c654be49498f6a35d74bb17e4bd8f3cb10d4990a145f9d57",
+      "resources": "81a59c2d8aa7962ea75719b929c85caae42238c26a442f60029be4de773f24a7"
     }
   ]
 }
