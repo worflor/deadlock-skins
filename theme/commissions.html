@@ -8,10 +8,16 @@
     </summary>
     <div class="com-body">
       <div class="com-intro">
+        <figure class="com-me">
+          <light-portrait src="{root}media/theme/portrait.webp"><img src="{root}media/theme/portrait.webp" width="1080" height="1080" loading="lazy" decoding="async" alt="woflo in a blue hoodie, looking into the camera."></light-portrait>
+          <figcaption>woflo, the human behind these</figcaption>
+        </figure>
+        <div>
         <p>Bring me the idea, however strange it is. A sketch on paper, an AI-generated mockup, a model someone blocked out, a folder of references: whatever helps me see what you have in mind. I'll build it for the game.</p>
         <p>What I care about is the idea itself: what you want to see, and how it should feel to play. A rough idea is plenty to start, and we can shape the rest together.</p>
         <p>Not sure which tier yours is? Send it anyway and I'll tell you.</p>
         <p>Everything on this store is free because it was an idea I couldn't leave alone. If yours does that to me, it might end up here too. A commission is how you make sure.</p>
+        </div>
       </div>
       <section class="pro" id="projects">
         <h3>Streams, teams, events and studios</h3>
@@ -171,6 +177,11 @@
   showProjects();
   // FormSubmit sends the visitor back to ?sent#commissions.
   if (location.search.includes("sent")) { document.getElementById("commissions").open = true; done.hidden = false; }
+  // The portrait is a plain picture until the panel first opens. Only then does its script load.
+  const panel = document.getElementById("commissions"), light = () => {
+    const s = document.createElement("script"); s.src = panel.querySelector("light-portrait img").src.replace(/webp$/, "js"); document.head.append(s);
+  };
+  if (panel.open) light(); else panel.addEventListener("toggle", light, { once: true });
   for (const ba of document.querySelectorAll(".ba")) {
     const r = ba.querySelector("input"), set = () => ba.style.setProperty("--pos", r.value + "%");
     r.addEventListener("input", set); set();

@@ -58,7 +58,7 @@ MOVING_MAX = 2 * 1024 * 1024
 # The commissions panel on the front page (store.json page.front): commissions.status is one of these, and
 # commissions.strip holds the panel's strip line for each.
 COMMISSION_STATES = ("open", "waitlist", "closed")
-# Pictures the theme shows, such as the panel's fair-play slider: theme/media/<name>, served at media/theme/<name>.
+# What the theme shows, such as the panel's fair-play slider and portrait: theme/media/<name>, served at media/theme/<name>.
 THEME_MEDIA = "theme/media"
 # DMM's source directory, the list of independent sources the mod manager offers to add, with how often each was added.
 # While this store is first in it, the front page says so (distinction_html). It sends no CORS header for other sites, so
@@ -387,14 +387,14 @@ def commissions_block(spec, root=None):
 
 
 def theme_media(root=None):
-    """The theme's pictures: [(served path, file)]."""
+    """The theme's pictures and scripts: [(served path, file)]."""
     root = root or ROOT
     d = os.path.join(root, *THEME_MEDIA.split("/"))
     return [(THEME_MEDIA_URL + n, os.path.join(d, n)) for n in sorted(os.listdir(d))] if os.path.isdir(d) else []
 
 
 def check_store(spec, mods, problems, root=None):
-    """store.json's own settings, which Magician does not read, and the theme's pictures."""
+    """store.json's own settings, which Magician does not read, and the theme's pictures and scripts."""
     try:
         front_block(spec, root)
     except ValueError as e:
@@ -402,10 +402,14 @@ def check_store(spec, mods, problems, root=None):
     for rel, p in theme_media(root):
         name = os.path.basename(p)
         with open(p, "rb") as f:
-            head = f.read(8)
-        if not re.fullmatch(r"[a-z0-9][a-z0-9._-]*\.(?:jpg|png)", name) or not (
-                head.startswith(b"\xff\xd8\xff") if name.endswith(".jpg") else head.startswith(b"\x89PNG\r\n\x1a\n")):
-            problems.add(f"{THEME_MEDIA}/{name}", "a theme picture is a .jpg JPEG or a .png PNG with a lowercase name")
+            head = f.read(12)
+        kind = os.path.splitext(name)[1]
+        if not re.fullmatch(r"[a-z0-9][a-z0-9._-]*\.(?:jpg|png|webp|js)", name) or not (
+                head.startswith(b"\xff\xd8\xff") if kind == ".jpg" else
+                head.startswith(b"\x89PNG\r\n\x1a\n") if kind == ".png" else
+                head[:4] == b"RIFF" and head[8:] == b"WEBP" if kind == ".webp" else b"\0" not in head):
+            problems.add(f"{THEME_MEDIA}/{name}", "a theme picture is a .jpg JPEG, a .png PNG or a .webp WebP, and a "
+                                                  "theme script is a .js, each with a lowercase name")
         if os.path.getsize(p) > PICTURE_MAX:
             problems.add(f"{THEME_MEDIA}/{name}", f"over {PICTURE_MAX // 1024} KiB: the repository holds it, so keep it small")
     order = spec.get("catalog_order", [])

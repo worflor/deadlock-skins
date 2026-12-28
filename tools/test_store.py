@@ -964,18 +964,24 @@ class Commissions(Fixture):
         with open(page["front"], encoding="utf-8") as f:
             self.assertIn('data-status="waitlist"><summary>Waitlist open for commissions<', f.read())
 
-    def test_theme_pictures_are_small_jpegs_or_pngs_and_no_mod_takes_their_folder(self):
+    def test_theme_media_is_small_pictures_and_scripts_and_no_mod_takes_their_folder(self):
         os.makedirs(os.path.join(self.dir, "theme", "media"))
         self.write("theme/media/shot.jpg", b"\xff\xd8\xff\xe0 a picture")
         self.write("theme/media/shot.png", b"\x89PNG\r\n\x1a\n a picture")
+        self.write("theme/media/shot.webp", b"RIFF\x10\0\0\0WEBPVP8  a picture")
+        self.write("theme/media/shot.js", b"// a script")
         self.assertEqual(store.theme_media(self.dir),
-                         [("media/theme/shot.jpg", os.path.join(self.dir, "theme", "media", "shot.jpg")),
-                          ("media/theme/shot.png", os.path.join(self.dir, "theme", "media", "shot.png"))])
+                         [(f"media/theme/shot.{e}", os.path.join(self.dir, "theme", "media", f"shot.{e}"))
+                          for e in ("jpg", "js", "png", "webp")])
         self.assertEqual(self.problems(), "")
         self.write("theme/media/fake.png", b"\xff\xd8\xff\xe0 a JPEG called png")
+        self.write("theme/media/fake.webp", b"RIFF\x10\0\0\0WAVE a sound")
+        self.write("theme/media/fake.js", b"\0asm not a script")
+        self.write("theme/media/shot.svg", b"<svg/>")
         self.write("theme/media/Big.jpg", b"\xff\xd8\xff" + b"0" * store.PICTURE_MAX)
         said = self.problems()
-        self.assertIn("theme/media/fake.png: a theme picture is a .jpg JPEG or a .png PNG", said)
+        for name in ("fake.png", "fake.webp", "fake.js", "shot.svg"):
+            self.assertIn(f"theme/media/{name}: a theme picture is a .jpg JPEG, a .png PNG or a .webp WebP", said)
         self.assertIn("theme/media/Big.jpg: a theme picture is", said)
         self.assertIn("theme/media/Big.jpg: over 1024 KiB", said)
         self.assertIn("a mod called theme would share media/theme/", self.problems(mods=[{"id": "theme"}]))
