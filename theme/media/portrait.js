@@ -1,6 +1,8 @@
 /* <light-portrait src="portrait.webp">: one photo of woflo, lit by a thread of light.
    White light comes in from the left, passes through him, parts into its colours and gathers again on the way out.
-   The thread follows the pointer and rings like a string: a quick move plucks it, and holding still lets it settle.
+   The thread follows a mouse, a finger or a pen and rings like a string: a quick move or a tap plucks it, and holding
+   still lets it settle. With reduced motion on, only the light moves, and only when asked: no entrance, no ringing,
+   and he and the wall stay put.
 
    portrait.webp is an ordinary picture, and the <img> inside the element shows it until this is ready, or for good
    where WebGL2 is missing. After the picture it carries a chunk of its own, LIVE, that every other reader skips: the
@@ -19,7 +21,7 @@ const FRAGMENT = `#version 300 es
 precision highp float;
 in vec2 uv; out vec4 o;
 uniform sampler2D tPhoto, tShape, tParts, tWall;   // colour + cut-out | normal.xy, depth, shading | hoodie, hair, skin, eyes | wall
-uniform vec4 crop, box; uniform vec2 ptr, mouse, S; uniform float t, hov, aspect, rad, burst, intro;
+uniform vec4 crop, box; uniform vec2 ptr, mouse, S; uniform float t, hov, lift, aspect, rad, burst, intro;
 const vec2 PX = vec2(1. / ${W}., 1. / ${H}.), ASP = vec2(${W}. / ${H}., 1.), FACE = vec2(.545, .402);
 const int N = 14;
 
@@ -49,7 +51,7 @@ void main() {
   float jit = hash(gl_FragCoord.xy + fract(t) * 31.);
 
   // Under the pointer he rises a little at the same size, and the wall moves in behind him.
-  vec2 up = vec2(0, .052 * hov * crop.w), mv = mouse * PX; float dolly = 1. + .20 * hov;
+  vec2 up = vec2(0, .052 * lift * crop.w), mv = mouse * PX; float dolly = 1. + .20 * lift;
   vec2 q0 = p + up; for (int i = 0; i < 3; i++) q0 = p + up - mv * 5. * (texture(tShape, q0).b - .5) * 2.;
   vec4 shape = texture(tShape, q0), part = texture(tParts, q0); float body = texture(tPhoto, q0).a * shown;
   float face = max(smoothstep(.10, .85, part.b) * (1. - part.r), smoothstep(.1, .5, part.a)), eye = smoothstep(.05, .5, part.a);
@@ -115,7 +117,7 @@ void main() {
   him += (skinTone * 1.30 + .008) * band * facing * mix(1., .52, face) * (1. - .60 * eye) * power;
   him += (.035 + skinTone * 2.1) * glow * (graze * .45 + rim * .75) * lamp * power + skinTone * glow * lamp * .34 * (1. - .5 * eye) * (1. - .45 * face);
   him += glint * mix(2.6, 4.2, apart) * (.62 + .38 * hov + min(stir, 14.) * .030);
-  vec3 room = vec3(.0029) + wall(FACE + (p - FACE) / dolly + mv * 14. / dolly, 1.5 + hov * 3.) * (wash * .42 * power + .012 * exp(-dot(v, v) * 5.)) + thread * power;
+  vec3 room = vec3(.0029) + wall(FACE + (p - FACE) / dolly + mv * 14. / dolly, 1.5 + lift * 3.) * (wash * .42 * power + .012 * exp(-dot(v, v) * 5.)) + thread * power;
   float ends = smoothstep(.005, .075, uv.x) * smoothstep(.005, .062, 1. - uv.x) * smoothstep(0., .04, 1. - uv.y);
   vec3 page = max(thread * power - .02, 0.) * ends * ends * .8;                      // the thread runs a little way onto the page
   col = mix(mix(page, room, frame), him, body);
@@ -130,12 +132,14 @@ class LightPortrait extends HTMLElement {
     super();
     const pct = x => x * 100 + "%";
     this.attachShadow({ mode: "open" }).innerHTML = `<style>
-      :host { display: block; position: relative; aspect-ratio: 1; touch-action: pan-y; }
+      /* A finger can still scroll the page and pinch to zoom from here. Sideways, it moves the light. */
+      :host { display: block; position: relative; aspect-ratio: 1; touch-action: pan-y pinch-zoom;
+        user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
       canvas { position: absolute; pointer-events: none; opacity: 0; transition: opacity .35s;
         left: -${pct(SPILL.l)}; top: -${pct(SPILL.t)}; width: ${pct(SPILL.w)}; height: ${pct(SPILL.h)}; }
       slot { border-radius: inherit; }
       ::slotted(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; transition: opacity .35s; }
-      :host([live]) canvas { opacity: 1; } :host([live]) ::slotted(img) { opacity: 0; }
+      :host([live]) canvas { opacity: 1; } :host([live]) ::slotted(img) { opacity: 0; pointer-events: none; }
     </style><slot></slot><canvas aria-hidden="true"></canvas>`;
     this.canvas = this.shadowRoot.querySelector("canvas");
   }
@@ -153,15 +157,9 @@ class LightPortrait extends HTMLElement {
     try { this.program(); await this.load(); } catch (e) { console.warn("light-portrait:", e.message); return; }
     this.now = { px: 0.545, py: 0.402, mx: 0, my: 0, hov: 0, t: 0, sx: 0, sy: 0, vx: 0, vy: 0, burst: 0, bv: 0 };
     this.aim = { px: 0.545, py: 0.402, mx: 0, my: 0, hov: 0 };
-    this.nudge = 3.6; this.quality = 1; this.slow = 0; this.shown = 0; this.intro = this.calm.matches ? 1 : 0;
+    this.nudge = 3.6; this.linger = 0; this.quality = 1; this.slow = 0; this.shown = 0; this.intro = this.calm.matches ? 1 : 0;
     this.ready = true;
-    this.addEventListener("pointerenter", e => {
-      this.last = null; this.point(e); this.aim.hov = 1;
-      if (this.now.hov < 0.05) { this.now.px = this.aim.px; this.now.py = this.aim.py; }
-    });
-    this.addEventListener("pointermove", e => this.point(e));
-    this.addEventListener("pointerleave", () => { Object.assign(this.aim, { hov: 0, mx: 0, my: 0 }); this.last = null; this.wake(); });
-    this.addEventListener("pointerdown", () => { if (!this.calm.matches) this.now.bv += 9; this.wake(); });
+    this.listen();
     this.watch();
   }
 
@@ -243,11 +241,48 @@ class LightPortrait extends HTMLElement {
     return [x / W, y / H, w / W, h / H];
   }
 
-  point(e) {
-    const r = this.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height, c = this.crop();
-    Object.assign(this.aim, { mx: x * 2 - 1, my: y * 2 - 1, px: c[0] + x * c[2], py: c[1] + y * c[3] });
+  // One pointer at a time leads the light: the newest, and never a second finger.
+  listen() {
+    const on = (type, act) => this.addEventListener(type, act), mine = e => e.pointerId === this.lead;
+    const pluck = () => { if (!this.calm.matches) this.now.bv += 9; this.wake(); };
+    on("pointerenter", e => this.follow(e));
+    on("pointermove", e => this.follow(e));
+    on("pointerdown", e => {
+      if (!mine(e)) return;
+      this.from = [e.clientX, e.clientY];
+      if (e.pointerType !== "touch") pluck();      // a finger may be starting to scroll, so it plucks on a tap instead
+    });
+    on("pointerup", e => {
+      if (!mine(e)) return;
+      this.lifted = e.timeStamp;
+      if (e.pointerType === "touch" && this.from && Math.hypot(e.clientX - this.from[0], e.clientY - this.from[1]) < 10) pluck();
+    });
+    // The browser took the finger to scroll or zoom.
+    on("pointercancel", e => { if (mine(e)) this.release(); });
+    on("pointerleave", e => {
+      if (!mine(e)) return;
+      // A finger or pen leaves the moment it lifts. The light waits there a little, or a tap would show nothing.
+      if (e.pointerType !== "mouse" && e.timeStamp - this.lifted < 60) { this.lead = null; this.linger = 1.1; this.wake(); }
+      else this.release();
+    });
+    this.calm.addEventListener("change", () => this.wake());
+  }
+
+  follow(e) {
+    if (!e.isPrimary) return;
+    if (e.pointerId !== this.lead) { this.lead = e.pointerId; this.last = this.from = null; this.lifted = -1e9; }
+    // A finger keeps its hold when it slides off the edge, so the light stops there.
+    const r = this.getBoundingClientRect(), unit = v => Math.min(1, Math.max(0, v)), c = this.crop();
+    const x = unit((e.clientX - r.left) / r.width), y = unit((e.clientY - r.top) / r.height);
+    Object.assign(this.aim, { hov: 1, mx: x * 2 - 1, my: y * 2 - 1, px: c[0] + x * c[2], py: c[1] + y * c[3] });
+    if (this.now.hov < 0.05) { this.now.px = this.aim.px; this.now.py = this.aim.py; }
     if (this.last && !this.calm.matches) { this.now.vx += (x - this.last[0]) * 620; this.now.vy += (y - this.last[1]) * 420; }
-    this.last = [x, y]; this.nudge = 6.5; this.wake();
+    this.last = [x, y]; this.nudge = 6.5; this.linger = 0; this.wake();
+  }
+
+  release() {
+    this.lead = this.last = null; this.linger = 0;
+    Object.assign(this.aim, { hov: 0, mx: 0, my: 0 }); this.wake();
   }
 
   wake() {
@@ -264,9 +299,12 @@ class LightPortrait extends HTMLElement {
     if (this.slow > 40 && this.quality > 0.6) { this.quality *= 0.75; this.slow = 0; }
 
     now.t += dt;
+    if (this.linger > 0 && (this.linger -= dt) <= 0) this.release();
+    // Asked for less motion, now or halfway through: whatever was moving stops where it rests.
+    if (calm) { Object.assign(now, { mx: 0, my: 0, sx: 0, sy: 0, vx: 0, vy: 0, burst: 0, bv: 0 }); this.intro = 1; }
     const ease = (k, to, rate) => { now[k] += (to - now[k]) * (1 - Math.exp(-dt * rate)); };
     ease("hov", aim.hov, calm ? 20 : 4.2); ease("px", aim.px, 10); ease("py", aim.py, 10);
-    ease("mx", calm ? 0 : aim.mx, 5); ease("my", calm ? 0 : aim.my, 5);
+    if (!calm) { ease("mx", aim.mx, 5); ease("my", aim.my, 5); }
     // The string: loose enough to swing past the middle, so the colours cross before they settle.
     for (let i = 0, d = dt / 4; i < 4; i++) {
       now.vx += (-150 * now.sx - 7.5 * now.vx) * d; now.vy += (-150 * now.sy - 7.5 * now.vy) * d;
@@ -288,11 +326,11 @@ class LightPortrait extends HTMLElement {
     gl.viewport(0, 0, w, h);
     gl.uniform4fv(u.crop, this.crop()); gl.uniform4f(u.box, SPILL.l / SPILL.w, SPILL.t / SPILL.h, 1 / SPILL.w, 1 / SPILL.h);
     gl.uniform2f(u.ptr, now.px, now.py); gl.uniform2f(u.mouse, now.mx, now.my); gl.uniform2f(u.S, now.sx, now.sy);
-    gl.uniform1f(u.t, calm ? 3 : now.t % 900); gl.uniform1f(u.hov, now.hov); gl.uniform1f(u.aspect, cw / ch); gl.uniform1f(u.rad, radius);
+    gl.uniform1f(u.t, calm ? 3 : now.t % 900); gl.uniform1f(u.hov, now.hov); gl.uniform1f(u.lift, calm ? 0 : now.hov); gl.uniform1f(u.aspect, cw / ch); gl.uniform1f(u.rad, radius);
     gl.uniform1f(u.burst, now.burst); gl.uniform1f(u.intro, this.intro);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     this.toggleAttribute("live", true);
-    const still = calm && Math.abs(aim.hov - now.hov) < 0.002 && Math.abs(aim.px - now.px) + Math.abs(aim.py - now.py) < 0.001;
+    const still = calm && !(this.linger > 0) && Math.abs(aim.hov - now.hov) < 0.002 && Math.abs(aim.px - now.px) + Math.abs(aim.py - now.py) < 0.001;
     if (this.visible && !still) this.raf = requestAnimationFrame(n => this.frame(n));
   }
 }
