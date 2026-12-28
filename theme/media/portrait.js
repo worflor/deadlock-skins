@@ -10,8 +10,8 @@
    script the first time it opens. */
 (() => {
 "use strict";
-// The artwork is 1165 x 1740 units. The canvas is larger than the frame, so his hair and the thread can leave it.
-const W = 1165, H = 1740, SPILL = { l: 0.16, t: 0.2, w: 1.32, h: 1.26 };
+// The artwork is 1165 x 1740 units. The canvas is larger than the frame, so his hair, his hoodie and the thread can leave it.
+const W = 1165, H = 1740, SPILL = { l: 0.16, t: 0.2, w: 1.32, h: 1.38 };
 
 const VERTEX = `#version 300 es
 in vec2 a; out vec2 uv;
@@ -44,10 +44,12 @@ vec3 wall(vec2 p, float r) { float l = log2(max(r * .6, 1.)); vec3 a = vec3(0);
 
 void main() {
   vec2 fr = (uv - box.xy) / box.zw, p = crop.xy + fr * crop.zw;
-  // The frame, with the element's own corner radius. The wall stays in it; his head may leave through the top.
+  // The frame, with the element's own corner radius. The wall stays in it; his head may leave through
+  // the top, and his hoodie comes out over the bottom edge and ends in a curve.
   vec2 half_ = vec2(aspect, 1.) * .5, fp = (fr - .5) * vec2(aspect, 1.), qd = abs(fp) - half_ + rad;
   float sdf = length(max(qd, 0.)) + min(max(qd.x, qd.y), 0.) - rad, frame = 1. - smoothstep(-fwidth(sdf), 0., sdf);
   float open = smoothstep(.5, .42, fr.y) * smoothstep(.02, 0., max(-fr.x, fr.x - 1.)), shown = max(frame, open);
+  if (fr.y > .985) shown = 1. - smoothstep(.95, 1., length((fr - vec2(.58, .985)) / vec2(.43, .17)));
   float jit = hash(gl_FragCoord.xy + fract(t) * 31.);
 
   // Under the pointer he rises a little at the same size, and the wall moves in behind him.
@@ -114,6 +116,7 @@ void main() {
   vec3 skinTone = lin(texture(tPhoto, q0).rgb);
   vec3 him = mix(col, vec3(lum(col)), .06) * mix(.62, .76, drawn) * mix(1., shade, mix(.48, .30, face)) * mix(1., relit, .6);
   him *= 1. + .24 * face;                          // his face is the brightest calm thing in the picture
+  him *= 1. - .55 * smoothstep(.90, 1.17, fr.y);   // darker toward the hem
   him += (skinTone * 1.30 + .008) * band * facing * mix(1., .52, face) * (1. - .60 * eye) * power;
   him += (.035 + skinTone * 2.1) * glow * (graze * .45 + rim * .75) * lamp * power + skinTone * glow * lamp * .34 * (1. - .5 * eye) * (1. - .45 * face);
   him += glint * mix(2.6, 4.2, apart) * (.62 + .38 * hov + min(stir, 14.) * .030);
