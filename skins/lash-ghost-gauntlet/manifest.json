@@ -184,6 +184,49 @@
         6965
       ],
       "pending_on": []
+    },
+    {
+      "version": "1.0.3",
+      "date": "2026-12-28",
+      "build": "6965.1",
+      "built_for": 6965,
+      "components": [
+        {
+          "id": "lash-ghost-gauntlet",
+          "name": "Lash's Ghost Gauntlet",
+          "description": "Lash's gauntlet as see-through ghost glass with glowing creases. The gauntlet's material only: it goes on any Lash. Cosmetic only.",
+          "order": 0,
+          "optional": false,
+          "pak": "pak09_dir.vpk",
+          "slot": 9,
+          "sha256": "35650eaabb78c23780ee56974d0d8bc39fdc2e9931e7cb5a980bf12409d73666",
+          "size": 8406771
+        }
+      ],
+      "scenes": [],
+      "previews": [
+        "01-cover.png",
+        "02-in-game-close.png",
+        "03-in-game-turn.png"
+      ],
+      "asset": {
+        "tag": "lash-ghost-gauntlet-1.0.3",
+        "name": "LashGhostGauntlet_1.0.3.zip",
+        "url": "https://github.com/worflor/deadlock-skins/releases/download/lash-ghost-gauntlet-1.0.3/LashGhostGauntlet_1.0.3.zip",
+        "size": 4778239,
+        "sha256": "cab3588e91277186daf5f6e38e63d63a0bc936e657184c56648b8546a63efc13"
+      },
+      "served": "https://woflo.dev/deadlock-skins/files/LashGhostGauntlet_1.0.3.zip",
+      "valve_check": {
+        "baseline_build": 6965,
+        "files": 7,
+        "listing_sha256": "c16354b5104d93a02d8fcfcb900ac876d9f1a167034b25689c401455dbec8c5f",
+        "identical": 0
+      },
+      "proven_on": [
+        6965
+      ],
+      "pending_on": []
     }
   ],
   "proofs": [
@@ -261,6 +304,17 @@
       "sha256": "03d1b43e9609ff722888d4fecb16fcb5973d83b5860791f3f464a91ae29253a5",
       "evidence_sha256": "32e1e643ab4173cae8ff79f669181345de059a747bf7a18e35e6f57fcf1a876e",
       "resources": "e43d5ba469813ba804ba176d5bdd7167abdc903b6f5223f23f1aa9a6126ac075"
+    },
+    {
+      "build": 6965,
+      "date": "2026-12-29",
+      "proof": "86754d7c68951bfb",
+      "owner": "lash_ghost_gauntlet",
+      "file": "pak21_dir.vpk",
+      "crc32": "da03e391",
+      "sha256": "35650eaabb78c23780ee56974d0d8bc39fdc2e9931e7cb5a980bf12409d73666",
+      "evidence_sha256": "8ad6be24ff890609972ee3dc8e73368598cd07f0189743802f56ada62e61c868",
+      "resources": "4785a5b19241fecd659e2b15549567e09236603cfcd859076884574decf95075"
     },
     {
       "build": 6965,
