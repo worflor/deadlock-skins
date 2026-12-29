@@ -9,6 +9,7 @@ patch-day service that re-proves the mods on each new Deadlock build). The schem
 ```
 skins/<id>/manifest.json   the manifest
 skins/<id>/page.html       the store page copy (simple HTML: headings, paragraphs, lists, quotes, rules)
+skins/<id>/dress/          a page made for this mod, when it has one
 ```
 
 Adding a folder adds a mod. Nothing else in the repository lists the mods: the store pages, the Deadlock Mod Manager
@@ -35,7 +36,7 @@ does not know rather than guessing.
 | `status` | `"released"`; `"early"`: the store and DMM say "Early release" with what it is proven on and what is pending; or `"upcoming"`: announced, not out yet (see below) | maintainer |
 | `rights` | `"cleared"` (the author reviewed what ships and publishes it) or `"unreviewed"` (a warning, not a block) | maintainer |
 | `source.repo`, `source.mod_toml` | The private source repository (`owner/name`) and the path of the mod's `mod.toml` in it; its `proofs.tsv` sits beside it | maintainer |
-| `listing.*` | What the store and DMM show: `name`, `author`, `hero` (display), `hero_id` and `content_type` (DMM's taxonomy ids, checked against `taxonomy.json`), `nsfw`, `description` (one line), `tags`, `link`, `tagline`, `blurb` (the card), `links` (`kind` `"same"` for the mod on another site, `"video"` for a trailer), `page` (the copy file), `sections` (README sections of the zip to append), `preselect` (optional components ticked by default), `made` (how each picture was made, see below), `rating` (what it changes, see below; a mod that is out has one), and optionally `alternatives`, `pictures` and `teaser` (see below) | maintainer |
+| `listing.*` | What the store and DMM show: `name`, `author`, `hero` (display), `hero_id` and `content_type` (DMM's taxonomy ids, checked against `taxonomy.json`), `nsfw`, `description` (one line), `tags`, `link`, `tagline`, `blurb` (the card), `links` (`kind` `"same"` for the mod on another site, `"video"` for a trailer), `page` (the copy file), `sections` (README sections of the zip to append), `preselect` (optional components ticked by default), `made` (how each picture was made, see below), `rating` (what it changes, see below; a mod that is out has one), and optionally `alternatives`, `pictures`, `dress` and `teaser` (see below) | maintainer |
 | `releases[]` | Oldest first; the last one is what is offered. Empty while the mod is coming | maintainer, except the three fields below |
 | `releases[].proven_on` | The builds a complete proof holds every pak of this release on. Must equal what `proofs` says. | **routine** |
 | `releases[].pending_on` | Builds a re-prove is waiting on. Never also in `proven_on`. | **routine** |
@@ -140,6 +141,34 @@ the release, so new pictures need no new release, and DMM offers no update for t
 
 An optional `listing.component_copy` maps component IDs to the current installation description. The release record keeps the description from its ZIP.
 
+### A page of its own
+
+A released mod wears the store's page unless `listing.dress` names a folder in the mod's folder with a page made for
+it: a `page.html` and the styles, scripts, pictures and films that page uses. The store serves the folder at the mod's
+address, so the page reaches its files by their names (`dress.css`, `media/film.mp4`), and puts `page.html` (its
+`<link>`s, one `<main>`, its scripts) in the place of the usual page's middle. The head, the foot, the gallery DMM shows
+and the listing itself stay as they are for every mod.
+
+What the store knows, it still says. The page has a slot for each fact, a comment the build fills in:
+
+| Slot | What goes there |
+|---|---|
+| `<!--store:crumb-->` | the way back to the store (optional) |
+| `<!--store:rating-->` | the rating |
+| `<!--store:meta-->` | who it is for, by whom, the version, its date and the build |
+| `<!--store:pick-->` | the versions to pick from, when the release has them: radio buttons that hold each one's links and size |
+| `<!--store:actions-->` | the install and download buttons, for the version picked by default |
+| `<!--store:one-click-->`, `<!--store:by-hand-->` | how to install it |
+| `<!--store:releases-->`, `<!--store:files-->` | the release notes, every download, and their checksums |
+| `<!--store:made-->` | how the page's pictures were made, from the `data-made` each of them has |
+
+The page's own script follows a pick: it puts the picked button's `data-install`, `data-zip` and `data-size` on the
+two buttons. The store's styles are in the cascade layer `store`, so a page's styles win over them wherever they say
+something, and what the page doesn't style (the foot, the release notes) looks as it does everywhere else.
+
+`page.html` beside the manifest stays the mod's copy, which DMM shows, and the page has to have every line of it. It
+loads nothing from another site. A file may be 8 MiB and the folder 32 MiB, since the repository holds them.
+
 ### The lead picture
 
 Every mod leads with a promo render, and the leads are one set: 1920x1080, no baked-in type (the store and DMM print
@@ -222,6 +251,7 @@ Everything here needs no game files:
 - every proof adds up to its id, every `proven_on` equals what the proofs say, and every "proven", "tested",
   "works" or "verified" on a build in the tagline, blurb, the description the store shows, or a release's notes
   names a build a complete proof holds those bytes on ("built for build N" is not such a claim);
+- a mod's own page has every slot, every line of the mod's copy and every file it uses, and is served whole;
 - no withheld name appears in the repository, the release zips, the built site, or the pull request's title, body,
   branch and commit messages;
 - the site and catalog build from the manifests with the pinned Magician, every release's zip is in it, and nothing

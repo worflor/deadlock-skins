@@ -15,6 +15,7 @@ import xml.etree.ElementTree as ET
 import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import dress  # noqa: E402
 import rating  # noqa: E402
 import store  # noqa: E402
 
@@ -791,6 +792,114 @@ class TheRating(Fixture):
         self.assertRaises(SystemExit, store.rate, "<header>", m, "demo")
         self.assertTrue(store.rate_words("#### *Tag*\n\nMore.", m).startswith("#### *Tag*\n\nHero skin."))
         self.assertTrue(store.rate_words("More.", m).startswith("Hero skin."))
+
+
+class APageOfItsOwn(Fixture):
+    USUAL = """<html><head><title>Demo</title><style>
+p { margin: 1rem; }
+.rating { color: red; }</style></head><body>
+<main class="wrap">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Back</a></nav>
+<header class="top">
+<svg width="0" height="0"><symbol></symbol></svg><div class="rating"><ul><li><div class="tip">x</div></li></ul></div>
+  <h1 class="page-title">Demo</h1>
+  <p class="meta">Lash &middot; version 1.0.0</p>
+</header>
+<fieldset class="pick" hidden><label><input value="a" data-zip="../files/a.zip"></label></fieldset>
+<p class="actions"><a href="../files/a.zip" download>Zip</a></p>
+<p class="small">One click needs a mod manager (<strong>Settings</strong>).
+The zip's README covers the rest.</p>
+<div class="prose"><p>The usual words.</p></div>
+<section class="sec" aria-labelledby="releases"><h2 id="releases">Releases</h2></section>
+<section class="sec" aria-labelledby="file"><h2 id="file">The files</h2></section>
+</main>
+<footer class="foot wrap">Foot</footer></body></html>"""
+    OWN = """<link rel="stylesheet" href="dress.css">
+<main><!--store:crumb--><!--store:rating--><h1>Demo, <em>dressed</em></h1><!--store:meta--><!--store:pick--><!--store:actions-->
+<!--store:one-click--><p>A line.</p><b>Bold:</b> <p>a second line.</p><img src="media/a.jpg" data-made="game" alt=""><img data-made="blender" src="media/a.jpg" alt="">
+<!--store:releases--><!--store:files--><!--store:by-hand--><!--store:made--></main>
+<script type="module" src="dress.js"></script>"""
+    COPY = "<p>A line.</p><ul><li><strong>Bold:</strong> a second line.</li></ul>"
+    KINDS = {"game": "screenshots from the game", "blender": "Blender renders"}
+
+    def folder(self, page=None, **more):
+        d = os.path.join(self.dir, "dress")
+        os.makedirs(os.path.join(d, "media"), exist_ok=True)
+        for name, text in {"page.html": page or self.OWN, "dress.css": "p { background: url(media/a.jpg); }", "dress.js": "import { b } from './b.js';",
+                           "b.js": "export const b = 1;", "media/a.jpg": "x", **more}.items():
+            with open(os.path.join(d, *name.split("/")), "w", encoding="utf-8") as f:
+                f.write(text)
+        return d
+
+    def said(self, page=None, copy=None, picks=True, **more):
+        return "\n".join(dress.problems(self.folder(page, **more), copy or self.COPY, picks, True, self.KINDS))
+
+    def test_a_whole_one_passes_and_a_mod_without_versions_needs_no_picker(self):
+        self.assertEqual(self.said(), "")
+        self.assertIn("needs <!--store:pick--> once", self.said(self.OWN.replace("<!--store:pick-->", "")))
+        self.assertEqual(self.said(self.OWN.replace("<!--store:pick-->", ""), picks=False), "")
+
+    def test_every_fact_has_its_place_once(self):
+        for slot in ("actions", "releases", "files", "meta", "rating", "one-click", "by-hand", "made"):
+            self.assertIn(f"needs <!--store:{slot}--> once", self.said(self.OWN.replace(f"<!--store:{slot}-->", "")))
+        self.assertIn("needs <!--store:files--> once", self.said(self.OWN.replace("<!--store:meta-->", "<!--store:meta--><!--store:files-->")))
+        self.assertIn("the slot price", self.said(self.OWN.replace("<main>", "<main><!--store:price-->")))
+
+    def test_the_copy_is_all_there_however_the_page_sets_it(self):
+        self.assertIn("doesn't have this line of the mod's copy: 'Gone.'", self.said(copy=self.COPY + "<p>Gone.</p>"))
+        self.assertIn("'A line.'", self.said(self.OWN.replace("<p>A line.</p>", "<!-- A line. -->")))
+
+    def test_it_brings_its_own_files(self):
+        self.assertIn("uses media/b.jpg, which is not in the folder", self.said(self.OWN.replace('src="media/a.jpg" data', 'src="media/b.jpg" data')))
+        self.assertIn("dress.css loads https://fonts.example/a", self.said(**{"dress.css": "@import url('https://fonts.example/a');"}))
+        self.assertIn("dress.js uses ./gone.js", self.said(**{"dress.js": "import { b } from './gone.js';"}))
+        self.assertIn("is not a file it can bring", self.said(**{"dress.js": "", "notes.exe": "x"}))
+
+    def test_every_picture_says_how_it_was_made(self):
+        self.assertIn("says how it was made", self.said(self.OWN.replace(' data-made="game"', "")))
+        self.assertIn("says how it was made", self.said(self.OWN.replace('"game"', '"magic"')))
+
+    def test_the_facts_go_in_and_the_usual_middle_goes(self):
+        page = dress.fit(self.USUAL, self.OWN, ".rating { color: red; }", self.KINDS)
+        self.assertNotIn("<!--store:", page)
+        self.assertNotIn("The usual words.", page)
+        for x in ("<title>Demo</title>", '<div class="rating"><ul>', "version 1.0.0", 'data-zip="../files/a.zip"', 'href="../files/a.zip" download',
+                  '<p class="small">One click needs a mod manager (<strong>Settings</strong>).</p>', '<p class="small">The zip\'s README covers the rest.</p>',
+                  'id="releases"', 'id="file"', "<footer", "How the pictures were made: screenshots from the game and Blender renders."):
+            self.assertEqual(page.count(x), 1, x)
+        head = page[:page.index("</head>")]
+        self.assertLess(head.index("@layer store {"), head.index("p { margin: 1rem; }"))
+        self.assertLess(head.index("dress.css"), head.index(".rating { color: red; }"))
+        self.assertNotIn(".rating", head[:head.index("</style>")])
+
+    def test_a_page_the_generator_draws_differently_stops_the_build(self):
+        for change in (("<main class=\"wrap\">", "<main>"), ('<p class="actions">', '<p class="buttons">'), (".rating { color: red; }", "")):
+            self.assertRaises(ValueError, dress.fit, self.USUAL.replace(*change), self.OWN, ".rating { color: red; }", self.KINDS)
+
+    def test_the_store_serves_it_whole(self):
+        m, _ = manifest_for(self.zip)
+        m["_dir"], m["listing"]["dress"] = self.dir, "dress"
+        self.folder()
+        site, files = store.Path(self.dir) / "site", set()
+        source = unittest.mock.Mock(MADE={k: ("", "", v, "") for k, v in self.KINDS.items()})
+        with unittest.mock.patch.object(store, "read_text", side_effect=lambda p: ".rating { color: red; }" if p.endswith("rating.css") else open(p, encoding="utf-8").read()):
+            page = store.put_on(self.USUAL, m, site, files, source)
+        self.assertIn("dressed", page)
+        self.assertEqual(files, {"demo/dress.css", "demo/dress.js", "demo/b.js", "demo/media/a.jpg"})
+        self.assertTrue((site / "demo" / "media" / "a.jpg").is_file())
+
+    def test_only_a_released_mod_wears_one(self):
+        m, _ = manifest_for(self.zip)
+        m["_dir"], m["listing"]["dress"], m["status"] = self.dir, "dress", "early"
+        with open(os.path.join(self.dir, "page.html"), "w", encoding="utf-8") as f:
+            f.write(self.COPY)
+        self.folder(self.OWN.replace("<!--store:pick-->", ""))
+        p = store.Problems()
+        store.check_dress(m, p)
+        self.assertIn("is for a released mod", "\n".join(p.items))
+        m["status"], p = "released", store.Problems()
+        store.check_dress(m, p)
+        self.assertEqual(p.items, [])
 
 
 class TheSitesRoom(unittest.TestCase):
