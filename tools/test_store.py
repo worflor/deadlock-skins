@@ -356,6 +356,130 @@ class ThePlainZip(unittest.TestCase):
                          {"pak": "pak10_dir.vpk", "sha256": c["sha256"], "size": c["size"]})
 
 
+class SeveralZips(unittest.TestCase):
+    """A mod whose player picks one of several versions is one listing: its release holds a zip for each, the default's
+    where any release has its zip, and each is held to all that a release's one zip is."""
+    COLOURS = ("red", "green", "blue")
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = self.tmp.name
+        components, zips = [], []
+        for n, colour in enumerate(self.COLOURS):
+            path = os.path.join(self.dir, f"Demo_1.0.0_{colour}.zip")
+            pak = self.zip(path, colour)
+            components.append({"id": colour, "name": colour.title(), "description": f"In {colour}.", "order": n, "optional": False,
+                               "pak": "pak10_dir.vpk", "sha256": hashlib.sha256(pak).hexdigest(), "size": len(pak)})
+            zips.append({"component": colour, "name": os.path.basename(path), "sha256": store.sha256_file(path),
+                         "size": os.path.getsize(path)})
+        self.facts = {"format": "magician-release", "version": 1, "release": "1.0.0", "build": "6965.1", "date": "2026-12-29",
+                      "game_build": 6965, "previews": ["cover.jpg"], "components": components, "zips": zips,
+                      "choice": {"id": "colour", "label": "Colour", "of": list(self.COLOURS), "default": "green"}}
+        legacy = os.path.join(self.dir, "legacy.zip")
+        bundle_zip(legacy)
+        self.m, _ = manifest_for(legacy)
+        r = store.release_of_several(SPEC, "demo", self.facts, self.dir, (6965, set()))
+        r["proven_on"], r["pending_on"] = [], []
+        self.m.update(releases=[r], _dir=self.dir)
+        self.m["listing"]["made"] = {"cover.jpg": "game"}
+        with open(os.path.join(self.dir, "page.html"), "w") as f:
+            f.write("<h1>Demo</h1>")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def zip(self, path, colour, changelog="- First."):
+        pak = vpk({"models/demo/demo.vmdl_c": b"ours", "materials/demo/a.vmat_c": colour.encode()})
+        top = os.path.basename(path)[:-4]
+        with zipfile.ZipFile(path, "w") as z:
+            for rel, data in (("pak10_dir.vpk", pak), ("README.md", "# Demo\n"), ("previews/cover.jpg", b"\xff\xd8"),
+                              ("CHANGELOG.md", f"# Changelog\n\n## 1.0.0 (build 6965)\n\n{changelog}\n")):
+                z.writestr(f"{top}/{rel}", data)
+        return pak
+
+    def check(self, m=None):
+        """What check finds wrong with the manifest and the three zips, as cmd_check asks it."""
+        m, p = m or self.m, store.Problems()
+        store.check_conventions(SPEC, m, p)
+        store.check_proofs(m, p)
+        with unittest.mock.patch.object(store, "CACHE", tempfile.mkdtemp(dir=self.dir)):
+            infos, assets = store.gather(SPEC, [m], {"--offline": True, "--assets": self.dir}, p, True)
+        for i, r in enumerate(m["releases"]):
+            for n, x in enumerate([] if store.choice_problem(r) else store.parts(r)):
+                if store.part_key(m, i, n, x) in infos:
+                    store.check_release_zip(m, i, infos[store.part_key(m, i, n, x)], p, None, x)
+        store.check_collisions([m], infos, p)
+        return p.items, assets
+
+    def test_it_records_from_the_facts_and_checks_clean(self):
+        r = self.m["releases"][0]
+        self.assertEqual(r["asset"]["name"], "Demo_1.0.0_green.zip", "a reader that knows one zip gets the default")
+        self.assertEqual([(d["component"], d["asset"]["name"]) for d in r["downloads"]],
+                         [("red", "Demo_1.0.0_red.zip"), ("blue", "Demo_1.0.0_blue.zip")])
+        self.assertEqual({x["asset"]["tag"] for x in store.parts(r)}, {"demo-1.0.0"}, "one GitHub release holds them all")
+        problems, assets = self.check()
+        self.assertEqual(problems, [])
+        self.assertEqual(len(assets), 3)
+        with open(os.path.join(store.ROOT, "schema", "mod.schema.json"), encoding="utf-8") as f:
+            schema = json.load(f)
+        self.assertEqual(store.validate({k: v for k, v in self.m.items() if k[0] != "_"}, schema, schema), [])
+
+    def test_a_choice_that_does_not_add_up_is_refused(self):
+        def said(change):
+            m = copy.deepcopy(self.m)
+            change(m["releases"][0])
+            return " ".join(self.check(m)[0])
+        self.assertIn("come together", said(lambda r: r.pop("downloads")))
+        self.assertIn("come together", said(lambda r: r.pop("choice")))
+        self.assertIn("choice.default", said(lambda r: r["choice"].update(default="pink")))
+        self.assertIn("choice.of", said(lambda r: r["choice"].update(of=["red", "green"])))
+        self.assertIn("each version but the default", said(lambda r: r["downloads"].pop()))
+        self.assertIn("is not optional", said(lambda r: r["components"][0].update(optional=True)))
+        self.assertIn("served must be", said(lambda r: r["downloads"][0].update(served="https://example.dev/other.zip")))
+
+    def test_every_zip_is_read_not_only_the_default(self):
+        m = copy.deepcopy(self.m)
+        m["releases"][0]["components"][2]["sha256"] = "7" * 64
+        self.assertTrue(any("is not the sha256 and size" in x for x in self.check(m)[0]))
+        path = os.path.join(self.dir, "Demo_1.0.0_blue.zip")
+        self.zip(path, "blue", changelog="- Something else.")
+        self.assertTrue(any("does not have the manifest's size and sha256" in x for x in self.check()[0]))
+        d = self.m["releases"][0]["downloads"][1]["asset"]
+        d.update(size=os.path.getsize(path), sha256=store.sha256_file(path))
+        self.assertTrue(any("README or CHANGELOG differs" in x for x in self.check()[0]))
+
+    def test_it_is_proven_where_every_version_is(self):
+        shas = [c["sha256"] for c in self.m["releases"][0]["components"]]
+        rows = [row for sha in shas for row in proof_rows(6965, sha)] + proof_rows(6964, shas[1])
+        self.assertEqual(store.release_proven(rows, self.m["releases"][0]), [6965])
+        self.assertEqual(store.release_proven(rows[1:], self.m["releases"][0]), [])
+
+    def test_the_source_tool_gets_the_choice_and_every_zip(self):
+        spec = dict(SPEC, source_id="s", name="S", authors={}, taxonomy="taxonomy.json", icon="icon.png", page={})
+        path = store.derived_inputs(spec, [self.m], 0, os.path.join(self.dir, "work"), self.check()[1])
+        src = read_json(path)["mods"][0]
+        self.assertNotIn("zip", src)
+        self.assertEqual([os.path.basename(z) for z in src["zips"]], ["Demo_1.0.0_green.zip", "Demo_1.0.0_red.zip", "Demo_1.0.0_blue.zip"])
+        bundle = read_json(src["bundle"])
+        self.assertEqual(bundle["choice"], self.facts["choice"])
+        self.assertEqual([x["zip"] for x in bundle["mods"]], [f"Demo_1.0.0_{c}.zip" for c in self.COLOURS])
+
+    def test_another_mod_on_its_pak_number_still_collides(self):
+        other = copy.deepcopy(self.m)
+        other["id"] = "other"
+        p = store.Problems()
+        store.check_collisions([self.m, other], {}, p)
+        self.assertEqual(p.items, ["store: pak10 is claimed by demo/colour, other/colour"])
+
+    def test_a_versions_valve_check_is_routine_and_its_bytes_are_not(self):
+        def diff(change):
+            m = copy.deepcopy(self.m)
+            change(m["releases"][0]["downloads"][0])
+            return store.routine_diff("x", json.dumps(self.m), json.dumps(m))
+        self.assertEqual(diff(lambda d: d["valve_check"].update(baseline_build=6970)), [])
+        self.assertTrue(diff(lambda d: d["asset"].update(sha256="6" * 64)))
+
+
 def coming(folder, mod="next"):
     """A mod that is coming: a teaser picture and its copy in its folder, no releases."""
     with open(os.path.join(folder, "teaser.jpg"), "wb") as f:
@@ -684,6 +808,15 @@ class Proofs(Fixture):
         self.assertNotIn("evidence", rows[0])
         self.assertNotIn("private", json.dumps(rows))
 
+
+    def test_a_proof_without_a_fingerprint_is_not_published(self):
+        m, _ = manifest_for(self.zip)
+        pid = store.proof_id(6868, [("demo", self.sha)])
+        row = lambda evidence: {"build": 6868, "date": "2026-11-25", "proof": pid, "owner": "demo", "file": "pak10_dir.vpk",
+                                "crc32": "abcd0123", "sha256": self.sha, "evidence_sha256": evidence}
+        self.assertEqual(store.public_proofs(m, [row("-")]), [])
+        # two copies of a ledger merged: the row that has one stands
+        self.assertEqual(store.public_proofs(m, [row("-"), row("5" * 64)]), [row("5" * 64)])
 
     def test_a_proof_of_a_pak_a_rerecord_replaced_goes(self):
         old = proof_rows(6868, "7" * 64)

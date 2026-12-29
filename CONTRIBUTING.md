@@ -80,7 +80,10 @@ review), and otherwise waits for the maintainer's approval of the newest commit.
    baseline. From then on the manifest is the record: `check` fails a zip that holds anything but paks, README,
    CHANGELOG, previews and, for the scenes the release names, `hero-page-scene.vpk`. Zips from before (paks under `files/`, a `mod-interchange.json`) are still read as they
    were.
-3. Create the GitHub release `<id>-<version>` with the zip as its only asset. Draft is fine while the pull request is
+
+   A mod whose player picks one of several versions has a zip for each, all in one release and one facts file. Record it
+   from the facts, with the zips beside them: `--release <the facts>` in place of `--zip`.
+3. Create the GitHub release `<id>-<version>` with the zip as its only asset (or with all of its zips). Draft is fine while the pull request is
    reviewed; `check` passes only once it is published, so nothing is offered before its bytes are downloadable.
 4. Open a normal pull request with the manifest change. Publish the release, let `check` go green, merge.
 

@@ -430,6 +430,42 @@ def released(mods):
     return [m for m in mods if m["releases"]]
 
 
+def parts(r):
+    """A release as the zips it is made of, the one a player gets unasked first, each in the shape of a release that is
+    one zip: a release is one zip, unless its player picks one of several versions (`choice`), each a download of its
+    own (`downloads`). Everything that fetches, reads, checks and serves a zip goes through this."""
+    if "downloads" not in r:
+        return [r]
+    by_id = {c["id"]: c for c in r["components"]}
+    whole = {k: v for k, v in r.items() if k not in ("choice", "downloads")}
+    return [dict(whole, components=[by_id[r["choice"]["default"]]])] + [
+        dict(whole, components=[by_id[d["component"]]], asset=d["asset"], served=d["served"], valve_check=d["valve_check"])
+        for d in r["downloads"]]
+
+
+def part_key(m, i, n, part):
+    """What a release's zip goes by in `infos` and `assets`: (mod, release), and for a later part its component too."""
+    return (m["id"], i) if n == 0 else (m["id"], i, part["components"][0]["id"])
+
+
+def choice_problem(r):
+    """What is wrong with a release's choice and its downloads, or None."""
+    c, ids = r.get("choice"), [x["id"] for x in r["components"]]
+    if (c is None) != ("downloads" not in r):
+        return "a choice and the downloads of its other versions come together"
+    if c is None:
+        return None
+    if c["of"] != ids:
+        return "choice.of must list the release's components, in their order: each is one of its versions"
+    if c["default"] not in ids:
+        return "choice.default must be one of choice.of"
+    if [d["component"] for d in r["downloads"]] != [x for x in ids if x != c["default"]]:
+        return "downloads must hold each version but the default (that one is asset), in the components' order"
+    if any(x["optional"] for x in r["components"]):
+        return "a version a player picks is not optional"
+    return None
+
+
 def asset_url(spec, m, r):
     return f"https://github.com/{spec['repo']}/releases/download/{r['asset']['tag']}/{urllib.parse.quote(r['asset']['name'])}"
 
@@ -559,14 +595,22 @@ def check_conventions(spec, m, problems):
     check_made(m, problems)
     for i, r in enumerate(m["releases"]):
         w = f"{where} releases[{i}] ({r['version']})"
-        if r["asset"]["tag"] != f"{m['id']}-{r['version']}":
-            problems.add(w, f"asset.tag must be {m['id']}-{r['version']}")
-        if r["asset"]["url"] != asset_url(spec, m, r):
-            problems.add(w, f"asset.url must be {asset_url(spec, m, r)}")
-        if r["served"] != served_url(spec, r):
-            problems.add(w, f"served must be {served_url(spec, r)}")
-        if r["asset"]["sha256"] in {x["asset"]["sha256"] for x in m["releases"][:i]}:
-            problems.add(w, "the same zip as an earlier release")
+        wrong = choice_problem(r)
+        if wrong:
+            problems.add(w, wrong)
+            continue
+        for x in parts(r):
+            if x["asset"]["tag"] != f"{m['id']}-{r['version']}":
+                problems.add(w, f"asset.tag must be {m['id']}-{r['version']}")
+            if x["asset"]["url"] != asset_url(spec, m, x):
+                problems.add(w, f"asset.url must be {asset_url(spec, m, x)}")
+            if x["served"] != served_url(spec, x):
+                problems.add(w, f"served must be {served_url(spec, x)}")
+            if x["asset"]["sha256"] in {y["asset"]["sha256"] for e in m["releases"][:i] if not choice_problem(e) for y in parts(e)}:
+                problems.add(w, "the same zip as an earlier release")
+        names = [x["asset"]["name"].lower() for x in parts(r)]
+        if len(set(names)) != len(names):
+            problems.add(w, "two of its downloads share a file name")
         ids = [c["id"] for c in r["components"]]
         if len(set(ids)) != len(ids) or [c["order"] for c in r["components"]] != list(range(len(ids))):
             problems.add(w, "components need distinct ids and orders 0, 1, 2 ... in list order")
@@ -699,9 +743,10 @@ def missing_release(tag):
     return f"no published release {tag} (a draft is invisible without push access: publish it)"
 
 
-def check_asset_record(r, state, rel, problems, where, allow_draft):
+def check_asset_record(r, state, rel, problems, where, allow_draft, names=None):
     """GitHub's own record of the asset (its size and, for newer uploads, the sha256 it computed) against the
-    manifest, so a re-uploaded asset is caught even when the cache holds the old bytes."""
+    manifest, so a re-uploaded asset is caught even when the cache holds the old bytes. `names` are all the zips the
+    release is made of, when it is several."""
     if state == "missing":
         problems.add(where, missing_release(r["asset"]["tag"]))
         return
@@ -717,7 +762,7 @@ def check_asset_record(r, state, rel, problems, where, allow_draft):
     digest = x.get("digest")
     if digest and digest != "sha256:" + r["asset"]["sha256"]:
         problems.add(where, f"GitHub's sha256 for {x['name']} is not the manifest's")
-    extra = sorted(y["name"] for y in rel["assets"] if y["name"] != r["asset"]["name"])
+    extra = sorted(y["name"] for y in rel["assets"] if y["name"] not in (names or [r["asset"]["name"]]))
     if extra:
         problems.add(where, f"release {r['asset']['tag']} carries other assets too: {extra}")
 
@@ -910,8 +955,9 @@ def valve_identical(r, info, baseline_files):
                   if (path.lower(), crc, size) in baseline_files)
 
 
-def check_release_zip(m, i, info, problems, baseline):
-    r = m["releases"][i]
+def check_release_zip(m, i, info, problems, baseline, part=None):
+    """One zip against the manifest: the release's own, or `part`, one of the several it is made of."""
+    r = part or m["releases"][i]
     where = f"{m['_rel']} releases[{i}] ({r['version']})"
     if info.get("legacy", True):
         try:
@@ -1031,6 +1077,12 @@ def proven_builds(rows, shas, scenes=()):
     return sorted(out)
 
 
+def release_proven(rows, r):
+    """The builds a release is proven on: where each of its zips is, since a player installs one of them."""
+    return sorted(set.intersection(*(set(proven_builds(rows, [c["sha256"] for c in x["components"]], x["scenes"]))
+                                     for x in parts(r))))
+
+
 def check_proofs(m, problems):
     where = m["_rel"]
     rows = m["proofs"]
@@ -1046,7 +1098,9 @@ def check_proofs(m, problems):
         if not {p["sha256"] for p in group} & shipped:
             problems.add(where, f"proof {pid} on build {b} holds none of these releases' paks")
     for i, r in enumerate(m["releases"]):
-        got = proven_builds(rows, [c["sha256"] for c in r["components"]], r["scenes"])
+        if choice_problem(r):
+            continue
+        got = release_proven(rows, r)
         if r["proven_on"] != got:
             problems.add(f"{where} releases[{i}] ({r['version']})",
                          f"proven_on says {r['proven_on']}, the proofs prove these paks on {got}")
@@ -1103,10 +1157,21 @@ def read_ledger(path):
     return rows
 
 
+def without_a_fingerprint(rows):
+    """The (build, proof) ids of the proofs in ROWS whose evidence has no sha256 (`-`: a pass folder with no index).
+    Nobody can check such a proof, so it isn't published. A row with a fingerprinted twin (two copies of a ledger
+    merged) loses nothing."""
+    row = lambda p: (p["build"], p["proof"], p["owner"], p["file"])
+    known = {row(p) for p in rows if p["evidence_sha256"] != "-"}
+    return {(p["build"], p["proof"]) for p in rows if row(p) not in known}
+
+
 def public_proofs(m, ledger_rows):
     """Every row of every proof that holds one of the manifest's paks, merged with what the manifest has (a row
     stands alone, so a union is the merge), sorted. A proof the manifest had for a pak no release ships any more (an
     unpublished release recorded again with rebuilt paks) goes: check refuses it, and it proves nothing shipped."""
+    bare = without_a_fingerprint(ledger_rows)
+    ledger_rows = [p for p in ledger_rows if p["evidence_sha256"] != "-" and (p["build"], p["proof"]) not in bare]
     shipped = {c["sha256"] for r in m["releases"] for c in r["components"]}
     holds = lambda rows: {k for k, group in proofs_by_id(rows).items() if {p["sha256"] for p in group} & shipped}
     keep, still = holds(ledger_rows), holds(m["proofs"])
@@ -1158,13 +1223,17 @@ def check_collisions(mods, infos, problems):
     for m in released(mods):
         i = len(m["releases"]) - 1
         r = m["releases"][i]
-        for c in r["components"]:
-            slots.setdefault(c["slot"], []).append(f"{m['id']}/{c['id']}")
-        info = infos.get((m["id"], i))
+        if choice_problem(r):
+            continue
+        # Versions a player picks between are never installed together, so they may share a pak number and paths.
+        for slot, name in sorted({(c["slot"], r["choice"]["id"] if "choice" in r else c["id"]) for c in r["components"]}):
+            slots.setdefault(slot, []).append(f"{m['id']}/{name}")
         claimed = {f"maps/ui/hero_prefabs/{s}.vpk" for s in r["scenes"]}
-        if info:
-            claimed |= {p.lower() for c in r["components"] if c["pak"] in info["paks"]
-                        for p, _, _ in info["paks"][c["pak"]]["listing"]}
+        for n, x in enumerate(parts(r)):
+            info = infos.get(part_key(m, i, n, x))
+            if info:
+                claimed |= {p.lower() for c in x["components"] if c["pak"] in info["paks"]
+                            for p, _, _ in info["paks"][c["pak"]]["listing"]}
         for p in claimed:
             paths.setdefault(p, set()).add(m["id"])
     for slot, who in sorted(slots.items()):
@@ -1352,9 +1421,14 @@ def derived_inputs(spec, mods, step, work, assets):
                             "description": L.get("component_copy", {}).get(c["id"], c["description"]),
                             "optional": c["optional"], "pak": c["pak"], "sha256": c["sha256"], "size": c["size"]}
                            for c in r["components"]],
+                  **({"choice": r["choice"]} if "choice" in r else {}),
                   "scenes": [{"hero": s} for s in r["scenes"]],
                   # With pictures of its own, the listing does not show the zip's previews, so they say nothing.
                   "previews": [{"out": p, "made": L["made"].get(p)} for p in r["previews"]]}
+        zips = [assets[part_key(m, i, n, x)] for n, x in enumerate(parts(r))]
+        if len(zips) > 1:
+            for x in parts(r):
+                next(c for c in bundle["mods"] if c["slug"] == x["components"][0]["id"])["zip"] = x["asset"]["name"]
         with open(os.path.join(d, "package", "bundle.json"), "w", encoding="utf-8", newline="\n") as f:
             f.write(dump_json(bundle))
         with open(os.path.join(d, "mod.toml"), "w", encoding="utf-8", newline="\n") as f:
@@ -1373,7 +1447,7 @@ def derived_inputs(spec, mods, step, work, assets):
             blurb = f"**Early release.** {note} {blurb}"
         with open(os.path.join(d, "page.html"), "w", encoding="utf-8", newline="\n") as f:
             f.write(page)
-        e = {"bundle": os.path.join(d, "package", "bundle.json"), "zip": assets[(m["id"], i)], "id": m["id"],
+        e = {"bundle": os.path.join(d, "package", "bundle.json"), **({"zips": zips} if len(zips) > 1 else {"zip": zips[0]}), "id": m["id"],
              "page": os.path.join(d, "page.html"), "sections": L["sections"], "preselect": L["preselect"],
              "tagline": L["tagline"], "blurb": blurb, "links": L["links"], "mod_toml": os.path.join(d, "mod.toml")}
         if not L["tagline"]:
@@ -1634,7 +1708,7 @@ def check_site(spec, mods, out, problems, previous=None):
         if not m["releases"]:
             check_coming_site(m, out, files, front, problems)
             continue
-        for r in m["releases"]:
+        for r in (x for release in m["releases"] for x in parts(release)):
             p = os.path.join(out, "files", r["asset"]["name"])
             if not os.path.isfile(p) or sha256_file(p) != r["asset"]["sha256"]:
                 problems.add("site", f"files/{r['asset']['name']} is not served with the manifest's bytes")
@@ -1693,27 +1767,37 @@ def gather(spec, mods, o, problems, need_zips):
     token = None if o.get("--offline") else github_token()
     states, infos, assets = {}, {}, {}
     for m in mods:
-        for i, r in enumerate(m["releases"]):
-            where = f"{m['_rel']} releases[{i}] ({r['version']})"
-            if not o.get("--offline"):
+        for i, release in enumerate(m["releases"]):
+            where = f"{m['_rel']} releases[{i}] ({release['version']})"
+            if choice_problem(release):
+                continue  # check_conventions says so
+            names = [x["asset"]["name"] for x in parts(release)]
+            for n, r in enumerate(parts(release)):
+                key = part_key(m, i, n, r)
+                if not o.get("--offline"):
+                    try:
+                        state, rel = release_state(spec["repo"], r["asset"]["tag"], token, states)
+                        check_asset_record(r, state, rel, problems, where, o.get("--allow-draft"), names)
+                    except urllib.error.URLError as e:
+                        problems.add(where, f"could not read the release from GitHub ({e})")
+                if not need_zips and not os.path.isfile(cached_asset(r)):
+                    continue
                 try:
-                    state, rel = release_state(spec["repo"], r["asset"]["tag"], token, states)
-                    check_asset_record(r, state, rel, problems, where, o.get("--allow-draft"))
-                except urllib.error.URLError as e:
-                    problems.add(where, f"could not read the release from GitHub ({e})")
-            if not need_zips and not os.path.isfile(cached_asset(r)):
-                continue
-            try:
-                path, _ = fetch_asset(spec, r, False if o.get("--offline") else token, states, o.get("--assets"),
-                                      o.get("--allow-draft"))
-            except (RuntimeError, urllib.error.URLError, OSError) as e:
-                problems.add(where, str(e))
-                continue
-            assets[(m["id"], i)] = path
-            try:
-                infos[(m["id"], i)] = read_zip(path)
-            except (ValueError, KeyError, zipfile.BadZipFile) as e:
-                problems.add(where, f"{r['asset']['name']}: {e}")
+                    path, _ = fetch_asset(spec, r, False if o.get("--offline") else token, states, o.get("--assets"),
+                                          o.get("--allow-draft"))
+                except (RuntimeError, urllib.error.URLError, OSError) as e:
+                    problems.add(where, str(e))
+                    continue
+                assets[key] = path
+                try:
+                    infos[key] = read_zip(path)
+                except (ValueError, KeyError, zipfile.BadZipFile) as e:
+                    problems.add(where, f"{r['asset']['name']}: {e}")
+                    continue
+                # Players read the words of the zip they get, and the store shows the default's: they are one release's.
+                first = infos.get((m["id"], i))
+                if n and first and (infos[key]["changelog"], infos[key]["text"].get("README.md")) != (first["changelog"], first["text"].get("README.md")):
+                    problems.add(where, f"{r['asset']['name']}: its README or CHANGELOG differs from {names[0]}'s")
     return infos, assets
 
 
@@ -1735,9 +1819,10 @@ def cmd_check(args):
     baseline = read_baseline(o["--baseline"]) if o["--baseline"] else None
     infos, assets = gather(spec, mods, o, problems, need_zips=True)
     for m in mods:
-        for i in range(len(m["releases"])):
-            if (m["id"], i) in infos:
-                check_release_zip(m, i, infos[(m["id"], i)], problems, baseline)
+        for i, r in enumerate(m["releases"]):
+            for n, x in enumerate([] if choice_problem(r) else parts(r)):
+                if part_key(m, i, n, x) in infos:
+                    check_release_zip(m, i, infos[part_key(m, i, n, x)], problems, baseline, x)
         check_claims(m, infos, problems)
     check_collisions(mods, infos, problems)
     say(f"releases: {sum(len(m['releases']) for m in mods)}, zips read: {len(infos)}"
@@ -1748,13 +1833,13 @@ def cmd_check(args):
         problems.add("privacy wall", "no withheld names given (the PRIVACY_WALL secret or --privacy-file): "
                                      "the wall fails closed")
     sources = list(repo_sources()) + list(event_sources(o["--event"]))
-    for (mid, i), info in infos.items():
+    for info in infos.values():
         sources += [(f"asset {info['top']}.zip: {rel}", rel + "\n" + (text or ""))
                     for rel, text in info["text"].items()]
         sources.append((f"asset {info['top']}.zip: file names", info["top"] + "\n" + "\n".join(info["names"])))
     scan_privacy(sources, terms, problems)
 
-    if not o["--no-build"] and not problems and len(assets) == sum(len(m["releases"]) for m in mods):
+    if not o["--no-build"] and not problems and len(assets) == sum(len(parts(r)) for m in mods for r in m["releases"]):
         out = os.path.abspath(o["--site"] or os.path.join(CACHE, "site"))
         home = o["--magician"] or pinned_magician()
         build_site(spec, mods, assets, out, home)
@@ -1825,8 +1910,9 @@ def routine_diff(rel, before, after):
     if len(ra) != len(rb):
         bad.append(f"{rel}: adds or removes a release")
     for i, (x, y) in enumerate(zip(ra, rb)):
+        fixed = lambda k, v: [{f: d[f] for f in d if f not in ROUTINE_RELEASE_FIELDS} for d in v] if k == "downloads" and v else v
         for k in sorted(set(x) | set(y)):
-            if k not in ROUTINE_RELEASE_FIELDS and x.get(k) != y.get(k):
+            if k not in ROUTINE_RELEASE_FIELDS and fixed(k, x.get(k)) != fixed(k, y.get(k)):
                 bad.append(f"{rel}: releases[{i}] changes {k}")
     return bad
 
@@ -1925,7 +2011,7 @@ def cmd_smoke(args):
         except (urllib.error.URLError, OSError) as e:
             problems.add(base, f"no .dmm-source-files ({e})")
             paths = []
-        want = {r["asset"]["name"]: r["asset"]["sha256"] for m in mods for r in m["releases"]}
+        want = {x["asset"]["name"]: x["asset"]["sha256"] for m in mods for r in m["releases"] for x in parts(r)}
         for rel in paths:
             url = base + urllib.parse.quote(rel)
             try:
@@ -1960,46 +2046,79 @@ def find_manifest(mod_id):
     return p if os.path.isfile(p) else None
 
 
+def with_download(spec, mod, r, zip_path, info, baseline):
+    """A release entry with what the store says of its zip: where it is, and the Valve check of its paks."""
+    build, files = baseline
+    r["asset"] = {"tag": f"{mod}-{r['version']}", "name": os.path.basename(zip_path), "url": "",
+                  "size": os.path.getsize(zip_path), "sha256": sha256_file(zip_path)}
+    r["asset"]["url"] = asset_url(spec, None, r)
+    r["served"] = served_url(spec, r)
+    r["valve_check"] = {"baseline_build": build, "files": len(listing_lines(r, info)),
+                        "listing_sha256": listing_sha256(r, info), "identical": len(valve_identical(r, info, files))}
+    return r
+
+
+def release_of_several(spec, mod, facts, folder, baseline):
+    """The release entry for a mod whose player picks one of several versions, each in a zip of its own beside the
+    facts: the default's zip is the release's `asset`, as in any release, and the others are its `downloads`."""
+    choice, zips = facts["choice"], {z["component"]: z for z in facts["zips"]}
+    each = {}
+    for c in facts["components"]:
+        path = os.path.join(folder, zips[c["id"]]["name"])
+        if not os.path.isfile(path) or sha256_file(path) != zips[c["id"]]["sha256"]:
+            raise ValueError(f"{path} is missing, or is another zip than the facts describe: rebuild them with bundle.py --zip")
+        info = read_zip(path)
+        each[c["id"]] = with_download(spec, mod, release_from_facts(dict(facts, components=[c]), info), path, info, baseline)
+    r = dict(each[choice["default"]], choice=choice, components=[x for c in choice["of"] for x in each[c]["components"]])
+    r["downloads"] = [{"component": c, **{k: each[c][k] for k in ("asset", "served", "valve_check")}}
+                      for c in choice["of"] if c != choice["default"]]
+    return r
+
+
 def cmd_record(args):
     """A release entry for a zip, from the zip itself plus the valve check against a Magician baseline of the build
     (run where the baseline is). Prints it; --write appends it to the mod's manifest (or updates the entry of the
-    same version). The asset is then uploaded to the release the entry names."""
+    same version). The asset is then uploaded to the release the entry names. A release of several zips (its player
+    picks a version) is recorded from its facts alone, --release, with the zips beside them."""
     o = parse(args, ["--mod", "--zip", "--baseline", "--release"], ["--write"])
-    if not (o["--mod"] and o["--zip"] and o["--baseline"]):
-        die("record needs --mod ID --zip FILE --baseline FILE [--release FILE]", 2)
+    if not (o["--mod"] and (o["--zip"] or o["--release"]) and o["--baseline"]):
+        die("record needs --mod ID --baseline FILE and --zip FILE, or --release FILE for a release of several zips", 2)
     spec = store_spec()
-    info = read_zip(o["--zip"])
-    if info["legacy"]:
-        r = release_from_zip(info)
-    else:
-        side = o["--release"] or re.sub(r"\.zip$", "", o["--zip"]) + ".release.json"
-        if not os.path.isfile(side):
-            die(f"no release facts at {side}: Magician's bundle.py --zip writes them beside the zip (or give --release)")
-        facts = load_json(side)
-        if (facts.get("zip") or {}).get("sha256") != sha256_file(o["--zip"]):
-            die(f"{side} describes another zip than {o['--zip']}: rebuild both with bundle.py --zip")
+    baseline = read_baseline(o["--baseline"])
+    facts = load_json(o["--release"]) if o["--release"] and os.path.isfile(o["--release"]) else None
+    if facts and facts.get("zips"):
         try:
-            r = release_from_facts(facts, info)
+            r = release_of_several(spec, o["--mod"], facts, os.path.dirname(os.path.abspath(o["--release"])), baseline)
         except (ValueError, KeyError, TypeError) as e:
-            die(f"{o['--zip']}: {e}")
-    build, files = read_baseline(o["--baseline"])
-    name = os.path.basename(o["--zip"])
-    r["asset"] = {"tag": f"{o['--mod']}-{r['version']}", "name": name, "url": "", "size": os.path.getsize(o["--zip"]),
-                  "sha256": sha256_file(o["--zip"])}
-    r["asset"]["url"] = asset_url(spec, None, r)
-    r["served"] = served_url(spec, r)
-    lines = listing_lines(r, info)
-    r["valve_check"] = {"baseline_build": build, "files": len(lines), "listing_sha256": listing_sha256(r, info),
-                        "identical": len(valve_identical(r, info, files))}
+            die(f"{o['--release']}: {e}")
+    elif not o["--zip"]:
+        die(f"{o['--release']} is not the facts of a release of several zips: give its --zip")
+    else:
+        info = read_zip(o["--zip"])
+        if info["legacy"]:
+            r = release_from_zip(info)
+        else:
+            side = o["--release"] or re.sub(r"\.zip$", "", o["--zip"]) + ".release.json"
+            if not os.path.isfile(side):
+                die(f"no release facts at {side}: Magician's bundle.py --zip writes them beside the zip (or give --release)")
+            facts = load_json(side)
+            if (facts.get("zip") or {}).get("sha256") != sha256_file(o["--zip"]):
+                die(f"{side} describes another zip than {o['--zip']}: rebuild both with bundle.py --zip")
+            try:
+                r = release_from_facts(facts, info)
+            except (ValueError, KeyError, TypeError) as e:
+                die(f"{o['--zip']}: {e}")
+        r = with_download(spec, o["--mod"], r, o["--zip"], info, baseline)
     path = find_manifest(o["--mod"])
     m = load_json(path) if path else None
-    r["proven_on"] = proven_builds(m["proofs"], [c["sha256"] for c in r["components"]], r["scenes"]) if m else []
+    r["proven_on"] = release_proven(m["proofs"], r) if m else []
     r["pending_on"] = []
-    order = ["version", "date", "build", "built_for", "components", "scenes", "previews", "asset", "served",
-             "valve_check", "proven_on", "pending_on"]
-    r = {k: r[k] for k in order}
-    if r["valve_check"]["identical"]:
-        say(f"warning: {r['valve_check']['identical']} file(s) are byte-identical to Valve's on build {build}")
+    order = ["version", "date", "build", "built_for", "components", "choice", "scenes", "previews", "asset", "served",
+             "valve_check", "downloads", "proven_on", "pending_on"]
+    r = {k: r[k] for k in order if k in r}
+    same = sum(x["valve_check"]["identical"] for x in parts(r))
+    if same:
+        say(f"warning: {same} file(s) are byte-identical to Valve's on build {baseline[0]}")
     if o["--write"]:
         if not m:
             die(f"no skins/{o['--mod']}/manifest.json to write into: start it from docs/manifest.md's example")
@@ -2040,9 +2159,16 @@ def cmd_proofs(args):
         die(f"no skins/{o['--mod']}/manifest.json")
     m = load_json(path)
     before = dump_json(m)
-    m["proofs"] = public_proofs(m, read_ledger(o["--ledger"]))
+    ledger = read_ledger(o["--ledger"])
+    m["proofs"] = public_proofs(m, ledger)
+    shipped = {c["sha256"] for r in m["releases"] for c in r["components"]}
+    listed = {(p["build"], p["sha256"]) for p in m["proofs"]}
+    bare = without_a_fingerprint(ledger)
+    for p in ledger:
+        if (p["build"], p["proof"]) in bare and p["sha256"] in shipped and (p["build"], p["sha256"]) not in listed:
+            say(f"{p['file']} ({p['crc32']}) on {p['build']}: its proof has no evidence fingerprint, so it isn't used. Give the pass its index.md and prove it again")
     for r in m["releases"]:
-        r["proven_on"] = proven_builds(m["proofs"], [c["sha256"] for c in r["components"]], r["scenes"])
+        r["proven_on"] = release_proven(m["proofs"], r)
         r["pending_on"] = [b for b in r["pending_on"] if b not in r["proven_on"]]
     after = dump_json(m)
     if after == before:

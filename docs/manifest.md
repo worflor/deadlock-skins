@@ -59,7 +59,13 @@ only Understudy's bot may open one. Everything else is a reviewed change.
 | `asset` | The release zip as a GitHub release asset: `tag` (`<id>-<version>`), `name`, `url`, `size`, `sha256` | GitHub's record of the asset, and the downloaded bytes |
 | `served` | Where players download it: `https://woflo.dev/deadlock-skins/files/<name>` | the built site |
 | `valve_check` | `baseline_build`, `files`, `listing_sha256`, `identical` (see below) | the paks in the zip |
+| `choice` | Only for a mod whose player picks one of several versions, a colour say: `id`, `label` (the word over the options), `of` (the components, every one of them a version) and `default` | the release facts |
+| `downloads[]` | With a `choice`, the zips of the versions other than the default: `component`, `asset`, `served`, `valve_check`. The release's own three are the default's | as for the release's own |
 | `proven_on`, `pending_on` | See above | `proofs` |
+
+With a `choice` the store has one listing, and a picker on its page: the pick decides which zip the download link and the
+one-click install name. DMM asks for it too when it installs from its own browser, and downloads only that zip. A player
+has one version at a time, so each is proven by itself, and `proven_on` is the builds that every one of them is proven on.
 
 ### A proof row
 
@@ -163,7 +169,8 @@ picture; anything else is refused. The words and the badge are Magician's (`made
 
 ## Downloads
 
-Each release's zip is the single asset of the GitHub release `<id>-<version>` in this repository. The repository
+Each release's zip is the single asset of the GitHub release `<id>-<version>` in this repository, or its zips are the
+only assets when the player [picks one of several versions](#a-release). The repository
 itself holds no zips. The deploy downloads each asset, checks its sha256, and serves it from the Pages site at
 `served`, beside the catalog, so DMM downloads from the one origin the source declares (`https://woflo.dev`) and
 never follows a redirect to GitHub's storage host. That keeps the source's identity fixed: a DMM player's source
