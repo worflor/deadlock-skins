@@ -1,0 +1,268 @@
+{
+  "schema": "deadlock-skins.mod/1",
+  "id": "geist-i-hate-you",
+  "status": "released",
+  "rights": "cleared",
+  "source": {
+    "repo": "worflor/deadlock-geist-i-hate-you",
+    "mod_toml": "model-replacements/geist-i-hate-you/mod.toml"
+  },
+  "listing": {
+    "name": "I Hate You.",
+    "author": "woflo",
+    "hero": "Lady Geist",
+    "hero_id": "lady-geist",
+    "content_type": "skins",
+    "nsfw": false,
+    "description": "Lady Geist carries flowers in one hand and fights with the other. Four arrangements, one flower missing. Cosmetic only.",
+    "tags": [
+      "lady-geist",
+      "weapon",
+      "bouquet",
+      "magic",
+      "vfx",
+      "animations",
+      "sounds",
+      "cosmetic"
+    ],
+    "link": "https://woflo.dev/deadlock-skins/",
+    "tagline": "More than anything in the world.",
+    "blurb": "Lady Geist has taken to carrying flowers. They’re not for you, darling.",
+    "links": [],
+    "page": "page.html",
+    "sections": [],
+    "preselect": [],
+    "alternatives": [],
+    "made": {
+      "lead-perennial.webp": "blender"
+    },
+    "rating": {
+      "says": "It replaces her weapon. She keeps her own face, body and dress.",
+      "hero": {
+        "is": "altered",
+        "how": "Still Lady Geist, with pearls to match the bouquet and roses in her hair."
+      },
+      "weapon": {
+        "is": "new",
+        "how": "Acceptance replaces her pistol, leaving her dead hand free for the bouquet."
+      },
+      "animation": {
+        "is": "new",
+        "how": "165 animations for a lady with one hand occupied."
+      },
+      "effects": {
+        "is": "new",
+        "how": "Acceptance, and petals that come loose and find their way back. Her abilities keep their own colours."
+      },
+      "sounds": {
+        "is": "new",
+        "how": "Sung glass and held breath. A full magazine is one phrase of music."
+      },
+      "voice": {
+        "is": "unchanged",
+        "how": "Every line is still hers. Some things are better left unsaid."
+      },
+      "hud": {
+        "is": "new",
+        "how": "Portraits and icons for every arrangement, and a weapon card."
+      },
+      "ai": {
+        "is": "none"
+      }
+    },
+    "pictures": [
+      "lead-perennial.webp"
+    ],
+    "dress": "dress"
+  },
+  "releases": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-29",
+      "build": "b1",
+      "built_for": 6965,
+      "components": [
+        {
+          "id": "main",
+          "name": "I Hate You.",
+          "description": "Ivory roses, pearlescent lilies and the faintest suggestion of blue.",
+          "order": 0,
+          "optional": false,
+          "pak": "pak11_dir.vpk",
+          "slot": 11,
+          "sha256": "295cfc4da6acb92b1b2689227c95ee8c375152f7190165d5ef85a28a71f71762",
+          "size": 92581217
+        },
+        {
+          "id": "crimson",
+          "name": "I F*cking Hate You.",
+          "description": "Crimson roses, scarlet tulips and rich red enamel, held together by warm gold.",
+          "order": 1,
+          "optional": false,
+          "pak": "pak11_dir.vpk",
+          "slot": 11,
+          "sha256": "be56dda29b9b8eb57bd77cffa95e36baefcbe8f1e460919951c61a86cd731b22",
+          "size": 92445710
+        },
+        {
+          "id": "blush",
+          "name": "I Guess I Love You.",
+          "description": "Blush roses, lilac blossoms, peach and pink petals, with little touches of living green.",
+          "order": 2,
+          "optional": false,
+          "pak": "pak11_dir.vpk",
+          "slot": 11,
+          "sha256": "55850422ea41de44dd0b2d1571fdc6a53528ccc128f9ad537363980f9ed8435b",
+          "size": 92497314
+        },
+        {
+          "id": "silver",
+          "name": "Pure Despair.",
+          "description": "Silver, pale violet and spectral blue.",
+          "order": 3,
+          "optional": false,
+          "pak": "pak11_dir.vpk",
+          "slot": 11,
+          "sha256": "0495b4d61e9a98bb0e70d2cf94422bbf1cd17552a0b20d3a4152a4f039e2a8bb",
+          "size": 92321598
+        }
+      ],
+      "choice": {
+        "id": "arrangement",
+        "label": "Arrangement",
+        "of": [
+          "main",
+          "crimson",
+          "blush",
+          "silver"
+        ],
+        "default": "main"
+      },
+      "scenes": [],
+      "previews": [
+        "01-portrait.jpg",
+        "02-acceptance.jpg",
+        "03-four-arrangements.jpg",
+        "04-ingame-care.jpg",
+        "05-ingame-gathering.jpg"
+      ],
+      "asset": {
+        "tag": "geist-i-hate-you-1.0.0",
+        "name": "IHateYou_1.0.0_Ivory.zip",
+        "url": "https://github.com/worflor/deadlock-skins/releases/download/geist-i-hate-you-1.0.0/IHateYou_1.0.0_Ivory.zip",
+        "size": 58897392,
+        "sha256": "ad4a13247ab8c4c92d4b3f0b56e085446669e8c48c494d3c6b8cfddc5c253d5d"
+      },
+      "served": "https://woflo.dev/deadlock-skins/files/IHateYou_1.0.0_Ivory.zip",
+      "valve_check": {
+        "baseline_build": 6965,
+        "files": 589,
+        "listing_sha256": "35bceb89d48a2b41a13da481b58d681edaba6e5e53ca115ca8c27d2def40264d",
+        "identical": 0
+      },
+      "downloads": [
+        {
+          "component": "crimson",
+          "asset": {
+            "tag": "geist-i-hate-you-1.0.0",
+            "name": "IHateYou_1.0.0_Crimson.zip",
+            "url": "https://github.com/worflor/deadlock-skins/releases/download/geist-i-hate-you-1.0.0/IHateYou_1.0.0_Crimson.zip",
+            "size": 57369593,
+            "sha256": "eb00ade09481d3846068c98116728ace93184cb06f09462af92f8985159b8e42"
+          },
+          "served": "https://woflo.dev/deadlock-skins/files/IHateYou_1.0.0_Crimson.zip",
+          "valve_check": {
+            "baseline_build": 6965,
+            "files": 590,
+            "listing_sha256": "ac49ea114106487970575fc52a8ed6707859d9ba4996294a29df44ce17e59a5d",
+            "identical": 0
+          }
+        },
+        {
+          "component": "blush",
+          "asset": {
+            "tag": "geist-i-hate-you-1.0.0",
+            "name": "IHateYou_1.0.0_Blush.zip",
+            "url": "https://github.com/worflor/deadlock-skins/releases/download/geist-i-hate-you-1.0.0/IHateYou_1.0.0_Blush.zip",
+            "size": 57876726,
+            "sha256": "9fa48e46ff08abf5b9c9972583d10369e90ff1377974269d4f4ac612631f731a"
+          },
+          "served": "https://woflo.dev/deadlock-skins/files/IHateYou_1.0.0_Blush.zip",
+          "valve_check": {
+            "baseline_build": 6965,
+            "files": 589,
+            "listing_sha256": "0dc82cb942750fb8d2f1da5a6e6da8bec5806fc10ef73e8d74b3cae4f09e3a31",
+            "identical": 0
+          }
+        },
+        {
+          "component": "silver",
+          "asset": {
+            "tag": "geist-i-hate-you-1.0.0",
+            "name": "IHateYou_1.0.0_Silver.zip",
+            "url": "https://github.com/worflor/deadlock-skins/releases/download/geist-i-hate-you-1.0.0/IHateYou_1.0.0_Silver.zip",
+            "size": 59036407,
+            "sha256": "bee99457d5dd30d93777524474c349b209d5b58e848b8e56eef1e03db9ac2b22"
+          },
+          "served": "https://woflo.dev/deadlock-skins/files/IHateYou_1.0.0_Silver.zip",
+          "valve_check": {
+            "baseline_build": 6965,
+            "files": 589,
+            "listing_sha256": "5a56f92ff59b753d16193eb1ecc9fb6aced7d2335e64f026fff2e8ae95bc31a0",
+            "identical": 0
+          }
+        }
+      ],
+      "proven_on": [
+        6965
+      ],
+      "pending_on": []
+    }
+  ],
+  "proofs": [
+    {
+      "build": 6965,
+      "date": "2026-12-29",
+      "proof": "016c85390afd072e",
+      "owner": "geist_i_hate_you",
+      "file": "pak11_dir.vpk",
+      "crc32": "40e781eb",
+      "sha256": "be56dda29b9b8eb57bd77cffa95e36baefcbe8f1e460919951c61a86cd731b22",
+      "evidence_sha256": "4bea1035798cade06808ac0d1fa03a22bcc68cf3fb2ae30a83206fb98e61349b",
+      "resources": "46ed759ca1d45c0824d1bb0aaabd87232c8e18e9d8314e2bbcf9db051849ca20"
+    },
+    {
+      "build": 6965,
+      "date": "2026-12-29",
+      "proof": "528e1c4803aa6847",
+      "owner": "geist_i_hate_you",
+      "file": "pak11_dir.vpk",
+      "crc32": "f1dd3cfd",
+      "sha256": "0495b4d61e9a98bb0e70d2cf94422bbf1cd17552a0b20d3a4152a4f039e2a8bb",
+      "evidence_sha256": "1e3cdbf81e5730c9c94604230ef9245d64dc92899e27282cb8b502bfca788493",
+      "resources": "fb07bd8c4a360f95d2a3c714ad03461e50e83885ddd6873ab3847816d3a8775f"
+    },
+    {
+      "build": 6965,
+      "date": "2026-12-29",
+      "proof": "9e35350e07e33bd1",
+      "owner": "geist_i_hate_you",
+      "file": "pak11_dir.vpk",
+      "crc32": "3296d898",
+      "sha256": "55850422ea41de44dd0b2d1571fdc6a53528ccc128f9ad537363980f9ed8435b",
+      "evidence_sha256": "fccd7e348fcbc2bb26e51ead3d93d05cf83773ed1b6d5a164d88d4902087039c",
+      "resources": "cd2e83d1bc057931d2fbdc0304eff4b4a046470fd4dd41f684941e96264e2e90"
+    },
+    {
+      "build": 6965,
+      "date": "2026-12-29",
+      "proof": "e5865dfa8baf21a4",
+      "owner": "geist_i_hate_you",
+      "file": "pak11_dir.vpk",
+      "crc32": "916d6f75",
+      "sha256": "295cfc4da6acb92b1b2689227c95ee8c375152f7190165d5ef85a28a71f71762",
+      "evidence_sha256": "94f55cca59d33e6137f719a0af2aa271c2b81bd4eec48f5b5cf399104eee6e96",
+      "resources": "e211c515f0e952d653263e18e88439fa37831c07cb893db1e7bcb854802a77df"
+    }
+  ]
+}
