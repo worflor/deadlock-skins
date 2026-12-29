@@ -75,6 +75,7 @@
           }
         },
         "page": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*\\.(html|md)$"},
+        "dress": {"description": "The folder of a page made for this mod: page.html, with slots the store fills in, and the files it uses.", "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
         "sections": {"type": "array", "items": {"$ref": "#/$defs/text"}},
         "preselect": {"type": "array", "items": {"$ref": "#/$defs/id"}},
         "component_copy": {"type": "object", "additionalProperties": {"$ref": "#/$defs/text"}},

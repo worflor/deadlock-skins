@@ -42,6 +42,7 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import additions  # noqa: E402
+import dress  # noqa: E402
 import rating  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -670,6 +671,41 @@ def rate(page, m, where):
     return page.replace("</body>", f"<script>\n{read('rating.js')}\n</script>\n</body>", 1)
 
 
+def dressed(m):
+    """The folder of the mod's own page, or None when it wears the store's."""
+    d = m["listing"].get("dress")
+    return os.path.join(m["_dir"], d) if d else None
+
+
+def put_on(page, m, site, files, source):
+    """PAGE with the mod's own page in the place of its middle, and the files that page uses served beside it."""
+    folder = dressed(m)
+    css = read_text(os.path.join(ROOT, "theme", "rating.css")).strip() if m["listing"].get("rating") else ""
+    try:
+        page = dress.fit(page, read_text(os.path.join(folder, dress.PAGE)), css, {k: v[2] for k, v in source.MADE.items()})
+    except ValueError as e:
+        die(f"{m['id']}: {e}")
+    for rel in dress.files(folder):
+        to = Path(site) / m["id"] / rel
+        to.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(os.path.join(folder, *rel.split("/")), to)
+        files.add(f"{m['id']}/{rel}")
+    return page
+
+
+def check_dress(m, problems):
+    """A mod's own page has a place for every fact the store says on it, all of the mod's copy, and its own files."""
+    folder, copy = dressed(m), os.path.join(m["_dir"], m["listing"]["page"])
+    if not folder or not os.path.isfile(copy):
+        return
+    if m["status"] != "released":
+        problems.add(m["_rel"], "listing.dress is for a released mod: the usual page says what coming and early mean")
+        return
+    kinds = load_json(os.path.join(ROOT, "schema", "mod.schema.json"))["properties"]["listing"]["properties"]["made"]["additionalProperties"]["enum"]
+    for x in dress.problems(folder, read_text(copy), "choice" in m["releases"][-1], m["listing"].get("rating") is not None, kinds):
+        problems.add(m["_rel"], f"listing.dress: {x}")
+
+
 def rate_words(description, m):
     """The same for a place that shows words only (Deadlock Mod Manager): under the tagline, over everything else."""
     r = m["listing"].get("rating")
@@ -685,6 +721,7 @@ def check_conventions(spec, m, problems):
     where = m["_rel"]
     if not os.path.isfile(os.path.join(m["_dir"], m["listing"]["page"])):
         problems.add(where, f"listing.page {m['listing']['page']} is not in the folder")
+    check_dress(m, problems)
     known_components = {c["id"] for r in m["releases"] for c in r["components"]}
     for cid in m["listing"].get("component_copy", {}):
         if cid not in known_components:
@@ -1703,7 +1740,10 @@ def finish_listings(spec, mods, out, home):
                     # Keep additional information such as an external distribution link.
                     page = page.replace(f"<p>{prior} ", "<p>", 1)
             page = say_date(page, '<header class="top">', "</header>", m["releases"], source.long_date, mid)
-            page_path.write_text(rate(page, m, mid), encoding="utf-8", newline="\n")
+            page = rate(page, m, mid)
+            if m["listing"].get("dress"):
+                page = put_on(page, m, site, files, source)
+            page_path.write_text(page, encoding="utf-8", newline="\n")
             detail_path = site / "mods" / f"{mid}.json"
             detail = load_json(detail_path)
             detail["description"] = rate_words(detail["description"], m)
@@ -1849,6 +1889,11 @@ def check_site(spec, mods, out, problems, previous=None):
                     problems.add("site", f"{m['id']}/index.html does not link {name} at its GitHub release")
             elif not os.path.isfile(p) or sha256_file(p) != r["asset"]["sha256"]:
                 problems.add("site", f"files/{name} is not served with the manifest's bytes")
+        for rel in dress.files(dressed(m)) if dressed(m) else []:
+            p = os.path.join(out, m["id"], *rel.split("/"))
+            if f"{m['id']}/{rel}" not in files or not os.path.isfile(p) \
+                    or sha256_file(p) != sha256_file(os.path.join(dressed(m), *rel.split("/"))):
+                problems.add("site", f"{m['id']}/{rel} is not served with the bytes of its page's folder")
         listing = load_json(os.path.join(out, "mods", f"{m['id']}.json"))
         if listing["release"]["version"] != m["releases"][-1]["version"]:
             problems.add("site", f"mods/{m['id']}.json offers {listing['release']['version']}, not the newest release")
@@ -1875,10 +1920,12 @@ def check_site(spec, mods, out, problems, previous=None):
             problems.add("site", f"could not read what the live store serves ({e})")
             return
         # Teaser pictures go when their mod comes out: the release's pictures take their place. An earlier release's zip
-        # goes when the site has no room for it, and its address forwards to GitHub.
+        # goes when the site has no room for it, and its address forwards to GitHub. What a mod's own page brings
+        # changes with that page.
         out_now = {m["id"] for m in released(mods)}
         gone = lambda rel: rel.removeprefix("files/") in moved or (re.fullmatch(r"media/[a-z0-9-]+/teaser(?:-[a-z0-9][a-z0-9._-]*)?\.(?:jpg|webp)", rel)
-                            and rel.split("/")[1] in out_now)
+                            and rel.split("/")[1] in out_now) \
+            or (rel.partition("/")[0] in out_now and not rel.endswith("/index.html"))
         for rel in sorted(before - files):
             if not gone(rel):
                 problems.add("site", f"{rel} is served now and would disappear")
