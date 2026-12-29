@@ -739,6 +739,57 @@ class ListingPictures(Fixture):
         self.assertTrue(all(os.path.isfile(p["image"]) for p in e["pictures"]))
 
 
+class TheSitesRoom(unittest.TestCase):
+    """GitHub Pages publishes 1 GB, so the oldest zips are downloaded from their GitHub releases."""
+
+    def mod(self, mid, *releases):
+        return {"id": mid, "releases": [
+            {"version": v, "date": date, "components": [], "asset": {"tag": f"{mid}-{v}", "name": f"{mid}_{v}.zip", "size": size}}
+            for v, date, size in releases]}
+
+    def test_the_newest_of_every_mod_stays_and_earlier_ones_while_they_fit(self):
+        a = self.mod("a", ("1.0.0", "2026-11-01", 30), ("1.0.1", "2026-11-03", 30), ("1.0.2", "2026-11-05", 30))
+        b = self.mod("b", ("1.0.0", "2026-11-02", 30), ("1.0.1", "2026-11-04", 30))
+        coming = {"id": "c", "releases": []}
+        everything = {"a_1.0.0.zip", "a_1.0.1.zip", "a_1.0.2.zip", "b_1.0.0.zip", "b_1.0.1.zip"}
+        self.assertEqual(store.on_site([a, b, coming], 150), everything)
+        self.assertEqual(store.on_site([a, b, coming], 149), everything - {"a_1.0.0.zip"})
+        self.assertEqual(store.on_site([a, b, coming], 95), {"a_1.0.2.zip", "b_1.0.1.zip", "a_1.0.1.zip"})
+        # the newest are what players install: they stay, room or not
+        self.assertEqual(store.on_site([a, b, coming], 10), {"a_1.0.2.zip", "b_1.0.1.zip"})
+
+    def test_a_zip_that_leaves_is_linked_and_forwarded_to_its_github_release(self):
+        spec = dict(SPEC, page={"title": "Demo skins"})
+        m = self.mod("demo", ("1.0.0", "2026-11-01", 900 * 10**6), ("1.0.1", "2026-11-02", 30))
+        link = lambda v: f'<a class="meta" href="../files/demo_{v}.zip" download>demo_{v}.zip</a>'
+        with tempfile.TemporaryDirectory() as d:
+            site = store.Path(d)
+            (site / "files").mkdir()
+            (site / "demo").mkdir()
+            for v in ("1.0.0", "1.0.1"):
+                (site / "files" / f"demo_{v}.zip").write_bytes(b"zip")
+            (site / "demo" / "index.html").write_text(link("1.0.1") + link("1.0.0"), encoding="utf-8")
+            files = {"files/demo_1.0.0.zip", "files/demo_1.0.1.zip", "demo/index.html"}
+            store.leave_site(spec, [m], site, files)
+            self.assertEqual(files, {"files/demo_1.0.1.zip", "demo/index.html", "404.html"})
+            self.assertEqual([p.name for p in (site / "files").iterdir()], ["demo_1.0.1.zip"])
+            there = store.asset_url(spec, m, m["releases"][0])
+            page = (site / "demo" / "index.html").read_text(encoding="utf-8")
+            self.assertEqual(page, link("1.0.1") + f'<a class="meta" href="{there}">demo_1.0.0.zip</a>')
+            missing = (site / "404.html").read_text(encoding="utf-8")
+            self.assertIn(f'["demo_1.0.0.zip", "{there}"]', missing)
+            self.assertNotIn("{moved}", missing)
+
+    def test_a_link_the_generator_writes_another_way_stops_the_build(self):
+        m = self.mod("demo", ("1.0.0", "2026-11-01", 900 * 10**6), ("1.0.1", "2026-11-02", 30))
+        with tempfile.TemporaryDirectory() as d:
+            site = store.Path(d)
+            (site / "demo").mkdir()
+            (site / "demo" / "index.html").write_text("<a>elsewhere</a>", encoding="utf-8")
+            with self.assertRaises(SystemExit):
+                store.leave_site(dict(SPEC, page={"title": "x"}), [m], site, set())
+
+
 class Proofs(Fixture):
     def test_proof_ids_are_magicians(self):
         # a row of Maid Lash's ledger: build 6864, one file
