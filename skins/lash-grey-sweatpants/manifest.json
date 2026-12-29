@@ -29,6 +29,32 @@
     "link": "https://woflo.dev/deadlock-skins/",
     "tagline": "it's grey sweatpants season.",
     "blurb": "Lash in grey sweatpants and bare feet, with a gauntlet made of glass. He checks himself out in it every time he reloads.",
+    "rating": {
+      "says": "It changes Lash and his gauntlet.",
+      "hero": {
+        "is": "new",
+        "how": "His body, in grey fleece sweatpants and bare feet."
+      },
+      "weapon": {
+        "is": "altered",
+        "how": "The same gauntlet in smoked glass, with his hand inside it."
+      },
+      "animation": {
+        "is": "new",
+        "how": "92 animations, and he enjoys most of them."
+      },
+      "effects": {
+        "is": "altered",
+        "how": "Gym chalk on his slams, and a ghost rope and whip."
+      },
+      "hud": {
+        "is": "new",
+        "how": "Hero cards, a sticker, the top-bar portrait and a weapon card."
+      },
+      "ai": {
+        "is": "none"
+      }
+    },
     "links": [],
     "page": "page.html",
     "sections": [],

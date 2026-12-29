@@ -35,7 +35,7 @@ does not know rather than guessing.
 | `status` | `"released"`; `"early"`: the store and DMM say "Early release" with what it is proven on and what is pending; or `"upcoming"`: announced, not out yet (see below) | maintainer |
 | `rights` | `"cleared"` (the author reviewed what ships and publishes it) or `"unreviewed"` (a warning, not a block) | maintainer |
 | `source.repo`, `source.mod_toml` | The private source repository (`owner/name`) and the path of the mod's `mod.toml` in it; its `proofs.tsv` sits beside it | maintainer |
-| `listing.*` | What the store and DMM show: `name`, `author`, `hero` (display), `hero_id` and `content_type` (DMM's taxonomy ids, checked against `taxonomy.json`), `nsfw`, `description` (one line), `tags`, `link`, `tagline`, `blurb` (the card), `links` (`kind` `"same"` for the mod on another site, `"video"` for a trailer), `page` (the copy file), `sections` (README sections of the zip to append), `preselect` (optional components ticked by default), `made` (how each picture was made, see below), and optionally `alternatives`, `pictures` and `teaser` (see below) | maintainer |
+| `listing.*` | What the store and DMM show: `name`, `author`, `hero` (display), `hero_id` and `content_type` (DMM's taxonomy ids, checked against `taxonomy.json`), `nsfw`, `description` (one line), `tags`, `link`, `tagline`, `blurb` (the card), `links` (`kind` `"same"` for the mod on another site, `"video"` for a trailer), `page` (the copy file), `sections` (README sections of the zip to append), `preselect` (optional components ticked by default), `made` (how each picture was made, see below), `rating` (what it changes, see below; a mod that is out has one), and optionally `alternatives`, `pictures` and `teaser` (see below) | maintainer |
 | `releases[]` | Oldest first; the last one is what is offered. Empty while the mod is coming | maintainer, except the three fields below |
 | `releases[].proven_on` | The builds a complete proof holds every pak of this release on. Must equal what `proofs` says. | **routine** |
 | `releases[].pending_on` | Builds a re-prove is waiting on. Never also in `proven_on`. | **routine** |
@@ -66,6 +66,34 @@ only Understudy's bot may open one. Everything else is a reviewed change.
 With a `choice` the store has one listing, and a picker on its page: the pick decides which zip the download link and the
 one-click install name. DMM asks for it too when it installs from its own browser, and downloads only that zip. A player
 has one version at a time, so each is proven by itself, and `proven_on` is the builds that every one of them is proven on.
+
+### The rating
+
+The plate at the top of a mod's page: what kind of mod it is, then nine tiles that light up the further it goes. DMM shows
+the same thing as a line of words. `listing.rating` has a sentence for the whole mod (`says`) and one entry for each thing it
+changes:
+
+```json
+"rating": {
+  "says": "It changes what Baba shoots with. She stays Valve's.",
+  "weapon": {"is": "new", "how": "A rhinestone flip phone."},
+  "sounds": {"is": "altered", "how": "Phone sounds, over her own."},
+  "ai": {"is": "none"}
+}
+```
+
+| Tile | What it covers |
+|---|---|
+| `hero`, `weapon` | The model and its materials |
+| `animation`, `effects`, `sounds`, `music` | What it says. `sounds` is everything heard that is neither music nor speech |
+| `voice` | `altered`: the hero's own lines, changed or with something added. `new`: another voice |
+| `hud` | Portraits, icons, weapon cards and the hero's name |
+| `ai` | AI-generated media in the mod or its pictures: `none`, `some` or `a lot`, with `how` naming it. Always given |
+
+The others are `altered` (Valve's, changed) or `new`, and a tile that isn't named is unchanged (name it as
+`unchanged` only when it has something to say). "Weapon skin", "Full skin"
+and the rest follow from the tiles. `check` reads the newest zip and fails when the rating and the files disagree, either
+way round.
 
 ### A proof row
 

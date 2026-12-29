@@ -42,6 +42,7 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import additions  # noqa: E402
+import rating  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCHEMA_ID = "deadlock-skins.mod/1"
@@ -630,6 +631,53 @@ def check_made(m, problems):
         problems.add(m["_rel"], f"listing.made does not say how {p} was made")
     for p in sorted(made - shown):
         problems.add(m["_rel"], f"listing.made names {p}, which the store does not show")
+
+
+def check_rating(m, infos, problems):
+    """A mod that is out says what it changes, and the files of its newest release agree with it."""
+    r = m["listing"].get("rating")
+    where = m["_rel"]
+    if r is None:
+        if m["releases"]:
+            problems.add(where, "listing.rating is missing: a mod that is out says what it changes (docs/manifest.md)")
+        return
+    try:
+        rating.kind(r)
+    except ValueError as e:
+        problems.add(where, f"listing.rating: {e}")
+        return
+    if rating.level(r, "ai") and not rating.how(r, "ai"):
+        problems.add(where, "listing.rating.ai needs `how`: what was generated")
+    if not rating.level(r, "ai") and "ai" in m["listing"]["made"].values():
+        problems.add(where, 'listing.rating says "ai" is none, and listing.made has a picture made with it')
+    info = infos.get((m["id"], len(m["releases"]) - 1))
+    if info:
+        for x in rating.against(r, [path for pak in info["paks"].values() for path, _, _ in pak["listing"]]):
+            problems.add(where, f"listing.rating: {x}")
+
+
+def rate(page, m, where):
+    """PAGE with the mod's rating at the top of it."""
+    r = m["listing"].get("rating")
+    if r is None:
+        return page
+    head = '<header class="top">'
+    if page.count(head) != 1 or page.count("</style>") != 1 or page.count("</body>") != 1:
+        die(f"{where}: the generator's page has changed, and the rating has no place in it")
+    read = lambda name: read_text(os.path.join(ROOT, "theme", name)).strip()
+    page = page.replace("</style>", read("rating.css") + "</style>", 1)
+    page = page.replace(head, f"{head}\n{rating.glyphs()}{rating.plate(r)}", 1)
+    return page.replace("</body>", f"<script>\n{read('rating.js')}\n</script>\n</body>", 1)
+
+
+def rate_words(description, m):
+    """The same for a place that shows words only (Deadlock Mod Manager): under the tagline, over everything else."""
+    r = m["listing"].get("rating")
+    if r is None:
+        return description
+    line = rating.line(r)
+    first, gap, rest = description.partition("\n\n")
+    return f"{first}\n\n{line}\n\n{rest}" if gap and first.startswith("#") else f"{line}\n\n{description}"
 
 
 def check_conventions(spec, m, problems):
@@ -1655,7 +1703,11 @@ def finish_listings(spec, mods, out, home):
                     # Keep additional information such as an external distribution link.
                     page = page.replace(f"<p>{prior} ", "<p>", 1)
             page = say_date(page, '<header class="top">', "</header>", m["releases"], source.long_date, mid)
-            page_path.write_text(page, encoding="utf-8", newline="\n")
+            page_path.write_text(rate(page, m, mid), encoding="utf-8", newline="\n")
+            detail_path = site / "mods" / f"{mid}.json"
+            detail = load_json(detail_path)
+            detail["description"] = rate_words(detail["description"], m)
+            detail_path.write_text(dump_json(detail), encoding="utf-8", newline="\n")
             continue
         manual = "<p>Every download is a zip you can also install by hand; its README says how.</p>"
         page_path.write_text(page.replace(manual, "", 1), encoding="utf-8", newline="\n")
@@ -1803,6 +1855,9 @@ def check_site(spec, mods, out, problems, previous=None):
         history = load_json(os.path.join(out, "mods", m["id"], "releases.json"))["items"]
         if sorted(h["version"] for h in history) != sorted(r["version"] for r in m["releases"]):
             problems.add("site", f"mods/{m['id']}/releases.json does not hold every release")
+        r = m["listing"].get("rating")
+        if r is not None and (rating.plate(r) not in page or rating.line(r) not in listing["description"]):
+            problems.add("site", f"{m['id']}: its page or what DMM shows doesn't have its rating")
         cur = m["releases"][-1]
         bad = sorted(claims(listing["description"]) - set(cur["proven_on"]))
         if bad:
@@ -1910,6 +1965,7 @@ def cmd_check(args):
                 if part_key(m, i, n, x) in infos:
                     check_release_zip(m, i, infos[part_key(m, i, n, x)], problems, baseline, x)
         check_claims(m, infos, problems)
+        check_rating(m, infos, problems)
     check_collisions(mods, infos, problems)
     say(f"releases: {sum(len(m['releases']) for m in mods)}, zips read: {len(infos)}"
         + (f", checked against Valve's build {baseline[0]}" if baseline else ""))

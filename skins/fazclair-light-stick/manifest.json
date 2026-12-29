@@ -28,6 +28,32 @@
     "link": "https://woflo.dev/deadlock-skins/",
     "tagline": "Available in the lobby after the show.",
     "blurb": "The Fazclair show’s light-stick, for any Sinclair. It fires confetti, and he has to hit it to reload.",
+    "rating": {
+      "says": "It changes what Sinclair shoots with. He stays Valve’s.",
+      "weapon": {
+        "is": "new",
+        "how": "The show’s light-stick, in four looks."
+      },
+      "animation": {
+        "is": "altered",
+        "how": "His reload. He shakes it and smacks the bottom."
+      },
+      "effects": {
+        "is": "new",
+        "how": "Shots in four colours, and confetti where they land."
+      },
+      "sounds": {
+        "is": "new",
+        "how": "Its own shots and reload."
+      },
+      "hud": {
+        "is": "altered",
+        "how": "A weapon card."
+      },
+      "ai": {
+        "is": "none"
+      }
+    },
     "links": [],
     "page": "page.html",
     "sections": [],

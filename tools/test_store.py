@@ -15,6 +15,7 @@ import xml.etree.ElementTree as ET
 import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import rating  # noqa: E402
 import store  # noqa: E402
 
 SPEC = {"repo": "someone/deadlock-skins", "base_url": "https://example.dev/skins/"}
@@ -76,7 +77,8 @@ def manifest_for(zip_path, mod="demo", proofs=()):
          "listing": {"name": "Demo", "author": "someone", "hero": "Lash", "hero_id": "lash", "content_type": "skins",
                      "nsfw": False, "description": "A demo.", "tags": ["demo"], "link": "https://example.dev/skins/",
                      "tagline": "", "blurb": "A demo skin.", "links": [], "page": "page.html", "sections": [],
-                     "preselect": [], "made": {p: "game" for p in r["previews"]}},
+                     "preselect": [], "made": {p: "game" for p in r["previews"]},
+                     "rating": {"says": "It changes Lash.", "hero": {"is": "new", "how": "A demo."}, "ai": {"is": "none"}}},
          "releases": [r], "proofs": list(proofs), "_rel": f"skins/{mod}/manifest.json"}
     return m, info
 
@@ -737,6 +739,58 @@ class ListingPictures(Fixture):
         self.assertEqual([(os.path.basename(p["image"]), p["made"]) for p in e["pictures"]],
                          [("hero.jpg", "blender"), ("detail.png", "blender")])
         self.assertTrue(all(os.path.isfile(p["image"]) for p in e["pictures"]))
+
+
+class TheRating(Fixture):
+    def said(self, change=None, **tiles):
+        m, info = manifest_for(self.zip)
+        m["listing"]["rating"].update(tiles)
+        if change:
+            change(m, info)
+        problems = store.Problems()
+        store.check_rating(m, {("demo", 0): info}, problems)
+        return "\n".join(problems.items)
+
+    def test_one_that_agrees_with_the_files_passes(self):
+        self.assertEqual(self.said(), "")
+
+    def test_a_mod_that_is_out_needs_one(self):
+        self.assertIn("listing.rating is missing", self.said(lambda m, _: m["listing"].pop("rating")))
+
+    def test_it_is_held_to_the_files_both_ways(self):
+        self.assertIn("says it changes voice, and no file", self.said(voice={"is": "new", "how": "Hers."}))
+        add = lambda _, info: next(iter(info["paks"].values()))["listing"].append(("panorama/images/heroes/lash_psd.vtex_c", 0, 1))
+        self.assertIn("it changes hud and the rating doesn't say so", self.said(add))
+        self.assertEqual(self.said(add, hud={"is": "altered", "how": "A card."}), "")
+
+    def test_generated_media_is_named_and_a_generated_picture_counts(self):
+        self.assertIn("what was generated", self.said(ai={"is": "some"}))
+        self.assertEqual(self.said(ai={"is": "some", "how": "voice"}), "")
+        self.assertIn("has a picture made with it", self.said(lambda m, _: m["listing"]["made"].update({"cover.jpg": "ai"})))
+
+    def test_what_kind_of_mod_it_is_follows_from_what_it_changes(self):
+        new, altered = {"is": "new", "how": "x"}, {"is": "altered", "how": "x"}
+        for r, k in (({"hero": new}, "Hero Skin"), ({"hero": new, "weapon": altered}, "Full Skin"), ({"weapon": altered, "hero": altered}, "Weapon Skin"),
+                     ({"voice": new}, "Voice Pack"), ({"sounds": altered, "hud": new}, "Sound Pack")):
+            self.assertEqual(" ".join(rating.kind(r)), k)
+        self.assertRaises(ValueError, rating.kind, {"ai": {"is": "none"}})
+
+    def test_the_page_and_the_mod_manager_say_the_same(self):
+        r = {"says": "Hers.", "voice": {"is": "new", "how": "A <new> voice."}, "ai": {"is": "some", "how": "voice"}}
+        plate = rating.plate(r)
+        self.assertLess(plate.index("genAI: some"), plate.index("Hero: unchanged"))
+        self.assertIn("A &lt;new&gt; voice.", plate)
+        self.assertIn("Contains AI-generated media: voice.", plate)
+        self.assertEqual(rating.line(r), "Voice pack. New: voice. Unchanged: hero, weapon, animation, effects, sounds, music, HUD. "
+                                         "Contains AI-generated media: voice.")
+
+    def test_it_goes_on_top_and_a_page_with_no_place_for_it_stops_the_build(self):
+        m, _ = manifest_for(self.zip)
+        page = store.rate('<style></style><body><header class="top"><h1>Demo</h1></header></body>', m, "demo")
+        self.assertLess(page.index('class="rating"'), page.index("<h1>"))
+        self.assertRaises(SystemExit, store.rate, "<header>", m, "demo")
+        self.assertTrue(store.rate_words("#### *Tag*\n\nMore.", m).startswith("#### *Tag*\n\nHero skin."))
+        self.assertTrue(store.rate_words("More.", m).startswith("Hero skin."))
 
 
 class TheSitesRoom(unittest.TestCase):

@@ -37,6 +37,30 @@
         "link": {"$ref": "#/$defs/https"},
         "tagline": {"type": "string"},
         "blurb": {"$ref": "#/$defs/text"},
+        "rating": {
+          "description": "What the mod changes: the plate at the top of its page and the line in the mod manager. Anything not named is unchanged.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["says", "ai"],
+          "properties": {
+            "says": {"$ref": "#/$defs/text"},
+            "hero": {"$ref": "#/$defs/change"},
+            "weapon": {"$ref": "#/$defs/change"},
+            "animation": {"$ref": "#/$defs/change"},
+            "effects": {"$ref": "#/$defs/change"},
+            "sounds": {"$ref": "#/$defs/change"},
+            "music": {"$ref": "#/$defs/change"},
+            "voice": {"$ref": "#/$defs/change"},
+            "hud": {"$ref": "#/$defs/change"},
+            "ai": {
+              "description": "AI-generated media in the mod or its pictures. With some or a lot, `how` names it.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["is"],
+              "properties": {"is": {"enum": ["none", "some", "a lot"]}, "how": {"$ref": "#/$defs/text"}}
+            }
+          }
+        },
         "links": {
           "type": "array",
           "items": {
@@ -108,6 +132,12 @@
   "$defs": {
     "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"},
     "text": {"type": "string", "minLength": 1},
+    "change": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["is", "how"],
+      "properties": {"is": {"enum": ["unchanged", "altered", "new"]}, "how": {"$ref": "#/$defs/text"}}
+    },
     "https": {"type": "string", "pattern": "^https://[^\\s?#]+$"},
     "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
     "build": {"type": "integer", "minimum": 1},
