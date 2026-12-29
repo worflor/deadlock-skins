@@ -1,0 +1,168 @@
+/* I Hate You. The store's own look with this page's garden, letter and arrangements laid over it: the store's styles are in
+   the layer `store`, so what is said here outside of it wins, and what isn't stays the store's. */
+@font-face { font-family: "Libre Caslon Text"; src: url("fonts/libre-caslon.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Libre Caslon Text"; font-style: italic; src: url("fonts/libre-caslon-italic.woff2") format("woff2"); font-display: swap; }
+:root { color-scheme: dark; --bg: #0A0A0A; --ink: #F5F5F5; --ink-rgb: 245 245 245; --muted: rgb(245 245 245 / 0.62);
+  --line: rgb(245 245 245 / 0.12); --radius: 0.5rem; --gold: #C9A35A;
+  --font: "Inter", "Trebuchet MS", "Lucida Sans", Tahoma, sans-serif; --letter: "Libre Caslon Text", "Big Caslon", Georgia, serif;
+  --accent: #F1E7DC; --accent-ink: #14110E; --gutter: clamp(1.1rem, 5vw, 4.5rem); --bar: 0rem; }
+.pick label, .four li { --accent: #F1E7DC; --tone: initial; }            /* each keeps its own colour, whichever is up */
+:root[data-pick=crimson], .pick label:has([value=crimson]), .four [data-of=crimson] { --accent: #C5222F; --accent-ink: #FFFFFF; --tone: #F0707A; }
+:root[data-pick=blush], .pick label:has([value=blush]), .four [data-of=blush] { --accent: #F3B4C6; --accent-ink: #2A0F18; }
+:root[data-pick=silver], .pick label:has([value=silver]), .four [data-of=silver] { --accent: #CBC9F0; --accent-ink: #14132A; }
+html { scroll-padding-top: 1.5rem; }
+main { padding: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.6 var(--font); -webkit-font-smoothing: antialiased; overflow-x: clip; }
+a, button, label { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+@layer store {
+  main * { min-width: 0; }
+  main :is(h1, h2, h3, p, ul) { margin: 0; padding: 0; }
+}
+:focus-visible { outline: 2px solid var(--tone, var(--accent)); outline-offset: 3px; border-radius: 3px; }
+
+/* The garden: one film that stays put, first the whole screen, then beside the letter. */
+.scene { position: relative; }
+.stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+.film { position: absolute; top: 0; left: 0; width: 100%; aspect-ratio: 16 / 9; transform-origin: 0 0; will-change: transform; }
+.film video, .film .still, .screen { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.still-life .screen { display: none; }
+.film::after { content: ""; position: absolute; inset: -1px; z-index: 3; opacity: var(--aside, 0);
+  background: linear-gradient(90deg, transparent 74%, var(--bg) 99%), linear-gradient(0deg, var(--bg) 1%, transparent 16%),
+    linear-gradient(180deg, var(--bg) 1%, transparent 16%), linear-gradient(270deg, transparent 88%, var(--bg) 100%); }
+.stage::after { content: ""; position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: calc(1 - var(--aside, 0));
+  background: linear-gradient(0deg, var(--bg) 2%, rgb(10 10 10 / 0.82) 20%, rgb(10 10 10 / 0.32) 42%, transparent 60%),
+    linear-gradient(180deg, rgb(10 10 10 / 0.55), transparent 16%); }
+
+.first { position: relative; z-index: 5; margin-top: -100vh; margin-top: -100svh; height: calc(100vh - var(--bar)); height: calc(100svh - var(--bar));
+  padding: 1.6rem var(--gutter) clamp(1.2rem, 3vh, 2.2rem); display: flex; flex-direction: column; justify-content: space-between; }
+.top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0.9rem 1.5rem; }
+.crumb, .top .rating { margin: 0; }
+.crumb a { font-size: 0.95rem; color: var(--ink); opacity: 1; text-decoration: none; text-shadow: 0 1px 6px rgb(0 0 0 / 0.7); }
+.crumb a:hover { text-decoration: underline; }
+.offer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 33rem); gap: 1.5rem clamp(2rem, 6vw, 6rem); align-items: end; }
+/* Every title and subline is in the same cell, so a pick never moves the page. */
+.say { display: grid; }
+.say > * { grid-area: 1 / 1; align-self: end; opacity: 0; visibility: hidden; transition: opacity 500ms ease, visibility 0s 500ms; }
+.say > .on { opacity: 1; visibility: visible; transition: opacity 900ms 250ms ease; }
+.title { font-weight: 700; font-size: clamp(2.3rem, 1.2rem + 3.9vw, 4.6rem); line-height: 1.02; letter-spacing: -0.035em; text-wrap: balance; }
+.sub { margin-top: 0.7rem; font: italic 1.2rem/1.4 var(--letter); }
+.plain { margin-top: 0.9rem; max-width: 33rem; line-height: 1.5; text-wrap: pretty; }
+.offer .meta { margin-top: 0.8rem; color: rgb(var(--ink-rgb) / 0.72); font-size: 0.92rem; }
+.offer .meta a { text-underline-offset: 3px; }
+
+.pick { border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.js .pick[hidden] { display: grid; }       /* the script shows it, and it has its place before that */
+.pick legend { padding: 0; margin-bottom: 0.5rem; font-size: 0.92rem; color: rgb(var(--ink-rgb) / 0.72); }
+.pick label { position: relative; cursor: pointer; display: flex; align-items: center; gap: 0.7rem; padding: 0.4rem 0.7rem 0.4rem 0.4rem;
+  border-radius: var(--radius); background: rgb(10 10 10 / 0.62); box-shadow: inset 0 0 0 1px var(--line); font-weight: 500; font-size: 0.95rem;
+  line-height: 1.25; transition: box-shadow 200ms, background 200ms; }
+@media (hover: hover) { .pick label:not(:has(:checked)):hover { box-shadow: inset 0 0 0 1px rgb(var(--ink-rgb) / 0.4); } }
+.pick label:has(:checked) { background: rgb(10 10 10 / 0.85); box-shadow: inset 0 0 0 1.5px var(--tone, var(--accent)); }
+.pick label:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+.pick input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.pick label::before { content: ""; width: 3rem; height: 3rem; border-radius: 0.35rem; flex: none; background: url("media/main-swatch.jpg") 50% / cover; }
+.pick label:has([value=crimson])::before { background-image: url("media/crimson-swatch.jpg"); }
+.pick label:has([value=blush])::before { background-image: url("media/blush-swatch.jpg"); }
+.pick label:has([value=silver])::before { background-image: url("media/silver-swatch.jpg"); }
+.pick label > span { padding: 0; border: 0; box-shadow: none; outline: 0; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0.9rem 0 0; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5em; min-height: 2.9rem; padding: 0.6rem 1.05rem; border-radius: var(--radius);
+  border: 1px solid rgb(var(--ink-rgb) / 0.2); background: rgb(10 10 10 / 0.62); color: var(--ink); font: 500 1rem/1.2 var(--font); text-decoration: none; cursor: pointer;
+  transition: background 600ms, color 140ms 180ms, border-color 200ms; }
+@media (hover: hover) { .btn:hover { border-color: rgb(var(--ink-rgb) / 0.5); box-shadow: none; } }
+.btn.primary { flex: 1 1 auto; font-weight: 600; background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+.btn .dim { opacity: 0.7; font-variant-numeric: tabular-nums; }
+.offer .small { margin: 0.7rem 0 0; font-size: 0.86rem; line-height: 1.5; color: rgb(var(--ink-rgb) / 0.72); }
+
+/* Her letter. The garden turns with the line being read. */
+.letter { position: relative; z-index: 5; margin-left: 63%; padding: calc(38vh + var(--bar)) var(--gutter) 46vh 0; font: 1.16rem/1.72 var(--letter); }
+.letter p { max-width: 27rem; margin-bottom: 4.6rem; color: rgb(var(--ink-rgb) / var(--lit, 0.68)); }
+.still-life .letter p { color: var(--ink); }
+.letter p:last-child { margin-bottom: 0; }
+.letter .signed { margin-top: -2.6rem; }
+
+.band { padding: clamp(3.5rem, 9vw, 8rem) var(--gutter); max-width: 90rem; margin-inline: auto; }
+.said { font: italic clamp(1.5rem, 1.1rem + 1.7vw, 2.5rem)/1.3 var(--letter); color: var(--tone, var(--accent)); transition: color 900ms; text-wrap: balance; }
+.lore { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 1.5rem clamp(2rem, 7vw, 7rem); }
+.lore .text { grid-column: 2; font-size: 1.12rem; line-height: 1.75; }
+.lore .text p { max-width: 38rem; } .lore .text p + p { margin-top: 1.3rem; }
+.lore .said:first-child { grid-row: 1; }
+
+.band > h2 { font-size: clamp(1.45rem, 1.2rem + 1vw, 2rem); font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; }
+.under { margin-top: 0.6rem; color: var(--muted); max-width: 38rem; }
+.four { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(0.8rem, 1.8vw, 1.6rem); margin-top: 2.2rem; }
+.four li { position: relative; display: flex; flex-direction: column; }
+.four button { all: unset; box-sizing: border-box; cursor: pointer; display: block; }
+.four button::after { content: ""; position: absolute; inset: 0; }
+.four button:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+.four .pic { overflow: hidden; border-radius: var(--radius); aspect-ratio: 3 / 4.4; background: #161616; }
+.four .pic img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; filter: saturate(0.88) brightness(0.78); transition: filter 700ms, transform 1400ms cubic-bezier(0.2, 0.6, 0.2, 1); }
+.four .pic { position: relative; } .four .pic::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 2px var(--tone, var(--accent)); opacity: 0; transition: opacity 500ms; }
+.four .on .pic::after { opacity: 1; } .four .on .pic img { filter: none; transform: scale(1.035); }
+@media (hover: hover) { .four li:hover .pic img { filter: none; } }
+.four b { display: block; margin-top: 1rem; font-size: 1.12rem; font-weight: 600; letter-spacing: -0.01em; }
+.four em { display: block; margin-top: 0.25rem; font: italic 1rem/1.45 var(--letter); color: rgb(var(--ink-rgb) / 0.85); }
+.four p { margin-top: 0.6rem; font-size: 0.95rem; line-height: 1.6; color: var(--muted); }
+
+.stages { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(0.8rem, 1.8vw, 1.6rem); margin-top: 2.2rem; }
+.stages .pics { position: relative; display: grid; border-radius: var(--radius); overflow: hidden; aspect-ratio: 470 / 540; }
+.stages .pics img { grid-area: 1 / 1; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 900ms; }
+.stages .pics img.on { opacity: 1; }
+.stages p { margin-top: 0.9rem; color: var(--muted); } .stages strong { color: var(--ink); font-weight: 600; }
+.after { margin-top: 2rem; }
+
+.part { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-rows: auto 1fr; gap: 1.4rem clamp(2rem, 7vw, 7rem); }
+.part .rows { grid-column: 2; grid-row: 1 / 3; }
+.part .said { grid-column: 1; grid-row: 2; align-self: end; }
+.tight { padding-top: 0; }
+.rows { list-style: none; }
+.rows li { padding: 0.85rem 0; border-top: 1px solid var(--line); color: rgb(var(--ink-rgb) / 0.78); }
+.rows li:last-child { border-bottom: 1px solid var(--line); }
+.rows strong { color: var(--ink); font-weight: 600; }
+.end { text-align: center; color: var(--muted); padding-bottom: 5rem; }
+.end .said { margin-top: 1rem; }
+/* What the store has to say for itself, after hers. */
+.facts-band { padding-top: 0; }
+.facts-band { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(2rem, 7vw, 7rem); }
+.facts-band .sec { margin: 0; } .facts-band .releases > li:first-child { padding-top: 0; border-top: 0; } .facts-band .releases p + ul { margin-top: 0.5rem; }
+.facts-band > .small { margin-top: 1.4rem; max-width: var(--prose); grid-column: 2; }
+
+@media (max-width: 62rem) {
+  .offer, .facts-band { grid-template-columns: minmax(0, 1fr); } .facts-band .sec + .sec { margin-top: 3rem; } .facts-band > .small { grid-column: 1; }
+  .letter { margin-left: 60%; }
+}
+@media (max-width: 48rem) and (max-aspect-ratio: 1) {
+  /* A phone keeps the whole garden at the top and everything is read under it, the title and the buttons too. */
+  .scene { overflow-x: clip; }
+  .stage { height: calc(56.25vw + 0.7rem); z-index: 6; overflow: visible; }
+  .stage::before { content: ""; position: absolute; inset: 56.25vw 0 auto; height: 2.5rem; background: linear-gradient(0deg, transparent, var(--bg)); opacity: var(--under, 0); pointer-events: none; }      /* what slides under fades first */
+  .film { transform: none !important; }
+  .film::after { opacity: 1; background: linear-gradient(0deg, var(--bg) 0%, transparent 14%); }
+  .stage::after { opacity: 1; background: linear-gradient(180deg, rgb(10 10 10 / 0.7), transparent 34%); }
+  .first { margin-top: 0; height: auto; display: flow-root; padding-top: 0; z-index: auto; } .offer { position: relative; z-index: 4; }
+  .top { display: block; margin: 0 0 1.15rem; } .top .rating { z-index: 5; } .plain { font-size: 0.95rem; margin-top: 0.7rem; } .offer .meta { font-size: 0.88rem; }
+  .first .crumb { position: absolute; z-index: 7; top: calc(-56.25vw + 0.1rem); }
+  .offer { gap: 1.3rem; }
+  .title { font-size: clamp(2.1rem, 10.4vw, 3.2rem); }
+  .pick label { font-size: 0.9rem; gap: 0.55rem; } .pick label::before { width: 2.6rem; height: 2.6rem; }
+  .btn { flex: 1 1 100%; }
+  .letter { margin-left: 0; padding: 5rem var(--gutter) 40vh; font-size: 1.12rem; }
+  .letter p { margin-bottom: 3.4rem; } .letter .signed { margin-top: -1.8rem; }
+  .lore, .part { grid-template-columns: minmax(0, 1fr); } .lore .text { grid-column: 1; }
+  .part { grid-template-rows: none; } .part .rows, .part .said { grid-column: 1; grid-row: auto; } .part .said { margin-top: 0.8rem; }
+  .four { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; margin-inline: calc(var(--gutter) * -1); padding: 4px var(--gutter) 1rem; scroll-padding-left: var(--gutter); }
+  .four li { flex: 0 0 68vw; scroll-snap-align: start; } .four .near .pic img { filter: none; }
+  .stages { grid-template-columns: minmax(0, 1fr); gap: 1.6rem; }
+  .stages li { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: 1rem; align-items: center; } .stages p { margin: 0; }
+}
+@media (max-height: 32rem) and (min-aspect-ratio: 1) {
+  /* A phone held sideways: the title and the pick side by side, as on a wide screen, and nothing that needs more height than there is. */
+  .first { height: auto; min-height: calc(100svh - var(--bar)); padding-block: 0.9rem 1rem; gap: 1rem; }
+  .offer { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 1.2rem; }
+  .title { font-size: clamp(1.7rem, 4.6vw, 2.6rem); } .sub { margin-top: 0.4rem; font-size: 1.05rem; } .offer .meta { margin-top: 0.5rem; }
+  .pick label { font-size: 0.86rem; gap: 0.5rem; } .pick label::before { width: 2.1rem; height: 2.1rem; }
+  .btn { min-height: 2.6rem; font-size: 0.92rem; } .offer .small { margin-top: 0.5rem; font-size: 0.8rem; }
+  .stage::after { background: linear-gradient(0deg, var(--bg) 2%, rgb(10 10 10 / 0.8) 45%, rgb(10 10 10 / 0.35) 80%, transparent); }
+  .letter p { margin-bottom: 3.2rem; } .letter .signed { margin-top: -1.8rem; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition-duration: 1ms !important; transition-delay: 0s !important; } }
