@@ -16,7 +16,7 @@ tools/store.py check   (CI on every PR and on main; Understudy before it pushes)
   proofs and every compatibility claim, the privacy wall, then the site and catalog built with the pinned Magician
         |
         v  main only, and only when check passed
-deploy: the tree check built goes to GitHub Pages, zips included, at the same URLs as always
+deploy: the tree check built goes to GitHub Pages, with every mod's newest zips and the earlier ones that fit
         |
         v
 smoke: every served path answers, every zip is the manifest's bytes

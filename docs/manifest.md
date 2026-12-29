@@ -174,8 +174,12 @@ only assets when the player [picks one of several versions](#a-release). The rep
 itself holds no zips. The deploy downloads each asset, checks its sha256, and serves it from the Pages site at
 `served`, beside the catalog, so DMM downloads from the one origin the source declares (`https://woflo.dev`) and
 never follows a redirect to GitHub's storage host. That keeps the source's identity fixed: a DMM player's source
-breaks ("Source identity or network origins changed") if its declared origins ever change. Every zip of every
-release stays served, so a download already linked somewhere keeps working.
+breaks ("Source identity or network origins changed") if its declared origins ever change.
+
+A Pages site may be 1 GB, so it holds the newest release of every mod and, from the newest back, as many earlier ones as
+fit in 800 MB (`SITE_ZIPS`). An older zip is downloaded from its GitHub release: its mod's page links it there, and
+`404.html` sends its `served` address there, so a link somebody already has keeps working in a browser. DMM installs only
+a listing's newest release, so it never asks for one.
 
 ## What `tools/store.py check` checks
 

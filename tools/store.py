@@ -474,6 +474,79 @@ def served_url(spec, r):
     return spec["base_url"] + "files/" + urllib.parse.quote(r["asset"]["name"])
 
 
+# GitHub Pages publishes a site of up to 1 GB. The pages and pictures take 50 MB of it, and grow.
+SITE_ZIPS = 800 * 10**6
+
+
+def on_site(mods, room=SITE_ZIPS):
+    """The names of the zips the site holds itself: every mod's newest release, always, then the earlier releases from
+    the newest back, as long as they fit in ROOM bytes. A release's zips stay together. The others are downloaded from
+    their GitHub releases, which hold every zip (`leave_site`)."""
+    newest = [m["releases"][-1] for m in released(mods)]
+    earlier = sorted((r for m in released(mods) for r in m["releases"][:-1]),
+                     key=lambda r: (r["date"], r["asset"]["name"]), reverse=True)
+    names = set()
+    for n, r in enumerate(newest + earlier):
+        zips = [p["asset"] for p in parts(r)]
+        room -= sum(a["size"] for a in zips)
+        if n >= len(newest) and room < 0:
+            break
+        names.update(a["name"] for a in zips)
+    return names
+
+
+def off_site(spec, mods):
+    """{zip name: its GitHub address} of every zip the site doesn't hold."""
+    here = on_site(mods)
+    return {p["asset"]["name"]: asset_url(spec, m, p) for m in released(mods) for r in m["releases"] for p in parts(r)
+            if p["asset"]["name"] not in here}
+
+
+NOT_FOUND = """<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Not here</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-content:center;gap:.6rem;text-align:center;background:#0a0a0a;color:#eee;font:1.1rem/1.5 "Trebuchet MS",sans-serif}a{color:inherit}</style>
+<p>There's nothing at this address.</p>
+<p><a href="{home}">{title}</a></p>
+<script>
+// an earlier release's zip is downloaded from its GitHub release once it has left this site
+const moved = new Map({moved});
+const to = moved.get(decodeURIComponent(location.pathname.split("/files/")[1] || ""));
+if (to) location.replace(to);
+</script>
+</html>
+"""
+
+
+def leave_site(spec, mods, site, files):
+    """Take the zips the site has no room for out of the built tree. Each page links them at their GitHub release, and
+    the site's own not-found page sends their old address there. DMM installs only a listing's newest release, and its
+    history keeps the old address: a source may not name a download host it didn't declare when players added it."""
+    moved = off_site(spec, mods)
+    for m in released(mods):
+        page_path = site / m["id"] / "index.html"
+        page = page_path.read_text(encoding="utf-8")
+        for r in m["releases"][:-1]:
+            for name in (p["asset"]["name"] for p in parts(r)):
+                if name not in moved:
+                    continue
+                link = f'href="../files/{html.escape(urllib.parse.quote(name))}" download'
+                if link not in page:
+                    die(f"{m['id']}: the generator's link to {name} has changed")
+                page = page.replace(link, f'href="{html.escape(moved[name])}"')
+        page_path.write_text(page, encoding="utf-8", newline="\n")
+    for name in moved:
+        (site / "files" / name).unlink()
+        files.discard(f"files/{name}")
+    moves = json.dumps(sorted(moved.items()), ensure_ascii=False).replace("<", "\\u003c")
+    words = {"home": html.escape(urllib.parse.urlsplit(spec["base_url"]).path), "title": html.escape(spec["page"]["title"]), "moved": moves}
+    (site / "404.html").write_text(re.sub(r"\{(home|title|moved)\}", lambda x: words[x[1]], NOT_FOUND), encoding="utf-8", newline="\n")
+    files.add("404.html")
+
+
 def check_coming(m, problems):
     """A mod that is coming: announced, with pictures and copy, and nothing to install yet."""
     where, L = m["_rel"], m["listing"]
@@ -1627,6 +1700,7 @@ def finish_listings(spec, mods, out, home):
     catalog_path = site / "catalog.json"
     catalog = load_json(catalog_path)
     items = catalog["items"]
+    leave_site(spec, mods, site, files)
     listings = [load_json(site / "mods" / f"{item['id']}.json") for item in items]
     catalog["snapshotId"] = hashlib.sha256(json.dumps([items, listings], sort_keys=True).encode()).hexdigest()[:16]
     catalog_path.write_text(dump_json(catalog), encoding="utf-8", newline="\n")
@@ -1635,7 +1709,7 @@ def finish_listings(spec, mods, out, home):
 
 def build_site(spec, mods, assets, out, home):
     """The whole served tree from the manifests, through the pinned Magician's `source` tool, replayed one release
-    at a time so every earlier release is in the history and its zip is still served."""
+    at a time so every earlier release is in the history and its zip can still be downloaded."""
     if os.path.exists(out):
         shutil.rmtree(out)
     os.makedirs(out)
@@ -1704,14 +1778,25 @@ def check_site(spec, mods, out, problems, previous=None):
         header = front[front.find('<header class="top">'):front.find("</header>")]
         if f'data-status="{c["status"]}"' not in header or html.escape(c["strip"][c["status"]]) not in header:
             problems.add("site", f"the front page does not say commissions are {c['status']} under the add-source button")
+    moved = off_site(spec, mods)
+    lost = sorted(n for n in moved if n not in read_text(os.path.join(out, "404.html")))
+    if lost:
+        problems.add("site", f"404.html does not send {', '.join(lost)} on to GitHub")
     for m in mods:
         if not m["releases"]:
             check_coming_site(m, out, files, front, problems)
             continue
+        page = read_text(os.path.join(out, m["id"], "index.html"))
         for r in (x for release in m["releases"] for x in parts(release)):
-            p = os.path.join(out, "files", r["asset"]["name"])
-            if not os.path.isfile(p) or sha256_file(p) != r["asset"]["sha256"]:
-                problems.add("site", f"files/{r['asset']['name']} is not served with the manifest's bytes")
+            name = r["asset"]["name"]
+            p = os.path.join(out, "files", name)
+            if name in moved:
+                if os.path.exists(p) or f"files/{name}" in files:
+                    problems.add("site", f"files/{name} is on the site, which has no room for it")
+                if f'href="{html.escape(moved[name])}"' not in page:
+                    problems.add("site", f"{m['id']}/index.html does not link {name} at its GitHub release")
+            elif not os.path.isfile(p) or sha256_file(p) != r["asset"]["sha256"]:
+                problems.add("site", f"files/{name} is not served with the manifest's bytes")
         listing = load_json(os.path.join(out, "mods", f"{m['id']}.json"))
         if listing["release"]["version"] != m["releases"][-1]["version"]:
             problems.add("site", f"mods/{m['id']}.json offers {listing['release']['version']}, not the newest release")
@@ -1734,9 +1819,10 @@ def check_site(spec, mods, out, problems, previous=None):
         except (urllib.error.URLError, OSError) as e:
             problems.add("site", f"could not read what the live store serves ({e})")
             return
-        # Teaser pictures go when their mod comes out: the release's pictures take their place.
+        # Teaser pictures go when their mod comes out: the release's pictures take their place. An earlier release's zip
+        # goes when the site has no room for it, and its address forwards to GitHub.
         out_now = {m["id"] for m in released(mods)}
-        gone = lambda rel: (re.fullmatch(r"media/[a-z0-9-]+/teaser(?:-[a-z0-9][a-z0-9._-]*)?\.(?:jpg|webp)", rel)
+        gone = lambda rel: rel.removeprefix("files/") in moved or (re.fullmatch(r"media/[a-z0-9-]+/teaser(?:-[a-z0-9][a-z0-9._-]*)?\.(?:jpg|webp)", rel)
                             and rel.split("/")[1] in out_now)
         for rel in sorted(before - files):
             if not gone(rel):
@@ -2031,7 +2117,7 @@ def cmd_smoke(args):
                 problems.add(url, f"answers {e.code}")
             except (urllib.error.URLError, OSError) as e:
                 problems.add(url, str(e))
-        missing = sorted(set(want) - {urllib.parse.unquote(p[len("files/"):]) for p in paths if p.startswith("files/")})
+        missing = sorted(on_site(mods) - {urllib.parse.unquote(p[len("files/"):]) for p in paths if p.startswith("files/")})
         for name in missing:
             problems.add(base, f"files/{name} is not served")
         if not problems or attempt == tries - 1:
