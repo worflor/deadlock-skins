@@ -1,9 +1,9 @@
 {
-  "version": "0.9.1",
+  "version": "0.14.0",
   "repo": "worflor/magician",
-  "tag": "v0.9.1",
+  "tag": "v0.14.0",
   "assets": {
-    "linux-x64": {"name": "magician-linux-x64.tar.gz", "sha256": "6908019b0450e56376f7ed2763a84201223904415faea51d92bb614453a5df18"},
-    "windows-x64": {"name": "magician-windows-x64.zip", "sha256": "c48c675d765c732629dd5459a41dc9100b27025f2279d2c676be3ae9fe1ea33f"}
+    "linux-x64": {"name": "magician-linux-x64.tar.gz", "sha256": "5ceedb59cfd83596eb23777f970f718cab7188d840b5d870b6fb065cfa0d7ab1"},
+    "windows-x64": {"name": "magician-windows-x64.zip", "sha256": "ae1c0a2761ed71416ad6632809cee8d6c610ab72f4d0872b8c82fa6b21f5f721"}
   }
 }
