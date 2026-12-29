@@ -28,6 +28,32 @@
     "link": "https://woflo.dev/deadlock-skins/",
     "tagline": "New phone, same witch.",
     "blurb": "Baba's gun is a rhinestone flip phone. When she runs dry she flips it open, takes a selfie and signs it XOXO.",
+    "rating": {
+      "says": "It changes what Baba shoots with. She stays Valve’s.",
+      "weapon": {
+        "is": "new",
+        "how": "A rhinestone flip phone."
+      },
+      "animation": {
+        "is": "altered",
+        "how": "Her reloads, with the phone in her hand."
+      },
+      "effects": {
+        "is": "new",
+        "how": "Kisses, glitter, hearts and stars."
+      },
+      "sounds": {
+        "is": "altered",
+        "how": "Phone sounds, over her own."
+      },
+      "hud": {
+        "is": "altered",
+        "how": "A weapon card."
+      },
+      "ai": {
+        "is": "none"
+      }
+    },
     "links": [],
     "page": "page.html",
     "sections": [],

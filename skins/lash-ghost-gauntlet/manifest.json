@@ -25,6 +25,16 @@
     "link": "https://woflo.dev/deadlock-skins/",
     "tagline": "You can see his hand through it.",
     "blurb": "The smoked-glass gauntlet from Sweatpants Lash, on its own for Valve’s Lash.",
+    "rating": {
+      "says": "It changes what Lash’s gauntlet is made of. He stays Valve’s.",
+      "weapon": {
+        "is": "altered",
+        "how": "The same gauntlet in smoked glass."
+      },
+      "ai": {
+        "is": "none"
+      }
+    },
     "links": [],
     "page": "page.html",
     "sections": [],

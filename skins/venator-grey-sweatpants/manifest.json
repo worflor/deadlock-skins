@@ -29,6 +29,32 @@
     "link": "https://woflo.dev/deadlock-skins/",
     "tagline": "The Father, the Son, and the Holy Fleece.",
     "blurb": "Venator in grey sweatpants and bare feet, with a gun that has a lit cigar for a muzzle. He taps the ash off between fights.",
+    "rating": {
+      "says": "It changes Venator and his gun.",
+      "hero": {
+        "is": "new",
+        "how": "His body, shirtless, in custom grey sweatpants."
+      },
+      "weapon": {
+        "is": "new",
+        "how": "Both guns have gone up in smoke. The cigar and lighter are included."
+      },
+      "animation": {
+        "is": "new",
+        "how": "68 animations for a man on his break."
+      },
+      "effects": {
+        "is": "altered",
+        "how": "Embers and ash. Valve’s effects, recoloured."
+      },
+      "hud": {
+        "is": "new",
+        "how": "Portraits, ability icons and a weapon card."
+      },
+      "ai": {
+        "is": "none"
+      }
+    },
     "links": [],
     "page": "page.html",
     "sections": [],
