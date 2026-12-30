@@ -1,0 +1,19 @@
+{
+  "name": "deadlock-skins-files",
+  "main": "src/index.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "routes": [
+    {
+      "pattern": "woflo.dev/deadlock-skins/files/*",
+      "zone_name": "woflo.dev"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "FILES_BUCKET",
+      "bucket_name": "deadlock-skins"
+    }
+  ]
+}
