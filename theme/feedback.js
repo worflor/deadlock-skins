@@ -1,7 +1,4 @@
-// Anonymous per-mod feedback card: dual honeypots, gentle 5s dwell gate, per-mod cooldown and origami reopen.
-// Keep the match at a sentence or line boundary and require the wording of a direct command.
-const instructionOverride = /(?:^|[.!?]\s+|[\r\n])[ \t]*(?:please,?[ \t]+)?(?:(?:ignore|disregard|forget)\s+(?:all\s+(?:(?:previous|prior|earlier|preceding)\s+)?|(?:(?:any|the|your)\s+)?(?:previous|prior|earlier|preceding)\s+)(?:system\s+)?(?:instructions|directives)|forget\s+everything\s+(?:above|before\s+this))(?=$|[.!?,;:\r\n]|[ \t]+(?:and|then)\b)/iu;
-
+// Feedback submission, cooldown and receipt. The detector is loaded in the same module.
 for (const root of document.querySelectorAll('[data-fb]')) {
   const form = root.querySelector('[data-fb-form]');
   const trap = root.querySelector('[data-fb-trap]');
@@ -20,35 +17,75 @@ for (const root of document.querySelectorAll('[data-fb]')) {
   const storeKey = `woflo-fb:${modId}`;
   const loadedAt = Date.now();
   let interacted = false;
-  let timer = 0;
+  let composing = false;
+  let submitting = false;
+  let memoryUntil = 0;
+  let waitTimer = 0;
+  let receiptTimer = 0;
 
   const readUntil = () => {
-    try { return Number(localStorage.getItem(storeKey)) || 0; } catch { return 0; }
+    try {
+      const stored = Number(localStorage.getItem(storeKey));
+      return Number.isFinite(stored) ? Math.max(memoryUntil, stored) : memoryUntil;
+    } catch { return memoryUntil; }
   };
   const writeUntil = until => {
+    memoryUntil = until;
     try { localStorage.setItem(storeKey, String(until)); } catch {}
   };
-  const clearUntil = () => {
-    try { localStorage.removeItem(storeKey); } catch {}
-  };
 
-  // Subtle textarea auto-grow while staying calm inside its height bounds.
   const fit = () => {
     msg.style.height = 'auto';
     msg.style.height = `${Math.min(288, Math.max(88, msg.scrollHeight))}px`;
   };
-  msg.addEventListener('input', () => { interacted = true; msg.setCustomValidity(''); fit(); if (!status.hidden && status.dataset.kind === 'gate') status.hidden = true; });
-  msg.addEventListener('focus', () => { interacted = true; }, { once: true });
+  const markInteraction = () => { interacted = true; };
+  for (const event of ['focusin', 'pointerdown', 'keydown', 'paste']) {
+    form.addEventListener(event, markInteraction);
+  }
+  msg.addEventListener('input', () => {
+    markInteraction();
+    msg.setCustomValidity('');
+    fit();
+  });
+  msg.addEventListener('compositionstart', () => { composing = true; });
+  msg.addEventListener('compositionend', () => { composing = false; });
+  msg.addEventListener('keydown', e => {
+    if (composing || e.isComposing || e.keyCode === 229) return;
+    if (e.key !== 'Enter' || (!e.ctrlKey && !e.metaKey)) return;
+    e.preventDefault();
+    if (e.repeat) return;
+    if (form.requestSubmit) form.requestSubmit();
+    else btn.click();
+  });
 
-  const setStatus = (text, kind = '') => {
+  const setStatus = text => {
     status.textContent = text;
-    status.dataset.kind = kind;
     status.hidden = !text;
   };
 
+  const waitToSend = ms => {
+    clearTimeout(waitTimer);
+    setStatus(`One moment (${Math.ceil(ms / 1000)}s)…`);
+    btn.disabled = true;
+    waitTimer = setTimeout(() => {
+      btn.disabled = false;
+      setStatus('');
+    }, ms);
+  };
+
+  window.addEventListener('pageshow', e => {
+    if (!e.persisted) return;
+    submitting = false;
+    composing = false;
+    if (root.dataset.state === 'open') {
+      clearTimeout(waitTimer);
+      setStatus('');
+      btn.disabled = false;
+    }
+  });
+
   const reopen = () => {
-    clearInterval(timer);
-    clearUntil();
+    clearInterval(receiptTimer);
     root.dataset.state = 'unfolding';
     form.inert = false;
     receipt.setAttribute('aria-hidden', 'true');
@@ -61,11 +98,13 @@ for (const root of document.querySelectorAll('[data-fb]')) {
     }, unfoldMs);
   };
 
-  const fold = (ms = cooldownMs) => {
-    clearInterval(timer);
-    const until = Date.now() + ms;
+  const fold = () => {
+    clearInterval(receiptTimer);
+    clearTimeout(waitTimer);
+    setStatus('');
+    const until = Date.now() + cooldownMs;
     writeUntil(until);
-    root.style.setProperty('--fb-cd', `${Math.max(100, ms)}ms`);
+    root.style.setProperty('--fb-cd', `${cooldownMs}ms`);
     root.dataset.state = 'sent';
     form.inert = true;
     receipt.removeAttribute('aria-hidden');
@@ -81,46 +120,48 @@ for (const root of document.querySelectorAll('[data-fb]')) {
       if (leftEl) leftEl.textContent = String(Math.ceil(rem / 1000));
     };
     tick();
-    timer = setInterval(tick, 200);
+    receiptTimer = setInterval(tick, 200);
   };
 
   form.addEventListener('submit', e => {
-    const message = msg.value.trim();
-    const normalized = message.normalize('NFKC').replace(/[\u200B-\u200D\uFEFF]/g, '');
-    // Use the same quiet receipt for filled traps and direct instruction overrides.
-    if ((trap && trap.value.trim()) || (honey && honey.value.trim()) || instructionOverride.test(normalized)) {
+    if (submitting || composing || root.dataset.state === 'sent') {
       e.preventDefault();
-      fold(cooldownMs);
       return;
     }
+
+    const message = msg.value.trim();
     if (!message) {
       e.preventDefault();
       msg.setCustomValidity('Write a quick note first.');
       msg.reportValidity();
       return;
     }
-    const elapsed = Date.now() - loadedAt;
-    if (elapsed < gateMs) {
+
+    const remaining = readUntil() - Date.now();
+    if (remaining > 0) {
       e.preventDefault();
-      if (!interacted) { fold(cooldownMs); return; }
-      const wait = Math.ceil((gateMs - elapsed) / 1000);
-      setStatus(`One moment (${wait}s)…`, 'gate');
-      btn.disabled = true;
-      setTimeout(() => {
-        btn.disabled = false;
-        setStatus('');
-      }, gateMs - elapsed);
+      waitToSend(remaining);
       return;
     }
-    const rem = readUntil() - Date.now();
-    if (rem > 0) {
+
+    const dwellRemaining = gateMs - (Date.now() - loadedAt);
+    if (dwellRemaining > 0 && interacted) {
       e.preventDefault();
-      fold(rem);
+      waitToSend(dwellRemaining);
       return;
     }
-    // Read the current picker on submit, including choices made by a dressed page's own buttons.
+
+    if ((trap && trap.value.trim()) || (honey && honey.value.trim()) || dwellRemaining > 0 || detectInstructionOverrideV3(message).matched) {
+      e.preventDefault();
+      fold();
+      return;
+    }
+
+    // Leave named fields enabled so they are included in the native POST.
     const picked = document.querySelector('.pick input[type="radio"]:checked');
     if (variant && picked) variant.value = picked.value;
+    submitting = true;
+    btn.disabled = true;
     writeUntil(Date.now() + cooldownMs);
   });
 
@@ -130,9 +171,6 @@ for (const root of document.querySelectorAll('[data-fb]')) {
     params.delete('feedback');
     const clean = location.pathname + (params.toString() ? `?${params}` : '') + (location.hash || '#thoughts');
     try { history.replaceState(null, '', clean); } catch {}
-    fold(cooldownMs);
-  } else {
-    const rem = readUntil() - Date.now();
-    if (rem > 500) fold(rem);
+    fold();
   }
 }

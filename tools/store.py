@@ -686,7 +686,8 @@ def add_feedback(page, m, spec, where):
         page = page.replace("</style>", fb_css + "</style>", 1)
     action = (spec.get("feedback") or {}).get("action", feedback.ACTION)
     page = page.replace("</main>", f"{feedback.section(m, spec['base_url'], action)}\n</main>", 1)
-    return page.replace("</body>", f"<script>\n{read('feedback.js')}\n</script>\n</body>", 1)
+    script = read("semantic-honeypot-v3.js") + "\n" + read("feedback.js")
+    return page.replace("</body>", f'<script type="module">\n{script}\n</script>\n</body>', 1)
 
 
 def dressed(m):

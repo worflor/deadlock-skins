@@ -1508,6 +1508,10 @@ class FeedbackTests(unittest.TestCase):
         self.assertLess(out.index(".fb-stage"), out.index(".rating"))
         self.assertEqual(out.count('id="thoughts"'), 1)
         self.assertIn("data-fb-form", out)
+        start = out.index('<script type="module">')
+        detector = out.index("export function detectInstructionOverrideV3", start)
+        handler = out.index("form.addEventListener('submit'", detector)
+        self.assertLess(handler, out.index("</script>", start))
 
 
 if __name__ == "__main__":
