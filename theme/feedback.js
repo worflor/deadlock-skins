@@ -1,4 +1,7 @@
 // Anonymous per-mod feedback card: dual honeypots, gentle 5s dwell gate, per-mod cooldown and origami reopen.
+// Keep the match at a sentence or line boundary and require the wording of a direct command.
+const instructionOverride = /(?:^|[.!?]\s+|[\r\n])[ \t]*(?:please,?[ \t]+)?(?:(?:ignore|disregard|forget)\s+(?:all\s+(?:(?:previous|prior|earlier|preceding)\s+)?|(?:(?:any|the|your)\s+)?(?:previous|prior|earlier|preceding)\s+)(?:system\s+)?(?:instructions|directives)|forget\s+everything\s+(?:above|before\s+this))(?=$|[.!?,;:\r\n]|[ \t]+(?:and|then)\b)/iu;
+
 for (const root of document.querySelectorAll('[data-fb]')) {
   const form = root.querySelector('[data-fb-form]');
   const trap = root.querySelector('[data-fb-trap]');
@@ -82,13 +85,15 @@ for (const root of document.querySelectorAll('[data-fb]')) {
   };
 
   form.addEventListener('submit', e => {
-    // Either honeypot filled: fold quietly like it worked, and send nothing.
-    if ((trap && trap.value.trim()) || (honey && honey.value.trim())) {
+    const message = msg.value.trim();
+    const normalized = message.normalize('NFKC').replace(/[\u200B-\u200D\uFEFF]/g, '');
+    // Use the same quiet receipt for filled traps and direct instruction overrides.
+    if ((trap && trap.value.trim()) || (honey && honey.value.trim()) || instructionOverride.test(normalized)) {
       e.preventDefault();
       fold(cooldownMs);
       return;
     }
-    if (!msg.value.trim()) {
+    if (!message) {
       e.preventDefault();
       msg.setCustomValidity('Write a quick note first.');
       msg.reportValidity();
