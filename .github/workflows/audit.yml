@@ -1,0 +1,29 @@
+# Weekly full content audit of every served release zip: routine deploys check existing zips by HEAD size and hash
+# only newly published zips, so this job catches any silent byte drift on the live host without burning bandwidth on
+# every storefront deploy.
+name: audit
+
+on:
+  schedule:
+    - cron: "17 4 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: audit
+
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - name: Every served path answers and every zip matches its manifest sha256
+        run: python tools/store.py smoke --full --tries 3

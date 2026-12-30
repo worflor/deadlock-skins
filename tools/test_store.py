@@ -2,12 +2,14 @@
 import copy
 import datetime
 import hashlib
+import http.server
 import io
 import json
 import os
 import struct
 import sys
 import tempfile
+import threading
 import unittest
 import unittest.mock
 import urllib.error
@@ -1521,6 +1523,170 @@ class FeedbackTests(unittest.TestCase):
         detector = out.index("export function detectInstructionOverrideV3", start)
         handler = out.index("form.addEventListener('submit'", detector)
         self.assertLess(handler, out.index("</script>", start))
+
+
+class SmokeTest(unittest.TestCase):
+    def serve(self, files, head_size_override=None, redirect_paths=()):
+        seen = []
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_HEAD(self):
+                seen.append(("HEAD", self.path))
+                if self.path in redirect_paths:
+                    self.send_response(302)
+                    self.send_header("Location", "https://example.invalid/other.zip")
+                    self.end_headers()
+                    return
+                data = files.get(self.path)
+                if data is None:
+                    self.send_response(404)
+                    self.end_headers()
+                    return
+                length = head_size_override.get(self.path, len(data)) if head_size_override else len(data)
+                self.send_response(200)
+                self.send_header("Content-Length", str(length))
+                self.end_headers()
+
+            def do_GET(self):
+                seen.append(("GET", self.path))
+                data = files.get(self.path)
+                if data is None:
+                    self.send_response(404)
+                    self.end_headers()
+                    return
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+
+            def log_message(self, fmt, *args):
+                pass
+
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        return f"http://127.0.0.1:{server.server_address[1]}/", seen
+
+    def manifest_for(self, assets):
+        ids = [f"alt-{i}" for i in range(len(assets))]
+        release = {
+            "version": "1.0.0",
+            "asset": assets[0],
+            "components": [{"id": cid} for cid in ids],
+        }
+        if len(assets) > 1:
+            release["choice"] = {"id": "variant", "label": "Variant", "of": ids, "default": ids[0]}
+            release["downloads"] = [
+                {"component": cid, "asset": a, "served": f"files/{a['name']}", "valve_check": {}}
+                for cid, a in zip(ids[1:], assets[1:])
+            ]
+        return [{"id": "demo", "status": "released", "releases": [release]}]
+
+    def test_smoke_uses_head_for_existing_zips_and_verifies_size(self):
+        a_bytes, b_bytes = b"alpha-zip-bytes", b"beta-zip-bytes!"
+        a = {"name": "a.zip", "size": len(a_bytes), "sha256": hashlib.sha256(a_bytes).hexdigest()}
+        b = {"name": "b.zip", "size": len(b_bytes), "sha256": hashlib.sha256(b_bytes).hexdigest()}
+        files = {
+            "/.dmm-source-files": b".dmm-source-files\nindex.html\nfiles/a.zip\nfiles/b.zip\n",
+            "/index.html": b"<!doctype html>",
+            "/files/a.zip": a_bytes,
+            "/files/b.zip": b_bytes,
+        }
+        base, seen = self.serve(files)
+        with unittest.mock.patch.object(store, "store_spec", return_value={"base_url": base}), \
+             unittest.mock.patch.object(store, "load_manifests", return_value=self.manifest_for([a, b])), \
+             unittest.mock.patch.object(store, "on_site", return_value={"a.zip", "b.zip"}), \
+             unittest.mock.patch.object(store, "say"):
+            store.cmd_smoke(["--base-url", base])
+        self.assertIn(("HEAD", "/files/a.zip"), seen)
+        self.assertIn(("HEAD", "/files/b.zip"), seen)
+        self.assertNotIn(("GET", "/files/a.zip"), seen)
+        self.assertNotIn(("GET", "/files/b.zip"), seen)
+        self.assertIn(("GET", "/index.html"), seen)
+
+    def test_smoke_head_fails_on_wrong_size_and_redirect(self):
+        a_bytes = b"alpha-zip-bytes"
+        a = {"name": "a.zip", "size": len(a_bytes), "sha256": hashlib.sha256(a_bytes).hexdigest()}
+        files = {
+            "/.dmm-source-files": b"files/a.zip\n",
+            "/files/a.zip": a_bytes,
+        }
+        base, _ = self.serve(files, head_size_override={"/files/a.zip": len(a_bytes) + 1})
+        out = io.StringIO()
+        with unittest.mock.patch.object(store, "store_spec", return_value={"base_url": base}), \
+             unittest.mock.patch.object(store, "load_manifests", return_value=self.manifest_for([a])), \
+             unittest.mock.patch.object(store, "on_site", return_value={"a.zip"}), \
+             unittest.mock.patch("sys.stdout", out):
+            with self.assertRaises(SystemExit) as ctx:
+                store.cmd_smoke(["--base-url", base])
+        self.assertEqual(ctx.exception.code, 1)
+        self.assertIn("does not match manifest", out.getvalue())
+
+        base_r, _ = self.serve(files, redirect_paths=("/files/a.zip",))
+        out_r = io.StringIO()
+        with unittest.mock.patch.object(store, "store_spec", return_value={"base_url": base_r}), \
+             unittest.mock.patch.object(store, "load_manifests", return_value=self.manifest_for([a])), \
+             unittest.mock.patch.object(store, "on_site", return_value={"a.zip"}), \
+             unittest.mock.patch("sys.stdout", out_r):
+            with self.assertRaises(SystemExit) as ctx_r:
+                store.cmd_smoke(["--base-url", base_r])
+        self.assertEqual(ctx_r.exception.code, 1)
+        self.assertIn("answers 302", out_r.getvalue())
+
+    def test_smoke_verify_zips_hashes_only_named_zips_and_catches_bad_bytes(self):
+        a_bytes, b_bytes = b"alpha-zip-bytes", b"beta-zip-bytes!"
+        bad_a = b"WRONG-zip-bytes"
+        self.assertEqual(len(bad_a), len(a_bytes))
+        a = {"name": "a.zip", "size": len(a_bytes), "sha256": hashlib.sha256(a_bytes).hexdigest()}
+        b = {"name": "b.zip", "size": len(b_bytes), "sha256": hashlib.sha256(b_bytes).hexdigest()}
+        files = {
+            "/.dmm-source-files": b"files/a.zip\nfiles/b.zip\n",
+            "/files/a.zip": bad_a,
+            "/files/b.zip": b_bytes,
+        }
+        base, seen = self.serve(files)
+        with tempfile.NamedTemporaryFile("w", encoding="utf-8", delete=False) as tf:
+            tf.write("a.zip\n")
+            list_path = tf.name
+        self.addCleanup(lambda: os.path.exists(list_path) and os.unlink(list_path))
+        out = io.StringIO()
+        with unittest.mock.patch.object(store, "store_spec", return_value={"base_url": base}), \
+             unittest.mock.patch.object(store, "load_manifests", return_value=self.manifest_for([a, b])), \
+             unittest.mock.patch.object(store, "on_site", return_value={"a.zip", "b.zip"}), \
+             unittest.mock.patch("sys.stdout", out):
+            with self.assertRaises(SystemExit) as ctx:
+                store.cmd_smoke(["--base-url", base, "--verify-zips", list_path])
+        self.assertEqual(ctx.exception.code, 1)
+        self.assertIn("is not the manifest's bytes", out.getvalue())
+        self.assertIn(("GET", "/files/a.zip"), seen)
+        self.assertIn(("HEAD", "/files/b.zip"), seen)
+        self.assertNotIn(("GET", "/files/b.zip"), seen)
+
+    def test_smoke_full_hashes_every_zip(self):
+        a_bytes, b_bytes = b"alpha-zip-bytes", b"beta-zip-bytes!"
+        bad_b = b"XXXX-zip-bytes!"
+        self.assertEqual(len(bad_b), len(b_bytes))
+        a = {"name": "a.zip", "size": len(a_bytes), "sha256": hashlib.sha256(a_bytes).hexdigest()}
+        b = {"name": "b.zip", "size": len(b_bytes), "sha256": hashlib.sha256(b_bytes).hexdigest()}
+        files = {
+            "/.dmm-source-files": b"files/a.zip\nfiles/b.zip\n",
+            "/files/a.zip": a_bytes,
+            "/files/b.zip": bad_b,
+        }
+        base, seen = self.serve(files)
+        out = io.StringIO()
+        with unittest.mock.patch.object(store, "store_spec", return_value={"base_url": base}), \
+             unittest.mock.patch.object(store, "load_manifests", return_value=self.manifest_for([a, b])), \
+             unittest.mock.patch.object(store, "on_site", return_value={"a.zip", "b.zip"}), \
+             unittest.mock.patch("sys.stdout", out):
+            with self.assertRaises(SystemExit) as ctx:
+                store.cmd_smoke(["--base-url", base, "--full"])
+        self.assertEqual(ctx.exception.code, 1)
+        self.assertIn("is not the manifest's bytes", out.getvalue())
+        self.assertIn(("GET", "/files/a.zip"), seen)
+        self.assertIn(("GET", "/files/b.zip"), seen)
 
 
 if __name__ == "__main__":

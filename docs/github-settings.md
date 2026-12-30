@@ -20,7 +20,8 @@ the first step: the zips leave git in the same pull request that makes the deplo
       branch" (`main`, `/`). After the switch the current site keeps being served until the first Actions deploy.
       Check right after switching: `curl -sI https://woflo.dev/deadlock-skins/dmm-source.json` answers `200`.
       Then merge; the `store` workflow on `main` checks, builds, deploys and runs `smoke`, which fetches every
-      served path and checks every zip's sha256. If `smoke` fails, the job log names the path.
+      served path, checks existing zips' size by HEAD, and checks new zips' sha256 (a weekly `audit` workflow hashes
+      every served zip). If `smoke` fails, the job log names the path.
 - [ ] Environment `github-pages` (created by the switch): deployment branches "Selected branches", `main` only.
 
 ## 2. Repository settings (Settings > General > Pull Requests)

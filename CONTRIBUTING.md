@@ -19,7 +19,7 @@ tools/store.py check   (CI on every PR and on main; Understudy before it pushes)
 deploy: the tree check built goes to GitHub Pages, with every mod's newest zips and the earlier ones that fit
         |
         v
-smoke: every served path answers, every zip is the manifest's bytes
+smoke: every served path answers, new zips match their sha256, existing zips match size by HEAD (weekly audit hashes all)
 ```
 
 - **The manifest** is the contract: [docs/manifest.md](docs/manifest.md). Its schema is
