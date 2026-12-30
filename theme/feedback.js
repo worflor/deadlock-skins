@@ -1,5 +1,26 @@
 // Feedback submission, cooldown and receipt. The detector is loaded in the same module.
 for (const root of document.querySelectorAll('[data-fb]')) {
+  const disclosure = root.closest('[data-fb-disclosure]');
+  const split = disclosure.querySelector('[data-fb-split]');
+  const toggle = disclosure.querySelector('[data-fb-toggle]');
+  const panel = disclosure.querySelector('.fb-panel');
+  const close = panel.querySelector('[data-fb-close]');
+  const title = panel.querySelector('#thoughts-title');
+  const setOpen = (open, moveFocus = false) => {
+    split.hidden = open;
+    panel.hidden = !open;
+    disclosure.toggleAttribute('data-open', open);
+    toggle.setAttribute('aria-expanded', String(open));
+    if (moveFocus) (open ? title : toggle).focus();
+  };
+  toggle.addEventListener('click', () => setOpen(true, true));
+  close.addEventListener('click', () => setOpen(false, true));
+  panel.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || e.isComposing) return;
+    e.preventDefault();
+    setOpen(false, true);
+  });
+
   const form = root.querySelector('[data-fb-form]');
   const trap = root.querySelector('[data-fb-trap]');
   const honey = form.elements._honey;
@@ -156,6 +177,9 @@ for (const root of document.querySelectorAll('[data-fb]')) {
     params.delete('feedback');
     const clean = location.pathname + (params.toString() ? `?${params}` : '') + (location.hash || '#thoughts');
     try { history.replaceState(null, '', clean); } catch {}
+    setOpen(true);
     fold();
+  } else if (location.hash === '#thoughts') {
+    setOpen(true);
   }
 }
