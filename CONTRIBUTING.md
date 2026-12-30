@@ -16,7 +16,7 @@ tools/store.py check   (CI on every PR and on main; Understudy before it pushes)
   proofs and every compatibility claim, the privacy wall, then the site and catalog built with the pinned Magician
         |
         v  main only, and only when check passed
-deploy: the tree check built goes to GitHub Pages, with every mod's newest zips and the earlier ones that fit
+deploy: the tree check built goes to GitHub Pages, after publish-r2 verifies R2 serves every manifest zip
         |
         v
 smoke: every served path answers, new zips match their sha256, existing zips match size by HEAD (weekly audit hashes all)
@@ -77,7 +77,11 @@ review), and otherwise waits for the maintainer's approval of the newest commit.
 
    `record` fills in every field of the release from the zip and the release facts beside it (`--release FILE`
    names them elsewhere), checking each pak in the facts against the zip byte for byte, and the Valve check from the
-   baseline. From then on the manifest is the record: `check` fails a zip that holds anything but paks, README,
+   baseline. It also refreshes `cloudflare/files/src/allowed-files.json` automatically (`tools/test_sync_r2.py` fails
+   CI on drift). On `main`, `store.yml`'s `publish-r2` job runs before Pages deploys `catalog.json`: with
+   `CLOUDFLARE_API_TOKEN` configured, it uploads any new zips to R2 (from cache or GitHub Releases, SHA-256 verified)
+   and deploys the Worker automatically; without that secret, it verifies live R2 already serves every manifest zip
+   and fails before Pages can advertise a missing download. From then on the manifest is the record: `check` fails a zip that holds anything but paks, README,
    CHANGELOG, previews and, for the scenes the release names, `hero-page-scene.vpk`. Zips from before (paks under `files/`, a `mod-interchange.json`) are still read as they
    were.
 

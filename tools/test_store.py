@@ -660,7 +660,8 @@ class Coming(Fixture):
             with open(baseline, "w", encoding="utf-8") as f:
                 f.write("# magician baseline build=6897\nvalve/other.vmdl_c\t0000abcd\t4\n")
             out = io.StringIO()
-            with unittest.mock.patch("sys.stdout", out):
+            with unittest.mock.patch("sys.stdout", out), \
+                 unittest.mock.patch.object(store, "write_r2_allowlist", return_value=False):
                 store.cmd_record(["--mod", "zz-test-coming", "--zip", self.zip, "--baseline", baseline, "--write"])
             got = json.load(open(os.path.join(folder, "manifest.json"), encoding="utf-8"))
             self.assertEqual((got["status"], len(got["releases"])), ("released", 1))

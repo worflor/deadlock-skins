@@ -15,6 +15,8 @@ the first step: the zips leave git in the same pull request that makes the deplo
   - `MAINTAINER` = `worflor` (whose approval the merge gate wants, and who is asked to review a failed routine PR)
   - `ROUTINE_BOT` = the login of Understudy's bot identity (below), e.g. `understudy-woflo[bot]`. Until it is set,
     no pull request can pass as routine.
+  - `CLOUDFLARE_ACCOUNT_ID` = *(optional, enables hands-free R2 publish in `store.yml` alongside secret
+    `CLOUDFLARE_API_TOKEN` scoped to Workers Scripts Edit + R2 Storage Edit on bucket `deadlock-skins`)*
 - [ ] **Label `routine`**: "Patch-day proof and compatibility update from Understudy; auto-merges when green".
 - [ ] **Pages source: GitHub Actions** (Settings > Pages > Build and deployment > Source). Today it is "Deploy from a
       branch" (`main`, `/`). After the switch the current site keeps being served until the first Actions deploy.
