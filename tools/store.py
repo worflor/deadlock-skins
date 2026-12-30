@@ -673,19 +673,32 @@ def rate(page, m, where):
 
 
 def add_feedback(page, m, spec, where):
-    """PAGE with the anonymous feedback card before </main>, styled to follow the page's own accent tokens."""
-    if page.count("</main>") != 1 or page.count("</style>") != 1 or page.count("</body>") != 1:
+    """Put the feedback panel in the listing's download action."""
+    actions = list(re.finditer(r'<p class="actions">(.*?)</p>', page, re.S))
+    if len(actions) != 1 or "</style>" not in page or page.count("</body>") != 1:
         die(f"{where}: the generator's page has changed, and feedback has no place in it")
+    row = actions[0]
+    downloads = list(re.finditer(r'<a\b(?=[^>]*\sdownload(?:\s|>))[^>]*>.*?</a>', row[1], re.S))
+    if len(downloads) != 1:
+        die(f"{where}: the generator's download button has changed")
+    download = downloads[0]
     read = lambda name: read_text(os.path.join(ROOT, "theme", name)).strip()
     fb_css = read("feedback.css")
-    # Keep rating.css at the very end of <style> so dress.py leaves it outside @layer store.
+    # Own pages can have multiple style blocks. Keep rating rules last when present.
+    style_end = page.rindex("</style>")
     rating_css = read("rating.css") if m["listing"].get("rating") else ""
-    if rating_css and page.count(rating_css + "</style>") == 1:
-        page = page.replace(rating_css + "</style>", fb_css + "\n" + rating_css + "</style>", 1)
-    else:
-        page = page.replace("</style>", fb_css + "</style>", 1)
+    css_at = style_end - len(rating_css) if rating_css and page[:style_end].endswith(rating_css) else style_end
     action = (spec.get("feedback") or {}).get("action", feedback.ACTION)
-    page = page.replace("</main>", f"{feedback.section(m, spec['base_url'], action)}\n</main>", 1)
+    panel = feedback.section(m, spec["base_url"], action)
+    group = (
+        '<div class="fb-download-group" id="thoughts" data-fb-disclosure>'
+        f'<div class="fb-split" data-fb-split>{download[0]}'
+        '<button class="btn fb-toggle" type="button" aria-controls="thoughts-panel" '
+        'aria-expanded="false" data-fb-toggle>Thoughts?</button></div>'
+        f'{panel}</div>'
+    )
+    content = row[1][:download.start()] + group + row[1][download.end():]
+    page = page[:css_at] + fb_css + "\n" + page[css_at:row.start()] + f'<div class="actions">{content}</div>' + page[row.end():]
     script = read("semantic-honeypot-v3.js") + "\n" + read("feedback.js")
     return page.replace("</body>", f'<script type="module">\n{script}\n</script>\n</body>', 1)
 
@@ -696,7 +709,7 @@ def dressed(m):
     return os.path.join(m["_dir"], d) if d else None
 
 
-def put_on(page, m, site, files, source, spec=None):
+def put_on(page, m, site, files, source):
     """PAGE with the mod's own page in the place of its middle, and the files that page uses served beside it."""
     folder = dressed(m)
     css = read_text(os.path.join(ROOT, "theme", "rating.css")).strip() if m["listing"].get("rating") else ""
@@ -704,10 +717,6 @@ def put_on(page, m, site, files, source, spec=None):
         page = dress.fit(page, read_text(os.path.join(folder, dress.PAGE)), css, {k: v[2] for k, v in source.MADE.items()})
     except ValueError as e:
         die(f"{m['id']}: {e}")
-    if spec is not None and 'id="thoughts"' not in page:
-        action = (spec.get("feedback") or {}).get("action", feedback.ACTION)
-        band = f'<section class="band fb-band">\n{feedback.section(m, spec["base_url"], action)}\n</section>\n'
-        page = page.replace("</main>", band + "</main>", 1)
     for rel in dress.files(folder):
         to = Path(site) / m["id"] / rel
         to.parent.mkdir(parents=True, exist_ok=True)
@@ -1764,9 +1773,9 @@ def finish_listings(spec, mods, out, home):
                     page = page.replace(f"<p>{prior} ", "<p>", 1)
             page = say_date(page, '<header class="top">', "</header>", m["releases"], source.long_date, mid)
             page = rate(page, m, mid)
-            page = add_feedback(page, m, spec, mid)
             if m["listing"].get("dress"):
-                page = put_on(page, m, site, files, source, spec)
+                page = put_on(page, m, site, files, source)
+            page = add_feedback(page, m, spec, mid)
             page_path.write_text(page, encoding="utf-8", newline="\n")
             detail_path = site / "mods" / f"{mid}.json"
             detail = load_json(detail_path)

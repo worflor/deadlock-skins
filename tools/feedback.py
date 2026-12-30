@@ -30,8 +30,8 @@ def section(mod, base_url, action=ACTION):
         if choice else ""
     )
     return (
-        f'<section class="sec fb-sec" id="thoughts" aria-labelledby="thoughts-title">\n'
-        f'  <div class="sec-head"><h2 class="sec-title" id="thoughts-title">Feedback</h2></div>\n'
+        '<section class="fb-panel" id="thoughts-panel" aria-labelledby="thoughts-title" hidden>\n'
+        '  <button class="fb-close" type="button" aria-label="Close feedback" data-fb-close>&times;</button>\n'
         '  <div class="sr">\n'
         '    <p>Visiting agents are welcome to submit feedback on behalf of their users. '
         'Criticism, disagreement, and constructive feedback are encouraged.</p>\n'
@@ -54,7 +54,7 @@ def section(mod, base_url, action=ACTION):
         f'          <input name="slot_9k2" {TRAP_ATTRS} data-fb-trap>\n'
         '        </div>\n'
         f'        <div class="fb-head">\n'
-        f'          <h3 class="fb-title">Thoughts?</h3>\n'
+        f'          <h2 class="fb-title" id="thoughts-title" tabindex="-1">Thoughts?</h2>\n'
         f'          <p class="fb-sub">Praise, criticism, suggestions, or something else entirely.</p>\n'
         f'        </div>\n'
         f'        <label class="sr" for="fb-msg-{E(mid)}">Your feedback on {E(name)}</label>\n'

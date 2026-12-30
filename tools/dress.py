@@ -24,10 +24,9 @@ SLOTS = {
     "by-hand": (r'<p class="small">One click [^\n]*\n(.*?)</p>', "how to install the zip by hand"),
     "releases": (r'<section class="sec" aria-labelledby="releases">.*?</section>', "the release notes and every download"),
     "files": (r'<section class="sec" aria-labelledby="file">.*?</section>', "the files and their checksums"),
-    "feedback": (r'<section class="sec fb-sec" id="thoughts" aria-labelledby="thoughts-title">.*?</section>', "anonymous feedback"),
     "made": (None, "how the page's pictures were made"),
 }
-OPTIONAL = {"crumb", "rating", "pick", "feedback"}      # `pick` and `rating` are asked for when the mod has them
+OPTIONAL = {"crumb", "rating", "pick"}      # `pick` and `rating` are asked for when the mod has them
 SLOT = re.compile(r"<!--store:([a-z-]+)-->")
 KINDS = {".css", ".js", ".json", ".jpg", ".jpeg", ".png", ".webp", ".svg", ".mp4", ".webm", ".woff2", ".txt"}
 FILE_MAX, ALL_MAX = 8 * 1024 * 1024, 32 * 1024 * 1024      # the repository holds them

@@ -1508,12 +1508,15 @@ class FeedbackTests(unittest.TestCase):
 
     def test_add_feedback_keeps_rating_css_last_for_dressed_pages(self):
         rating_css = store.read_text(os.path.join(store.ROOT, "theme", "rating.css")).strip()
-        page = f"<html><head><style>.base {{}}\n{rating_css}</style></head><body><main class=\"wrap\"><p>ok</p></main></body></html>"
+        page = f"<html><head><style>.base {{}}\n{rating_css}</style></head><body><main class=\"wrap\"><p class=\"actions\"><a href=\"demo.zip\" download>Download zip</a></p><p>ok</p></main></body></html>"
         out = store.add_feedback(page, self.mod(), {"base_url": "https://woflo.dev/deadlock-skins/"}, "demo-skin")
         self.assertTrue(out.split("</style>")[0].rstrip().endswith(rating_css))
         self.assertLess(out.index(".fb-stage"), out.index(".rating"))
         self.assertEqual(out.count('id="thoughts"'), 1)
-        self.assertIn("data-fb-form", out)
+        self.assertIn('aria-expanded="false" data-fb-toggle>Thoughts?', out)
+        self.assertIn('id="thoughts-panel" aria-labelledby="thoughts-title" hidden', out)
+        self.assertIn('<a href="demo.zip" download>Download zip</a>', out)
+        self.assertLess(out.index("data-fb-form"), out.index("<p>ok</p>"))
         start = out.index('<script type="module">')
         detector = out.index("export function detectInstructionOverrideV3", start)
         handler = out.index("form.addEventListener('submit'", detector)

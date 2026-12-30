@@ -1,7 +1,68 @@
 /* Anonymous per-mod feedback card (tools/feedback.py).
    Every accent derives from the page's own custom properties (--tone, --accent, --accent-ink, --ink-rgb, --line,
    --edge, --surface, --muted, --bg, --radius, --letter) so dressed pages and variant pickers re-theme it cleanly. */
-.fb-sec { margin-top: clamp(2.25rem, 1.75rem + 2.5vw, 3.5rem); }
+/* The original ZIP link and its disclosure share a single seam. */
+.fb-download-group { flex: 0 1 17.5rem; min-width: 0; max-width: 100%; scroll-margin-top: 2rem; }
+.fb-download-group[data-open] { flex: 0 0 100%; }
+.fb-split { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+.fb-split[hidden], .fb-panel[hidden] { display: none; }
+.fb-split .btn {
+  justify-content: center;
+  min-width: 0;
+  padding-inline: 0.6rem;
+  white-space: nowrap;
+}
+.fb-split .btn[download] {
+  z-index: 1;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+.fb-split .fb-toggle {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+  margin-inline-start: -1px;
+  color: var(--tone, var(--ink));
+  background: color-mix(in srgb, var(--tone, var(--accent)) 8%, var(--bg));
+}
+.fb-split .fb-toggle:hover {
+  background: color-mix(in srgb, var(--tone, var(--accent)) 16%, var(--bg));
+}
+.fb-split .btn:focus-visible { position: relative; z-index: 2; }
+.fb-panel {
+  position: relative;
+  width: 100%;
+  max-width: var(--prose, 42rem);
+  border-radius: var(--radius);
+  background: var(--bg, #0A0A0A);
+}
+.fb-close {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: 0.75rem;
+  inset-inline-end: 0.75rem;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  color: var(--muted);
+  background: transparent;
+  font: 1.35rem/1 var(--font);
+  cursor: pointer;
+}
+.fb-close:hover, .fb-close:focus-visible {
+  color: var(--ink);
+  border-color: var(--edge);
+  background: color-mix(in srgb, var(--tone, var(--accent)) 10%, var(--bg));
+}
+.fb-panel:not([hidden]) { animation: fb-panel-open 260ms ease-out; }
+@keyframes fb-panel-open {
+  from { opacity: 0; transform: translateY(-0.3rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 .fb-stage {
   --fb-accent: var(--tone, var(--accent, #F5F5F5));
   --fb-accent-solid: var(--accent, #F5F5F5);
@@ -126,7 +187,7 @@
 
 .fb-card .fb-head {
   margin: 0 0 0.95rem;
-  padding-right: 1.5rem;
+  padding-inline-end: 2.1rem;
 }
 .fb-card .fb-title {
   margin: 0;
@@ -386,21 +447,8 @@
   100% { opacity: 0; }
 }
 
-/* Dressed pages that place the feedback section on their own full-bleed band */
-.fb-band {
-  padding-top: 0;
-}
-.fb-band .sec-head {
-  max-width: var(--prose, 42rem);
-}
-.fb-band .fb-stage {
-  max-width: var(--prose, 42rem);
-}
-.fb-band .fb-sec {
-  margin-top: 0;
-}
-
 @media (max-width: 30rem) {
+  .fb-download-group { flex-basis: 100%; }
   .fb-card .fb-send-wrap,
   .fb-card .fb-send {
     flex: 1 1 100%;
@@ -410,6 +458,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .fb-panel:not([hidden]) { animation: none; }
   .fb-card,
   .fb-receipt,
   .fb-flap,
