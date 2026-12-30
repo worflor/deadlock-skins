@@ -43,6 +43,7 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import additions  # noqa: E402
 import dress  # noqa: E402
+import feedback  # noqa: E402
 import rating  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -671,13 +672,31 @@ def rate(page, m, where):
     return page.replace("</body>", f"<script>\n{read('rating.js')}\n</script>\n</body>", 1)
 
 
+def add_feedback(page, m, spec, where):
+    """PAGE with the anonymous feedback card before </main>, styled to follow the page's own accent tokens."""
+    if page.count("</main>") != 1 or page.count("</style>") != 1 or page.count("</body>") != 1:
+        die(f"{where}: the generator's page has changed, and feedback has no place in it")
+    read = lambda name: read_text(os.path.join(ROOT, "theme", name)).strip()
+    fb_css = read("feedback.css")
+    # Keep rating.css at the very end of <style> so dress.py leaves it outside @layer store.
+    rating_css = read("rating.css") if m["listing"].get("rating") else ""
+    if rating_css and page.count(rating_css + "</style>") == 1:
+        page = page.replace(rating_css + "</style>", fb_css + "\n" + rating_css + "</style>", 1)
+    else:
+        page = page.replace("</style>", fb_css + "</style>", 1)
+    action = (spec.get("feedback") or {}).get("action", feedback.ACTION)
+    page = page.replace("</main>", f"{feedback.section(m, spec['base_url'], action)}\n</main>", 1)
+    script = read("semantic-honeypot-v3.js") + "\n" + read("feedback.js")
+    return page.replace("</body>", f'<script type="module">\n{script}\n</script>\n</body>', 1)
+
+
 def dressed(m):
     """The folder of the mod's own page, or None when it wears the store's."""
     d = m["listing"].get("dress")
     return os.path.join(m["_dir"], d) if d else None
 
 
-def put_on(page, m, site, files, source):
+def put_on(page, m, site, files, source, spec=None):
     """PAGE with the mod's own page in the place of its middle, and the files that page uses served beside it."""
     folder = dressed(m)
     css = read_text(os.path.join(ROOT, "theme", "rating.css")).strip() if m["listing"].get("rating") else ""
@@ -685,6 +704,10 @@ def put_on(page, m, site, files, source):
         page = dress.fit(page, read_text(os.path.join(folder, dress.PAGE)), css, {k: v[2] for k, v in source.MADE.items()})
     except ValueError as e:
         die(f"{m['id']}: {e}")
+    if spec is not None and 'id="thoughts"' not in page:
+        action = (spec.get("feedback") or {}).get("action", feedback.ACTION)
+        band = f'<section class="band fb-band">\n{feedback.section(m, spec["base_url"], action)}\n</section>\n'
+        page = page.replace("</main>", band + "</main>", 1)
     for rel in dress.files(folder):
         to = Path(site) / m["id"] / rel
         to.parent.mkdir(parents=True, exist_ok=True)
@@ -1741,8 +1764,9 @@ def finish_listings(spec, mods, out, home):
                     page = page.replace(f"<p>{prior} ", "<p>", 1)
             page = say_date(page, '<header class="top">', "</header>", m["releases"], source.long_date, mid)
             page = rate(page, m, mid)
+            page = add_feedback(page, m, spec, mid)
             if m["listing"].get("dress"):
-                page = put_on(page, m, site, files, source)
+                page = put_on(page, m, site, files, source, spec)
             page_path.write_text(page, encoding="utf-8", newline="\n")
             detail_path = site / "mods" / f"{mid}.json"
             detail = load_json(detail_path)
