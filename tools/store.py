@@ -2326,8 +2326,10 @@ def release_of_several(spec, mod, facts, folder, baseline):
 R2_ALLOWLIST = os.path.join(ROOT, "cloudflare", "files", "src", "allowed-files.json")
 
 
-def write_r2_allowlist(root=ROOT, path=R2_ALLOWLIST):
+def write_r2_allowlist(root=None, path=None):
     """Refresh cloudflare/files/src/allowed-files.json when present so releases stay in sync with the Worker."""
+    root = ROOT if root is None else root
+    path = os.path.join(root, "cloudflare", "files", "src", "allowed-files.json") if path is None else path
     if not os.path.isfile(path):
         return False
     problems = Problems()
