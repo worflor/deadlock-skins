@@ -2323,6 +2323,32 @@ def release_of_several(spec, mod, facts, folder, baseline):
     return r
 
 
+R2_ALLOWLIST = os.path.join(ROOT, "cloudflare", "files", "src", "allowed-files.json")
+
+
+def write_r2_allowlist(root=ROOT, path=R2_ALLOWLIST):
+    """Refresh cloudflare/files/src/allowed-files.json when present so releases stay in sync with the Worker."""
+    if not os.path.isfile(path):
+        return False
+    problems = Problems()
+    mods = load_manifests(problems, root=root)
+    if problems.items:
+        return False
+    allowed = {}
+    for m in mods:
+        for rel in m["releases"]:
+            for part in parts(rel):
+                a = part["asset"]
+                name = a["name"]
+                if any(c in name for c in ('"', "\\", "/", "\r", "\n", "\0")) or not name.endswith(".zip"):
+                    raise ValueError(f"unsafe release zip filename: {name!r}")
+                allowed[name] = {"key": f"files/{name}", "size": a["size"], "sha256": a["sha256"]}
+    text = json.dumps(dict(sorted(allowed.items())), indent=2) + "\n"
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+    return True
+
+
 def cmd_record(args):
     """A release entry for a zip, from the zip itself plus the valve check against a Magician baseline of the build
     (run where the baseline is). Prints it; --write appends it to the mod's manifest (or updates the entry of the
@@ -2392,6 +2418,8 @@ def cmd_record(args):
         with open(path, "w", encoding="utf-8", newline="\n") as f:
             f.write(dump_json(m))
         say(f"wrote {r['version']} into skins/{o['--mod']}/manifest.json")
+        if write_r2_allowlist():
+            say("updated cloudflare/files/src/allowed-files.json")
     else:
         sys.stdout.write(dump_json(r))
 

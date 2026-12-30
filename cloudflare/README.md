@@ -29,19 +29,22 @@ within the 10M/month free Class B reads allowance (~333k downloads/day) at $0 eg
 
 ## Keeping R2 and the allowlist in sync
 
-1. Upload and verify any missing release zips in R2 **before** publishing a catalog update:
-   ```sh
-   python tools/sync_r2.py --upload --check-url https://woflo.dev/deadlock-skins/files
-   ```
-2. Regenerate the allowlist when a manifest changes:
-   ```sh
-   python tools/sync_r2.py --write-allowlist
-   ```
-3. Verify and deploy:
-   ```sh
-   node --test cloudflare/files/test/worker.test.mjs
-   npx wrangler deploy --config cloudflare/files/wrangler.jsonc
-   ```
+`python tools/store.py record --write` refreshes `src/allowed-files.json` automatically, and `tools/test_sync_r2.py`
+fails CI if it drifts from `skins/*/manifest.json`.
+
+On `main`, `store.yml`'s `publish-r2` job runs **before** Pages publishes `catalog.json`:
+- With `CLOUDFLARE_API_TOKEN` (secret) and `CLOUDFLARE_ACCOUNT_ID` (variable) set in GitHub Actions, CI uploads any
+  missing release zips to R2 (from `.cache/assets` or GitHub Releases, SHA-256 verified), deploys
+  `deadlock-skins-files`, and verifies live `HEAD` on every zip automatically.
+- Without `CLOUDFLARE_API_TOKEN`, CI verifies live R2 already serves every manifest zip and stops before Pages
+  deploys if any zip is missing.
+
+To sync manually:
+```sh
+python tools/sync_r2.py --upload --check-url https://woflo.dev/deadlock-skins/files
+npx --yes wrangler@4.177.0 deploy --config cloudflare/files/wrangler.jsonc
+python tools/sync_r2.py --verify-live https://woflo.dev/deadlock-skins/files
+```
 
 ## DNS & rollback notes
 
