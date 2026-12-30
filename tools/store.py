@@ -5,7 +5,7 @@
     python tools/store.py build   --out DIR [--allow-draft] [--assets DIR] [--magician DIR]
     python tools/store.py guard   --base REV [--head REV] --event FILE
     python tools/store.py gate    --event FILE
-    python tools/store.py smoke   [--base-url URL] [--tries N]
+    python tools/store.py smoke   [--base-url URL] [--tries N] [--full] [--verify-zips FILE]
     python tools/store.py watch   [--base-url URL] [--standing FILE]
     python tools/store.py record  --mod ID --zip FILE --baseline FILE [--write]
     python tools/store.py proofs  --mod ID --ledger proofs.tsv [--write]
@@ -849,15 +849,15 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         raise urllib.error.HTTPError(req.full_url, code, f"redirects to {newurl}", headers, fp)
 
 
-def http(url, token=None, accept=None, timeout=60, follow=True):
-    """GET `url`. With follow=False a redirect is an error: what the store serves must answer where it says it is."""
+def http(url, token=None, accept=None, timeout=60, follow=True, method="GET"):
+    """Request `url` with `method`. With follow=False a redirect is an error: what the store serves must answer where it says it is."""
     headers = {"User-Agent": UA}
     if accept:
         headers["Accept"] = accept
     if token:
         headers["Authorization"] = f"Bearer {token}"
     opener = urllib.request.build_opener(StripAuthOnRedirect() if follow else NoRedirect())
-    return opener.open(urllib.request.Request(url, headers=headers), timeout=timeout)
+    return opener.open(urllib.request.Request(url, headers=headers, method=method), timeout=timeout)
 
 
 def api(path, token):
@@ -2215,16 +2215,29 @@ def cmd_gate(args):
     die(f"needs {maintainer}'s approval of {head[:12]} (a routine PR is only the bot's, and only proofs)")
 
 
+def read_verify_zips(path):
+    """Read newline-delimited zip filenames to verify by full SHA-256."""
+    if not path:
+        return set()
+    try:
+        return {line.strip() for line in read_text(path).splitlines() if line.strip()}
+    except OSError as e:
+        die(f"could not read --verify-zips {path}: {e}", 2)
+
+
 def cmd_smoke(args):
-    """After a deploy: every path the store serves answers 200 without a redirect, and every zip has the manifest's
-    bytes. Pages can take a minute to switch over, so it tries again."""
+    """After a deploy: every path the store serves answers 200 without a redirect. Existing zips are checked by HEAD
+    size; --full hashes every served zip, and --verify-zips hashes the named ones. Pages can take a minute to switch
+    over, so it tries again."""
     import time
-    o = parse(args, ["--base-url", "--tries"])
+    o = parse(args, ["--base-url", "--tries", "--verify-zips"], switches=("--full",))
+    verify_names = read_verify_zips(o["--verify-zips"])
     spec = store_spec()
     base = (o["--base-url"] or spec["base_url"]).rstrip("/") + "/"
     problems = Problems()
     mods = load_manifests(problems)
     tries = int(o["--tries"] or 1)
+    want = {x["asset"]["name"]: x["asset"] for m in mods for r in m["releases"] for x in parts(r)}
     for attempt in range(tries):
         problems = Problems()
         try:
@@ -2233,20 +2246,33 @@ def cmd_smoke(args):
         except (urllib.error.URLError, OSError) as e:
             problems.add(base, f"no .dmm-source-files ({e})")
             paths = []
-        want = {x["asset"]["name"]: x["asset"]["sha256"] for m in mods for r in m["releases"] for x in parts(r)}
         for rel in paths:
             url = base + urllib.parse.quote(rel)
             try:
-                with http(url, timeout=300, follow=False) as r:
-                    if rel.startswith("files/") and rel.endswith(".zip"):
-                        h = hashlib.sha256()
-                        for b in iter(lambda: r.read(1 << 20), b""):
-                            h.update(b)
-                        name = urllib.parse.unquote(rel[len("files/"):])
-                        if name in want and h.hexdigest() != want[name]:
-                            problems.add(url, "is not the manifest's bytes")
-                        say(f"200 {rel} sha256 {h.hexdigest()[:16]}")
+                if rel.startswith("files/") and rel.endswith(".zip"):
+                    name = urllib.parse.unquote(rel[len("files/"):])
+                    if o["--full"] or name in verify_names:
+                        with http(url, timeout=300, follow=False) as r:
+                            h = hashlib.sha256()
+                            size = 0
+                            for b in iter(lambda: r.read(1 << 20), b""):
+                                h.update(b)
+                                size += len(b)
+                            if name in want and (size != want[name]["size"] or h.hexdigest() != want[name]["sha256"]):
+                                problems.add(url, "is not the manifest's bytes")
+                            say(f"200 {rel} sha256 {h.hexdigest()[:16]}")
                     else:
+                        with http(url, timeout=60, follow=False, method="HEAD") as r:
+                            raw_len = r.headers.get("Content-Length")
+                            try:
+                                got_len = int(raw_len) if raw_len is not None else None
+                            except ValueError:
+                                got_len = None
+                            if name in want and got_len != want[name]["size"]:
+                                problems.add(url, f"size {raw_len!r} does not match manifest {want[name]['size']}")
+                            say(f"200 {rel} head {raw_len or '?'}")
+                else:
+                    with http(url, timeout=300, follow=False) as r:
                         r.read()
                         say(f"200 {rel}")
             except urllib.error.HTTPError as e:

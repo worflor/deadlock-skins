@@ -22,6 +22,8 @@ jobs:
     timeout-minutes: 30
     outputs:
       dmm_changed: ${{ steps.dmm.outputs.changed }}
+      verify_mode: ${{ steps.zips.outputs.mode }}
+      verify_zips: ${{ steps.zips.outputs.zips }}
     env:
       MAGICIAN_THREADS: "2"
     steps:
@@ -64,6 +66,39 @@ jobs:
           done
           echo "changed=$changed" >> "$GITHUB_OUTPUT"
           echo "DMM's view changed: $changed"
+      - name: Which release zips are new on the live site?
+        id: zips
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          python - <<'PY'
+          import json, os, urllib.parse, urllib.request
+          from pathlib import Path
+
+          def zip_names(text):
+              return {
+                  urllib.parse.unquote(p[len("files/"):])
+                  for p in text.split()
+                  if p.startswith("files/") and p.endswith(".zip")
+              }
+
+          site_zips = zip_names(Path("_site/.dmm-source-files").read_text(encoding="utf-8"))
+          try:
+              req = urllib.request.Request(
+                  "https://woflo.dev/deadlock-skins/.dmm-source-files",
+                  headers={"User-Agent": "deadlock-skins-ci"},
+              )
+              with urllib.request.urlopen(req, timeout=20) as r:
+                  live_zips = zip_names(r.read().decode("utf-8"))
+              mode, verify = "selected", sorted(site_zips - live_zips)
+          except Exception as e:
+              print(f"Could not read live .dmm-source-files ({e}); falling back to full zip verification")
+              mode, verify = "full", []
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+              f.write(f"mode={mode}\n")
+              f.write(f"zips={json.dumps(verify)}\n")
+          print(f"zip smoke mode={mode}, verify={verify}")
+          PY
       - name: Hand the checked tree to the deploy
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
@@ -99,8 +134,24 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.11"
-      - name: Every served path answers, every zip is the manifest's bytes
-        run: python tools/store.py smoke --tries 6
+      - name: Every served path answers, new zips match their sha256, existing zips match HEAD size
+        env:
+          VERIFY_MODE: ${{ needs.check.outputs.verify_mode }}
+          VERIFY_ZIPS: ${{ needs.check.outputs.verify_zips }}
+        run: |
+          if [ "$VERIFY_MODE" = "selected" ]; then
+            python - <<'PY'
+          import json, os
+          from pathlib import Path
+          zips = json.loads(os.environ.get("VERIFY_ZIPS") or "[]")
+          Path(os.environ["RUNNER_TEMP"], "verify-zips.txt").write_text(
+              "".join(z + "\n" for z in zips), encoding="utf-8"
+          )
+          PY
+            python tools/store.py smoke --tries 6 --verify-zips "$RUNNER_TEMP/verify-zips.txt"
+          else
+            python tools/store.py smoke --tries 6 --full
+          fi
       # DMM documents this ping for a source's release pipeline (rate-limited, 4 an hour per source). Only when what DMM
       # reads changed: a change to the tools or the page alone waits for the directory's own 6-hour round.
       - name: Tell DMM's source directory the catalog changed (a re-check now, not at its next 6-hour round)
