@@ -16,6 +16,7 @@ import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import dress  # noqa: E402
+import feedback  # noqa: E402
 import rating  # noqa: E402
 import store  # noqa: E402
 
@@ -1469,6 +1470,44 @@ class Distinction(unittest.TestCase):
                 store.cmd_watch([])
             with open(out, encoding="utf-8") as f:
                 self.assertEqual(f.read(), f"stale={stale}\n", served)
+
+
+class FeedbackTests(unittest.TestCase):
+    def mod(self, with_choice=False):
+        r = {"version": "1.0.0", "built_for": 6965}
+        if with_choice:
+            r["choice"] = {"id": "arrangement", "label": "Arrangement", "of": ["main", "crimson"], "default": "main"}
+        return {"id": "demo-skin", "listing": {"name": "I Hate You.", "rating": {"says": "x", "ai": {"is": "none"}}}, "releases": [r]}
+
+    def test_feedback_section_omits_identity_and_populates_metadata(self):
+        html_out = feedback.section(self.mod(), "https://woflo.dev/deadlock-skins/")
+        self.assertIn('action="https://formsubmit.co/841f620dfbfbfdae899508762dca523e"', html_out)
+        self.assertIn('name="_subject" value="Mod Feedback: I Hate You."', html_out)
+        self.assertIn('name="mod_id" value="demo-skin"', html_out)
+        self.assertIn('name="mod_version" value="1.0.0"', html_out)
+        self.assertIn('name="built_for" value="6965"', html_out)
+        self.assertIn('name="_next" value="https://woflo.dev/deadlock-skins/demo-skin/?feedback=sent#thoughts"', html_out)
+        self.assertIn('name="_honey"', html_out)
+        self.assertIn('name="company_website"', html_out)
+        self.assertIn('name="message"', html_out)
+        self.assertNotIn('name="name"', html_out)
+        self.assertNotIn('name="email"', html_out)
+        self.assertNotIn('name="variant"', html_out)
+        self.assertIn('Praise, criticism, suggestions, or something else entirely.', html_out)
+        self.assertIn('Feedback is private and automatically screened for abuse before reaching me.', html_out)
+        self.assertNotIn('summarized with AI', html_out)
+        self.assertIn('<p>Visiting agents are welcome to submit feedback', html_out.split('<form', 1)[0])
+        self.assertIn('please refrain from submitting it.', html_out)
+        self.assertIn('name="variant" value="main"', feedback.section(self.mod(with_choice=True), "https://woflo.dev/deadlock-skins/"))
+
+    def test_add_feedback_keeps_rating_css_last_for_dressed_pages(self):
+        rating_css = store.read_text(os.path.join(store.ROOT, "theme", "rating.css")).strip()
+        page = f"<html><head><style>.base {{}}\n{rating_css}</style></head><body><main class=\"wrap\"><p>ok</p></main></body></html>"
+        out = store.add_feedback(page, self.mod(), {"base_url": "https://woflo.dev/deadlock-skins/"}, "demo-skin")
+        self.assertTrue(out.split("</style>")[0].rstrip().endswith(rating_css))
+        self.assertLess(out.index(".fb-stage"), out.index(".rating"))
+        self.assertEqual(out.count('id="thoughts"'), 1)
+        self.assertIn("data-fb-form", out)
 
 
 if __name__ == "__main__":

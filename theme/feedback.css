@@ -1,0 +1,424 @@
+/* Anonymous per-mod feedback card (tools/feedback.py).
+   Every accent derives from the page's own custom properties (--tone, --accent, --accent-ink, --ink-rgb, --line,
+   --edge, --surface, --muted, --bg, --radius, --letter) so dressed pages and variant pickers re-theme it cleanly. */
+.fb-sec { margin-top: clamp(2.25rem, 1.75rem + 2.5vw, 3.5rem); }
+.fb-stage {
+  --fb-accent: var(--tone, var(--accent, #F5F5F5));
+  --fb-accent-solid: var(--accent, #F5F5F5);
+  --fb-accent-ink: var(--accent-ink, #0A0A0A);
+  --fb-ink-rgb: var(--ink-rgb, 245 245 245);
+  --fb-bg: var(--bg, #0A0A0A);
+  --fb-surface: var(--surface, rgb(var(--fb-ink-rgb) / 0.035));
+  --fb-line: var(--line, rgb(var(--fb-ink-rgb) / 0.1));
+  --fb-edge: var(--edge, rgb(var(--fb-ink-rgb) / 0.18));
+  --fb-muted: var(--muted, rgb(var(--fb-ink-rgb) / 0.6));
+  --fb-radius: var(--radius, 0.5rem);
+  --fb-fold-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --fb-cd: 8000ms;
+  position: relative;
+  max-width: var(--prose, 42rem);
+  perspective: 1200px;
+}
+
+.fb-sheet {
+  position: relative;
+  display: grid;
+  transform-style: preserve-3d;
+}
+.fb-sheet > .fb-card,
+.fb-sheet > .fb-receipt {
+  grid-area: 1 / 1;
+  backface-visibility: hidden;
+  transform-origin: 50% 0%;
+}
+
+/* The open writing card */
+.fb-card {
+  position: relative;
+  margin: 0;
+  padding: clamp(1.15rem, 0.9rem + 1vw, 1.55rem) clamp(1.1rem, 0.85rem + 1vw, 1.6rem);
+  border-radius: var(--fb-radius);
+  border: 1px solid var(--fb-edge);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--fb-accent) 4.5%, transparent), transparent 46%),
+    var(--fb-surface);
+  overflow: hidden;
+  transition:
+    border-color 420ms ease,
+    background-color 420ms ease,
+    box-shadow 420ms ease,
+    transform 680ms var(--fb-fold-ease),
+    opacity 380ms ease;
+}
+
+/* Whisper-thin accent hairline along the top fold */
+.fb-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--fb-accent) 55%, transparent) 22%,
+    color-mix(in srgb, var(--fb-accent) 22%, transparent) 72%,
+    transparent 100%
+  );
+  opacity: 0.7;
+  transition: opacity 420ms ease, background 600ms ease;
+}
+
+/* Subtle origami dog-ear crease in the top-right corner (no square shadow halo) */
+.fb-card::after {
+  content: "";
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  width: 1.15rem;
+  height: 1.15rem;
+  pointer-events: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--fb-accent) 30%, var(--fb-edge));
+  border-left: 1px solid color-mix(in srgb, var(--fb-accent) 30%, var(--fb-edge));
+  border-bottom-left-radius: 3px;
+  background: linear-gradient(
+    225deg,
+    var(--fb-bg) 0% 48.5%,
+    color-mix(in srgb, var(--fb-accent) 26%, var(--fb-edge)) 49% 51%,
+    color-mix(in srgb, var(--fb-accent) 11%, var(--fb-surface)) 51.5% 100%
+  );
+  opacity: 0.72;
+  transition: width 320ms var(--fb-fold-ease), height 320ms var(--fb-fold-ease), opacity 320ms ease, border-color 420ms ease;
+}
+
+.fb-card:hover {
+  border-color: color-mix(in srgb, var(--fb-accent) 32%, var(--fb-edge));
+}
+.fb-card:hover::after,
+.fb-card:focus-within::after {
+  width: 1.38rem;
+  height: 1.38rem;
+  border-color: color-mix(in srgb, var(--fb-accent) 52%, var(--fb-edge));
+  opacity: 1;
+}
+.fb-card:focus-within {
+  border-color: color-mix(in srgb, var(--fb-accent) 48%, var(--fb-edge));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--fb-accent) 14%, transparent);
+}
+.fb-card:focus-within::before {
+  opacity: 1;
+}
+
+/* Light sweep overlay that crosses the center crease as the card unfolds */
+.fb-flap {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--fb-accent) 16%, transparent) 0%,
+    transparent 46%,
+    color-mix(in srgb, #000 32%, transparent) 50%,
+    transparent 56%
+  );
+}
+
+.fb-card .fb-head {
+  margin: 0 0 0.95rem;
+  padding-right: 1.5rem;
+}
+.fb-card .fb-title {
+  margin: 0;
+  padding: 0;
+  font-family: var(--font);
+  font-size: 1.18rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  color: var(--ink, #F5F5F5);
+  text-transform: none;
+}
+.fb-card .fb-sub {
+  margin: 0.28rem 0 0;
+  padding: 0;
+  font-family: var(--letter, var(--font));
+  font-size: 0.97rem;
+  line-height: 1.45;
+  color: color-mix(in srgb, var(--ink, #F5F5F5) 74%, transparent);
+}
+
+.fb-card .fb-input {
+  display: block;
+  width: 100%;
+  min-height: 5.5rem;
+  max-height: 18rem;
+  padding: 0.72rem 0.85rem;
+  margin: 0;
+  font: inherit;
+  font-size: 0.96rem;
+  line-height: 1.55;
+  color: var(--ink, #F5F5F5);
+  background: color-mix(in srgb, var(--fb-bg) 72%, transparent);
+  border: 1px solid var(--fb-line);
+  border-radius: calc(var(--fb-radius) * 0.85);
+  resize: vertical;
+  transition: border-color 220ms ease, box-shadow 220ms ease, background-color 220ms ease;
+}
+.fb-card .fb-input::placeholder {
+  color: color-mix(in srgb, var(--fb-muted) 82%, transparent);
+}
+.fb-card .fb-input:hover {
+  border-color: color-mix(in srgb, var(--fb-accent) 26%, var(--fb-edge));
+}
+.fb-card .fb-input:focus {
+  outline: none;
+  background: color-mix(in srgb, var(--fb-bg) 88%, transparent);
+  border-color: color-mix(in srgb, var(--fb-accent) 62%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--fb-accent) 13%, transparent);
+}
+
+.fb-card .fb-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 0.95rem;
+  margin: 0.85rem 0 0;
+}
+.fb-card .fb-send-wrap {
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+.fb-card .fb-send {
+  min-height: 2.5rem;
+  padding: 0.48rem 1.35rem;
+  font-size: 0.94rem;
+  font-weight: 600;
+  flex: 0 0 auto;
+  cursor: pointer;
+  background: var(--fb-accent-solid);
+  color: var(--fb-accent-ink);
+  border: 1px solid transparent;
+  transition: background-color 420ms ease, color 300ms ease, transform 120ms ease-out, box-shadow 220ms ease, opacity 200ms ease;
+}
+.fb-card .fb-send:disabled {
+  opacity: 0.58;
+  cursor: wait;
+}
+.fb-card .fb-meta {
+  margin: 0;
+  padding: 0;
+  font-size: 0.86rem;
+  color: var(--fb-muted);
+}
+.fb-card .fb-note {
+  margin: 0.72rem 0 0;
+  padding: 0.68rem 0 0;
+  border-top: 1px solid var(--fb-line);
+  font-size: 0.74rem;
+  line-height: 1.45;
+  text-wrap: pretty;
+  color: color-mix(in srgb, var(--fb-muted) 88%, transparent);
+}
+.fb-card .fb-status {
+  margin: 0.55rem 0 0;
+  padding: 0;
+  font-size: 0.84rem;
+  color: color-mix(in srgb, var(--fb-accent) 85%, var(--ink, #F5F5F5));
+}
+.fb-card .fb-status[hidden] { display: none; }
+
+/* The folded receipt slip shown after sending */
+.fb-receipt {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 10.5rem;
+  padding: 1.65rem 1.5rem 1.85rem;
+  border-radius: var(--fb-radius);
+  border: 1px solid color-mix(in srgb, var(--fb-accent) 36%, var(--fb-edge));
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--fb-accent) 8%, transparent) 0%, transparent 50%, color-mix(in srgb, #000 18%, transparent) 50.5%, transparent 100%),
+    var(--fb-surface);
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: rotateX(-86deg) scaleY(0.92);
+  transform-origin: 50% 0%;
+  transition: transform 680ms var(--fb-fold-ease), opacity 340ms ease, visibility 0s 680ms;
+}
+.fb-receipt::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--fb-accent) 26%, transparent) 18%,
+    color-mix(in srgb, var(--fb-accent) 26%, transparent) 82%,
+    transparent
+  );
+  pointer-events: none;
+}
+.fb-receipt-inner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.25rem;
+}
+.fb-mark {
+  color: var(--fb-accent);
+  margin-bottom: 0.25rem;
+}
+.fb-receipt .fb-receipt-title {
+  margin: 0;
+  padding: 0;
+  font-family: var(--font);
+  font-size: 1.16rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--ink, #F5F5F5);
+}
+.fb-receipt .fb-receipt-sub {
+  margin: 0;
+  padding: 0;
+  font-family: var(--letter, var(--font));
+  font-size: 0.96rem;
+  color: color-mix(in srgb, var(--ink, #F5F5F5) 76%, transparent);
+}
+.fb-receipt .fb-receipt-wait {
+  margin: 0.55rem 0 0;
+  padding: 0;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  color: var(--fb-muted);
+}
+
+/* Fold-edge hairline countdown */
+.fb-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: color-mix(in srgb, var(--fb-line) 70%, transparent);
+}
+.fb-progress > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--fb-accent) 55%, transparent),
+    var(--fb-accent)
+  );
+  transform-origin: 0% 50%;
+  transform: scaleX(0);
+}
+
+/* Origami state machine */
+.fb-stage[data-state="sent"] .fb-card {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: rotateX(78deg) scaleY(0.84);
+  transition: transform 620ms cubic-bezier(0.55, 0, 0.7, 0.35), opacity 300ms ease, visibility 0s 620ms;
+}
+.fb-stage[data-state="sent"] .fb-receipt {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: rotateX(0deg) scaleY(1);
+  transition: transform 680ms var(--fb-fold-ease) 120ms, opacity 320ms ease 120ms, visibility 0s 0s;
+}
+.fb-stage[data-state="sent"] .fb-progress > span {
+  animation: fb-drain var(--fb-cd) linear both;
+}
+
+.fb-stage[data-state="unfolding"] .fb-receipt {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: rotateX(-86deg) scaleY(0.88);
+  transition: transform 520ms cubic-bezier(0.55, 0, 0.7, 0.35), opacity 280ms ease, visibility 0s 520ms;
+}
+.fb-stage[data-state="unfolding"] .fb-card {
+  animation: fb-origami-open 920ms var(--fb-fold-ease) both;
+}
+.fb-stage[data-state="unfolding"] .fb-flap {
+  animation: fb-crease-light 920ms var(--fb-fold-ease) both;
+}
+
+@keyframes fb-drain {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+@keyframes fb-origami-open {
+  0% {
+    opacity: 0.15;
+    transform: perspective(1200px) rotateX(-76deg) scaleY(0.82);
+  }
+  42% {
+    opacity: 1;
+    transform: perspective(1200px) rotateX(10deg) scaleY(1.015);
+  }
+  72% {
+    transform: perspective(1200px) rotateX(-3.5deg) scaleY(0.996);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1200px) rotateX(0deg) scaleY(1);
+  }
+}
+
+@keyframes fb-crease-light {
+  0% { opacity: 0.92; }
+  55% { opacity: 0.25; }
+  100% { opacity: 0; }
+}
+
+/* Dressed pages that place the feedback section on their own full-bleed band */
+.fb-band {
+  padding-top: 0;
+}
+.fb-band .sec-head {
+  max-width: var(--prose, 42rem);
+}
+.fb-band .fb-stage {
+  max-width: var(--prose, 42rem);
+}
+.fb-band .fb-sec {
+  margin-top: 0;
+}
+
+@media (max-width: 30rem) {
+  .fb-card .fb-send-wrap,
+  .fb-card .fb-send {
+    flex: 1 1 100%;
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fb-card,
+  .fb-receipt,
+  .fb-flap,
+  .fb-progress > span {
+    transition: opacity 150ms ease !important;
+    animation: none !important;
+    transform: none !important;
+  }
+  .fb-stage[data-state="sent"] .fb-card { display: none; }
+  .fb-stage[data-state="open"] .fb-receipt,
+  .fb-stage[data-state="unfolding"] .fb-receipt { display: none; }
+}
