@@ -12,11 +12,8 @@ for (const root of document.querySelectorAll('[data-fb]')) {
   const variant = root.querySelector('[data-fb-variant]');
   const modId = root.dataset.mod || 'mod';
   const cooldownMs = Math.max(5000, (Number(root.dataset.cooldown) || 8) * 1000);
-  const gateMs = 5000;
   const unfoldMs = 950;
   const storeKey = `woflo-fb:${modId}`;
-  const loadedAt = Date.now();
-  let interacted = false;
   let composing = false;
   let submitting = false;
   let memoryUntil = 0;
@@ -38,12 +35,7 @@ for (const root of document.querySelectorAll('[data-fb]')) {
     msg.style.height = 'auto';
     msg.style.height = `${Math.min(288, Math.max(88, msg.scrollHeight))}px`;
   };
-  const markInteraction = () => { interacted = true; };
-  for (const event of ['focusin', 'pointerdown', 'keydown', 'paste']) {
-    form.addEventListener(event, markInteraction);
-  }
   msg.addEventListener('input', () => {
-    markInteraction();
     msg.setCustomValidity('');
     fit();
   });
@@ -144,14 +136,7 @@ for (const root of document.querySelectorAll('[data-fb]')) {
       return;
     }
 
-    const dwellRemaining = gateMs - (Date.now() - loadedAt);
-    if (dwellRemaining > 0 && interacted) {
-      e.preventDefault();
-      waitToSend(dwellRemaining);
-      return;
-    }
-
-    if ((trap && trap.value.trim()) || (honey && honey.value.trim()) || dwellRemaining > 0 || detectInstructionOverrideV3(message).matched) {
+    if ((trap && trap.value.trim()) || (honey && honey.value.trim()) || detectInstructionOverrideV3(message).matched) {
       e.preventDefault();
       fold();
       return;

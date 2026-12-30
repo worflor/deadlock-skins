@@ -1,13 +1,19 @@
 """Anonymous per-mod feedback card: one quiet note per released mod, sent through FormSubmit.
 
-Matches the commissions form endpoint and dual-honeypot pattern (theme/commissions.html). No name, email or account is
-collected, and nothing is posted publicly. Every visual accent derives from the page's own CSS variables so dressed
-pages (and their variant pickers) carry their palette into the card automatically.
+Uses the commissions form endpoint (theme/commissions.html) and FormSubmit's native honeypot.
+No name, email or account is collected, and nothing is posted publicly. The card uses the page's CSS variables,
+so dressed pages and their variant pickers carry their palettes into it.
 """
 import html
 
 ACTION = "https://formsubmit.co/841f620dfbfbfdae899508762dca523e"
 COOLDOWN_SECONDS = 8
+TRAP_ATTRS = (
+    'type="text" tabindex="-1" autocomplete="off" inputmode="none" '
+    'data-1p-ignore data-op-ignore data-lpignore="true" data-bwignore="true" '
+    'data-form-type="other" data-dashlane-disabled-on-field="true" '
+    'data-protonpass-ignore="true" class="keeper-ignore"'
+)
 
 
 def section(mod, base_url, action=ACTION):
@@ -43,10 +49,10 @@ def section(mod, base_url, action=ACTION):
         f'        <input type="hidden" name="mod_version" value="{E(release["version"])}">\n'
         f'        <input type="hidden" name="built_for" value="{E(str(release["built_for"]))}">\n'
         f'        <input type="hidden" name="page_url" value="{E(page_url)}">{variant_input}\n'
-        f'        <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off" aria-hidden="true">\n'
-        f'        <div class="trap" aria-hidden="true">\n'
-        f'          <label>Company website <input type="text" name="company_website" id="fb-trap-{E(mid)}" tabindex="-1" autocomplete="off" data-fb-trap></label>\n'
-        f'        </div>\n'
+        '        <div hidden inert aria-hidden="true">\n'
+        f'          <input name="_honey" {TRAP_ATTRS}>\n'
+        f'          <input name="slot_9k2" {TRAP_ATTRS} data-fb-trap>\n'
+        '        </div>\n'
         f'        <div class="fb-head">\n'
         f'          <h3 class="fb-title">Thoughts?</h3>\n'
         f'          <p class="fb-sub">Praise, criticism, suggestions, or something else entirely.</p>\n'

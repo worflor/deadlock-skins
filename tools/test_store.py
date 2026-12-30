@@ -1488,7 +1488,13 @@ class FeedbackTests(unittest.TestCase):
         self.assertIn('name="built_for" value="6965"', html_out)
         self.assertIn('name="_next" value="https://woflo.dev/deadlock-skins/demo-skin/?feedback=sent#thoughts"', html_out)
         self.assertIn('name="_honey"', html_out)
-        self.assertIn('name="company_website"', html_out)
+        self.assertIn('name="slot_9k2"', html_out)
+        self.assertNotIn('name="company_website"', html_out)
+        traps = html_out.split('<div hidden inert aria-hidden="true">', 1)[1].split('</div>', 1)[0]
+        for name in ("_honey", "slot_9k2"):
+            attrs = traps.split(f'<input name="{name}"', 1)[1].split(">", 1)[0]
+            for hint in ('autocomplete="off"', 'data-1p-ignore', 'data-bwignore="true"', 'data-lpignore="true"'):
+                self.assertIn(hint, attrs)
         self.assertIn('name="message"', html_out)
         self.assertNotIn('name="name"', html_out)
         self.assertNotIn('name="email"', html_out)
