@@ -6,14 +6,26 @@ This directory holds the Cloudflare Workers configuration that serves release zi
 ## Layout
 
 - `files/` — `deadlock-skins-files` Worker bound to R2 bucket `deadlock-skins` on route
-  `woflo.dev/deadlock-skins/files/*`.
-  - `src/index.mjs` — zero-dependency handler supporting `GET`, `HEAD`, RFC 9110 `Range` (`206` / `416`),
-    explicit `If-Range` handling via `head()` (R2 ignores `Range` when `If-Range` is sent), `If-None-Match` (`304`),
-    and immutable caching. Unknown paths return `404` before calling R2.
+  `woflo.dev/deadlock-skins/files/*` (`workers_dev: false` so downloads go exclusively through `woflo.dev`,
+  with Workers Observability enabled).
+  - `src/index.mjs` — zero-dependency handler supporting:
+    - `http://` → `https://` `301` redirect (matches `.dev` HSTS-preloaded policy)
+    - `GET` and `HEAD` only (`405` otherwise)
+    - strict allowlist + traversal check (`404` before calling R2)
+    - single R2 read on plain `Range` resumes (using verified manifest size, with live-size fallback)
+    - RFC 9110 `Range` (`206` / `416`), explicit `If-Range` via `head()` (R2 ignores `Range` when `If-Range` is sent),
+      and `If-None-Match` (`304`)
+    - immutable `Cache-Control` and clean `503 Retry-After: 1` on unexpected R2 errors
   - `src/allowed-files.json` — public filename allowlist generated from `skins/*/manifest.json` by
     `python tools/sync_r2.py --write-allowlist` and enforced by `tools/test_sync_r2.py`.
   - `test/worker.test.mjs` — `node --test cloudflare/files/test/worker.test.mjs`.
-  - `wrangler.jsonc` — Worker name, route, and R2 binding.
+  - `wrangler.jsonc` — Worker name, route, observability, and R2 binding.
+
+## Why `caches.default` is intentionally omitted
+
+Cloudflare Workers isolates have a 128 MB memory limit, `caches.default.put()` rejects `206 Partial Content`, and
+`response.clone()` buffers large responses (the largest zips are ~79 MB). Streaming straight from R2 stays comfortably
+within the 10M/month free Class B reads allowance (~333k downloads/day) at $0 egress with zero OOM risk.
 
 ## Keeping R2 and the allowlist in sync
 

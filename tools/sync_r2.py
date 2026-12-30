@@ -41,6 +41,8 @@ def manifest_allowlist(root=ROOT):
             for p in store.parts(r):
                 a = p["asset"]
                 name = a["name"]
+                if any(c in name for c in ('"', "\\", "/", "\r", "\n", "\0")) or not name.endswith(".zip"):
+                    raise ValueError(f"unsafe release zip filename: {name!r}")
                 entry = {"key": f"files/{name}", "size": a["size"], "sha256": a["sha256"]}
                 if name in allowed and allowed[name] != entry:
                     raise ValueError(f"conflicting manifest entries for {name}")

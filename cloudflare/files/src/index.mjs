@@ -79,8 +79,8 @@ function ifRangeMatches(header, meta) {
 /**
  * Parse a single RFC 9110 byte range.
  * Returns:
- *   { kind: "none" }               - ignore Range header (invalid syntax or multi-range)
- *   { kind: "unsatisfiable" }      - return 416
+ *   { kind: "none" }                  - ignore Range header (invalid syntax or multi-range)
+ *   { kind: "unsatisfiable" }         - return 416
  *   { kind: "range", offset, length }
  */
 function parseByteRange(header, size) {
@@ -127,11 +127,35 @@ function baseHeaders(name, meta) {
   return headers;
 }
 
-function notFound() {
-  return new Response("Not Found\n", {
+function notFound(isHead) {
+  return new Response(isHead ? null : "Not Found\n", {
     status: 404,
     headers: {
       "Content-Type": "text/plain; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
+}
+
+function methodNotAllowed() {
+  return new Response("Method Not Allowed\n", {
+    status: 405,
+    headers: {
+      Allow: "GET, HEAD",
+      "Content-Type": "text/plain; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
+}
+
+function serviceUnavailable(isHead) {
+  return new Response(isHead ? null : "Service Unavailable\n", {
+    status: 503,
+    headers: {
+      "Content-Type": "text/plain; charset=utf-8",
+      "Retry-After": "1",
       "Cache-Control": "no-store",
       "X-Content-Type-Options": "nosniff",
     },
@@ -172,71 +196,136 @@ function partialResponse(name, obj, offset, length) {
   return new Response(obj.body, { status: 206, headers });
 }
 
+async function cancelBody(obj) {
+  try {
+    await obj?.body?.cancel?.();
+  } catch {
+    // Best-effort cleanup before retrying against the live size.
+  }
+}
+
 export function createHandler(allowedFiles) {
   return {
     async fetch(request, env) {
       if (request.method !== "GET" && request.method !== "HEAD") {
-        return new Response("Method Not Allowed\n", {
-          status: 405,
+        return methodNotAllowed();
+      }
+      const isHead = request.method === "HEAD";
+
+      const url = new URL(request.url);
+      if (url.protocol === "http:") {
+        url.protocol = "https:";
+        return new Response(null, {
+          status: 301,
           headers: {
-            Allow: "GET, HEAD",
-            "Content-Type": "text/plain; charset=utf-8",
+            Location: `https://${url.host}${url.pathname}`,
+            "Cache-Control": CACHE_CONTROL,
             "X-Content-Type-Options": "nosniff",
           },
         });
       }
 
-      const url = new URL(request.url);
       const name = parseFileName(url.pathname);
       if (!name || !Object.hasOwn(allowedFiles, name)) {
-        return notFound();
+        return notFound(isHead);
       }
 
       const entry = allowedFiles[name];
       const key = entry.key;
       const ifNoneMatch = request.headers.get("If-None-Match");
 
-      if (request.method === "HEAD") {
-        const meta = await env.FILES_BUCKET.head(key);
-        if (!meta) return notFound();
-        if (ifNoneMatchMatches(ifNoneMatch, meta.httpEtag)) return notModified(name, meta);
-        const headers = baseHeaders(name, meta);
-        headers.set("Content-Length", String(meta.size));
-        return new Response(null, { status: 200, headers });
-      }
-
-      const rangeHeader = request.headers.get("Range");
-      const ifRangeHeader = request.headers.get("If-Range");
-
-      // Conditional or ranged GET: inspect metadata first so If-Range (which R2's
-      // native range option ignores) and If-None-Match follow RFC 9110 exactly.
-      if (ifNoneMatch || rangeHeader) {
-        const meta = await env.FILES_BUCKET.head(key);
-        if (!meta) return notFound();
-
-        if (ifNoneMatchMatches(ifNoneMatch, meta.httpEtag)) {
-          return notModified(name, meta);
+      try {
+        if (isHead) {
+          const meta = await env.FILES_BUCKET.head(key);
+          if (!meta) return notFound(true);
+          if (ifNoneMatchMatches(ifNoneMatch, meta.httpEtag)) return notModified(name, meta);
+          const headers = baseHeaders(name, meta);
+          headers.set("Content-Length", String(meta.size));
+          return new Response(null, { status: 200, headers });
         }
 
-        const allowRange = !ifRangeHeader || ifRangeMatches(ifRangeHeader, meta);
-        if (allowRange && rangeHeader) {
-          const parsed = parseByteRange(rangeHeader, meta.size);
-          if (parsed.kind === "unsatisfiable") {
-            return rangeNotSatisfiable(meta.size);
-          }
-          if (parsed.kind === "range") {
+        const rangeHeader = request.headers.get("Range");
+        const ifRangeHeader = request.headers.get("If-Range");
+
+        // Fast path for plain Range requests (used by DMM on resume): parse against the
+        // manifest-verified size so normal resumes take 1 R2 read instead of head() + get().
+        if (rangeHeader && !ifNoneMatch && !ifRangeHeader) {
+          const fast = parseByteRange(rangeHeader, entry.size);
+          if (fast.kind === "range") {
             const obj = await env.FILES_BUCKET.get(key, {
-              range: { offset: parsed.offset, length: parsed.length },
+              range: { offset: fast.offset, length: fast.length },
             });
-            if (!obj || !obj.body) return notFound();
-            return partialResponse(name, obj, parsed.offset, parsed.length);
+            if (!obj || !obj.body) return notFound(false);
+            if (obj.size === entry.size) {
+              return partialResponse(name, obj, fast.offset, fast.length);
+            }
+            // Defensive fallback if the bucket object size ever diverged from the manifest.
+            await cancelBody(obj);
+            const liveRange = parseByteRange(rangeHeader, obj.size);
+            if (liveRange.kind === "unsatisfiable") {
+              return rangeNotSatisfiable(obj.size);
+            }
+            if (liveRange.kind === "range") {
+              const retry = await env.FILES_BUCKET.get(key, {
+                range: { offset: liveRange.offset, length: liveRange.length },
+              });
+              if (!retry || !retry.body) return notFound(false);
+              return partialResponse(name, retry, liveRange.offset, liveRange.length);
+            }
+            const full = await env.FILES_BUCKET.get(key);
+            if (!full || !full.body) return notFound(false);
+            return fullResponse(name, full);
+          }
+          if (fast.kind === "unsatisfiable") {
+            const meta = await env.FILES_BUCKET.head(key);
+            if (!meta) return notFound(false);
+            const liveRange = parseByteRange(rangeHeader, meta.size);
+            if (liveRange.kind === "unsatisfiable") {
+              return rangeNotSatisfiable(meta.size);
+            }
+            if (liveRange.kind === "range") {
+              const obj = await env.FILES_BUCKET.get(key, {
+                range: { offset: liveRange.offset, length: liveRange.length },
+              });
+              if (!obj || !obj.body) return notFound(false);
+              return partialResponse(name, obj, liveRange.offset, liveRange.length);
+            }
           }
         }
-      }
 
-      const obj = await env.FILES_BUCKET.get(key);
-      if (!obj || !obj.body) return notFound();
-      return fullResponse(name, obj);
+        // Conditional GET (If-None-Match / If-Range): inspect live metadata first so
+        // If-Range (which R2's native range option ignores) and If-None-Match follow RFC 9110.
+        if (ifNoneMatch || (rangeHeader && ifRangeHeader)) {
+          const meta = await env.FILES_BUCKET.head(key);
+          if (!meta) return notFound(false);
+
+          if (ifNoneMatchMatches(ifNoneMatch, meta.httpEtag)) {
+            return notModified(name, meta);
+          }
+
+          const allowRange = !ifRangeHeader || ifRangeMatches(ifRangeHeader, meta);
+          if (allowRange && rangeHeader) {
+            const parsed = parseByteRange(rangeHeader, meta.size);
+            if (parsed.kind === "unsatisfiable") {
+              return rangeNotSatisfiable(meta.size);
+            }
+            if (parsed.kind === "range") {
+              const obj = await env.FILES_BUCKET.get(key, {
+                range: { offset: parsed.offset, length: parsed.length },
+              });
+              if (!obj || !obj.body) return notFound(false);
+              return partialResponse(name, obj, parsed.offset, parsed.length);
+            }
+          }
+        }
+
+        const obj = await env.FILES_BUCKET.get(key);
+        if (!obj || !obj.body) return notFound(false);
+        return fullResponse(name, obj);
+      } catch (err) {
+        console.error("r2_error", { key, method: request.method, message: String(err?.message ?? err) });
+        return serviceUnavailable(isHead);
+      }
     },
   };
 }

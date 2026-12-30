@@ -7,20 +7,23 @@ const UPLOADED = new Date("2026-12-30T12:00:00.000Z");
 const ETAG = '"etag-sample-123"';
 const ALLOWED = {
   "SampleMod_1.0.0.zip": { key: "files/SampleMod_1.0.0.zip", size: SAMPLE.byteLength, sha256: "deadbeef" },
+  "Space Mod_1.0.0.zip": { key: "files/Space Mod_1.0.0.zip", size: SAMPLE.byteLength, sha256: "deadbeef" },
 };
 
-function makeBucket(objects) {
+function makeBucket(objects, onCall) {
   const calls = [];
   return {
     calls,
     async head(key) {
       calls.push({ op: "head", key });
+      if (onCall) onCall("head", key);
       const rec = objects[key];
       if (!rec) return null;
       return { size: rec.bytes.byteLength, httpEtag: rec.etag, uploaded: rec.uploaded };
     },
     async get(key, options) {
       calls.push({ op: "get", key, options });
+      if (onCall) onCall("get", key, options);
       const rec = objects[key];
       if (!rec) return null;
       let slice = rec.bytes;
@@ -43,17 +46,24 @@ function makeBucket(objects) {
   };
 }
 
-function makeEnv(objects = { "files/SampleMod_1.0.0.zip": { bytes: SAMPLE, etag: ETAG, uploaded: UPLOADED } }) {
-  const bucket = makeBucket(objects);
+function makeEnv(objects = { "files/SampleMod_1.0.0.zip": { bytes: SAMPLE, etag: ETAG, uploaded: UPLOADED } }, onCall) {
+  const bucket = makeBucket(objects, onCall);
   return { env: { FILES_BUCKET: bucket }, bucket };
 }
 
 const handler = createHandler(ALLOWED);
 
-async function call(path, init = {}, envObj = makeEnv()) {
-  const res = await handler.fetch(new Request(`https://example.workers.dev${path}`, init), envObj.env);
+async function call(path, init = {}, envObj = makeEnv(), scheme = "https") {
+  const res = await handler.fetch(new Request(`${scheme}://woflo.dev${path}`, init), envObj.env);
   return { res, bucket: envObj.bucket };
 }
+
+test("redirects http requests to https without calling R2", async () => {
+  const { res, bucket } = await call("/deadlock-skins/files/SampleMod_1.0.0.zip?ignored=1", {}, makeEnv(), "http");
+  assert.equal(res.status, 301);
+  assert.equal(res.headers.get("Location"), "https://woflo.dev/deadlock-skins/files/SampleMod_1.0.0.zip");
+  assert.equal(bucket.calls.length, 0);
+});
 
 test("rejects non-GET/HEAD methods without calling R2", async () => {
   const { res, bucket } = await call("/deadlock-skins/files/SampleMod_1.0.0.zip", { method: "POST" });
@@ -78,6 +88,16 @@ test("rejects unknown, traversal, encoded slash, and non-zip paths without calli
     assert.equal(res.status, 404, path);
     assert.equal(bucket.calls.length, 0, `${path} should not hit R2`);
   }
+  const head404 = await call("/deadlock-skins/files/Unknown_1.0.0.zip", { method: "HEAD" });
+  assert.equal(head404.res.status, 404);
+  assert.equal((await head404.res.arrayBuffer()).byteLength, 0);
+});
+
+test("supports URL-encoded allowlisted filenames", async () => {
+  const envObj = makeEnv({ "files/Space Mod_1.0.0.zip": { bytes: SAMPLE, etag: ETAG, uploaded: UPLOADED } });
+  const { res } = await call("/deadlock-skins/files/Space%20Mod_1.0.0.zip", {}, envObj);
+  assert.equal(res.status, 200);
+  assert.equal(await res.text(), "0123456789abcdef");
 });
 
 test("returns 404 when allowlisted key is missing from R2", async () => {
@@ -114,22 +134,25 @@ test("serves HEAD without body and supports If-None-Match 304", async () => {
   }
 });
 
-test("handles RFC 9110 Range cases including clamping, invalid, multi-range, and 416", async () => {
+test("handles RFC 9110 Range cases with a single R2 read on satisfiable plain ranges", async () => {
   const r1 = await call("/deadlock-skins/files/SampleMod_1.0.0.zip", { headers: { Range: "bytes=2-5" } });
   assert.equal(r1.res.status, 206);
   assert.equal(r1.res.headers.get("Content-Range"), "bytes 2-5/16");
   assert.equal(r1.res.headers.get("Content-Length"), "4");
   assert.equal(await r1.res.text(), "2345");
+  assert.deepEqual(r1.bucket.calls.map((c) => c.op), ["get"]);
 
   const r2 = await call("/deadlock-skins/files/SampleMod_1.0.0.zip", { headers: { Range: "bytes=10-" } });
   assert.equal(r2.res.status, 206);
   assert.equal(r2.res.headers.get("Content-Range"), "bytes 10-15/16");
   assert.equal(await r2.res.text(), "abcdef");
+  assert.deepEqual(r2.bucket.calls.map((c) => c.op), ["get"]);
 
   const r3 = await call("/deadlock-skins/files/SampleMod_1.0.0.zip", { headers: { Range: "bytes=-4" } });
   assert.equal(r3.res.status, 206);
   assert.equal(r3.res.headers.get("Content-Range"), "bytes 12-15/16");
   assert.equal(await r3.res.text(), "cdef");
+  assert.deepEqual(r3.bucket.calls.map((c) => c.op), ["get"]);
 
   const r4 = await call("/deadlock-skins/files/SampleMod_1.0.0.zip", { headers: { Range: "bytes=12-999" } });
   assert.equal(r4.res.status, 206);
@@ -153,6 +176,20 @@ test("handles RFC 9110 Range cases including clamping, invalid, multi-range, and
   }
 });
 
+test("falls back cleanly to live R2 size when manifest size differs", async () => {
+  const shorter = new TextEncoder().encode("0123456789");
+  const envObj = makeEnv({ "files/SampleMod_1.0.0.zip": { bytes: shorter, etag: ETAG, uploaded: UPLOADED } });
+  const ok = await call("/deadlock-skins/files/SampleMod_1.0.0.zip", { headers: { Range: "bytes=6-15" } }, envObj);
+  assert.equal(ok.res.status, 206);
+  assert.equal(ok.res.headers.get("Content-Range"), "bytes 6-9/10");
+  assert.equal(await ok.res.text(), "6789");
+
+  const envObj2 = makeEnv({ "files/SampleMod_1.0.0.zip": { bytes: shorter, etag: ETAG, uploaded: UPLOADED } });
+  const oob = await call("/deadlock-skins/files/SampleMod_1.0.0.zip", { headers: { Range: "bytes=12-15" } }, envObj2);
+  assert.equal(oob.res.status, 416);
+  assert.equal(oob.res.headers.get("Content-Range"), "bytes */10");
+});
+
 test("handles If-Range explicitly for strong ETag, weak ETag, mismatch, and HTTP-date", async () => {
   const matchStrong = await call("/deadlock-skins/files/SampleMod_1.0.0.zip", {
     headers: { Range: "bytes=4-7", "If-Range": ETAG },
@@ -173,5 +210,21 @@ test("handles If-Range explicitly for strong ETag, weak ETag, mismatch, and HTTP
     assert.equal(r.res.status, 200, miss);
     assert.equal(r.res.headers.get("Content-Length"), "16");
     assert.equal(await r.res.text(), "0123456789abcdef");
+  }
+});
+
+test("returns clean 503 with Retry-After when R2 throws", async () => {
+  const origError = console.error;
+  console.error = () => {};
+  try {
+    const envObj = makeEnv({}, () => {
+      throw new Error("boom-secret-detail");
+    });
+    const { res } = await call("/deadlock-skins/files/SampleMod_1.0.0.zip", {}, envObj);
+    assert.equal(res.status, 503);
+    assert.equal(res.headers.get("Retry-After"), "1");
+    assert.doesNotMatch(await res.text(), /boom-secret-detail/);
+  } finally {
+    console.error = origError;
   }
 });
