@@ -155,7 +155,7 @@
       },
       "served": "https://woflo.dev/deadlock-skins/files/IHateYou_1.0.0_Ivory.zip",
       "valve_check": {
-        "baseline_build": 6965,
+        "baseline_build": 6968,
         "files": 589,
         "listing_sha256": "35bceb89d48a2b41a13da481b58d681edaba6e5e53ca115ca8c27d2def40264d",
         "identical": 0
@@ -172,7 +172,7 @@
           },
           "served": "https://woflo.dev/deadlock-skins/files/IHateYou_1.0.0_Crimson.zip",
           "valve_check": {
-            "baseline_build": 6965,
+            "baseline_build": 6968,
             "files": 590,
             "listing_sha256": "ac49ea114106487970575fc52a8ed6707859d9ba4996294a29df44ce17e59a5d",
             "identical": 0
@@ -189,7 +189,7 @@
           },
           "served": "https://woflo.dev/deadlock-skins/files/IHateYou_1.0.0_Blush.zip",
           "valve_check": {
-            "baseline_build": 6965,
+            "baseline_build": 6968,
             "files": 589,
             "listing_sha256": "0dc82cb942750fb8d2f1da5a6e6da8bec5806fc10ef73e8d74b3cae4f09e3a31",
             "identical": 0
@@ -206,7 +206,7 @@
           },
           "served": "https://woflo.dev/deadlock-skins/files/IHateYou_1.0.0_Silver.zip",
           "valve_check": {
-            "baseline_build": 6965,
+            "baseline_build": 6968,
             "files": 589,
             "listing_sha256": "5a56f92ff59b753d16193eb1ecc9fb6aced7d2335e64f026fff2e8ae95bc31a0",
             "identical": 0
@@ -214,7 +214,8 @@
         }
       ],
       "proven_on": [
-        6965
+        6965,
+        6968
       ],
       "pending_on": []
     }
@@ -263,6 +264,50 @@
       "sha256": "295cfc4da6acb92b1b2689227c95ee8c375152f7190165d5ef85a28a71f71762",
       "evidence_sha256": "94f55cca59d33e6137f719a0af2aa271c2b81bd4eec48f5b5cf399104eee6e96",
       "resources": "e211c515f0e952d653263e18e88439fa37831c07cb893db1e7bcb854802a77df"
+    },
+    {
+      "build": 6968,
+      "date": "2027-01-01",
+      "proof": "2023d0c4a25b8219",
+      "owner": "geist_i_hate_you",
+      "file": "pak11_dir.vpk",
+      "crc32": "916d6f75",
+      "sha256": "295cfc4da6acb92b1b2689227c95ee8c375152f7190165d5ef85a28a71f71762",
+      "evidence_sha256": "1f95065e9f306d55f9d50f8ec8de0cc1afbd4088b8f96dc52d3b70cbbd951b1a",
+      "resources": "e211c515f0e952d653263e18e88439fa37831c07cb893db1e7bcb854802a77df"
+    },
+    {
+      "build": 6968,
+      "date": "2027-01-01",
+      "proof": "349722849578b742",
+      "owner": "geist_i_hate_you",
+      "file": "pak11_dir.vpk",
+      "crc32": "40e781eb",
+      "sha256": "be56dda29b9b8eb57bd77cffa95e36baefcbe8f1e460919951c61a86cd731b22",
+      "evidence_sha256": "06faf779d52716b6e59a104a2dd10977567767c8f8a8df2baf8d98603d0d867a",
+      "resources": "46ed759ca1d45c0824d1bb0aaabd87232c8e18e9d8314e2bbcf9db051849ca20"
+    },
+    {
+      "build": 6968,
+      "date": "2027-01-01",
+      "proof": "adcbbbb0072c30cb",
+      "owner": "geist_i_hate_you",
+      "file": "pak11_dir.vpk",
+      "crc32": "f1dd3cfd",
+      "sha256": "0495b4d61e9a98bb0e70d2cf94422bbf1cd17552a0b20d3a4152a4f039e2a8bb",
+      "evidence_sha256": "8528500a75f9bba1acc21883da3400ea17206e1fa3ee47fe457002c1adf08be0",
+      "resources": "fb07bd8c4a360f95d2a3c714ad03461e50e83885ddd6873ab3847816d3a8775f"
+    },
+    {
+      "build": 6968,
+      "date": "2027-01-01",
+      "proof": "d82db5c2890fbf9c",
+      "owner": "geist_i_hate_you",
+      "file": "pak11_dir.vpk",
+      "crc32": "3296d898",
+      "sha256": "55850422ea41de44dd0b2d1571fdc6a53528ccc128f9ad537363980f9ed8435b",
+      "evidence_sha256": "369450564a2c54bc439df29c00c363b48ef203995bff80ee1589447986eeaade",
+      "resources": "cd2e83d1bc057931d2fbdc0304eff4b4a046470fd4dd41f684941e96264e2e90"
     }
   ]
 }

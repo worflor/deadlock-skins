@@ -510,13 +510,14 @@
       },
       "served": "https://woflo.dev/deadlock-skins/files/LashGreySweatpants_1.0.7.zip",
       "valve_check": {
-        "baseline_build": 6965,
+        "baseline_build": 6968,
         "files": 157,
         "listing_sha256": "ed7f508aa8ec9ccf0b1929febe00bb5e2eed9d04dbfdf650b2e824de8b2e37ea",
         "identical": 0
       },
       "proven_on": [
-        6965
+        6965,
+        6968
       ],
       "pending_on": []
     }
@@ -660,6 +661,17 @@
       "crc32": "dec1c469",
       "sha256": "6b3347c70b50d2dd9a02df08509d05befb52d240b34cafa600a4016a99ab1e4e",
       "evidence_sha256": "0a883a1d12dd5b862d4feaa496d02beab011738b74074c91d065145a22632b5b",
+      "resources": "5ac50c31b3057384f2bc779e3747a3a79e20053890f91b18c1610a10f315b0ac"
+    },
+    {
+      "build": 6968,
+      "date": "2027-01-01",
+      "proof": "b541180685b3ae29",
+      "owner": "lash_grey_sweatpants",
+      "file": "pak10_dir.vpk",
+      "crc32": "dec1c469",
+      "sha256": "6b3347c70b50d2dd9a02df08509d05befb52d240b34cafa600a4016a99ab1e4e",
+      "evidence_sha256": "f57a333f6ba10b1ee0c679251795bbca518ed9fd0ebfca5511c0db445d4c310a",
       "resources": "5ac50c31b3057384f2bc779e3747a3a79e20053890f91b18c1610a10f315b0ac"
     }
   ]

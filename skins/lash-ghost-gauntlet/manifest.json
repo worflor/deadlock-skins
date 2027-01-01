@@ -228,13 +228,14 @@
       },
       "served": "https://woflo.dev/deadlock-skins/files/LashGhostGauntlet_1.0.3.zip",
       "valve_check": {
-        "baseline_build": 6965,
+        "baseline_build": 6968,
         "files": 7,
         "listing_sha256": "c16354b5104d93a02d8fcfcb900ac876d9f1a167034b25689c401455dbec8c5f",
         "identical": 0
       },
       "proven_on": [
-        6965
+        6965,
+        6968
       ],
       "pending_on": []
     }
@@ -336,6 +337,17 @@
       "sha256": "03d1b43e9609ff722888d4fecb16fcb5973d83b5860791f3f464a91ae29253a5",
       "evidence_sha256": "ed597ec9517c15fbb4415f5d91580ede558fc86c2f1150f58ed3f5d599afad5a",
       "resources": "e54d706973c92905e20ff09dc7052d07e83115f572416638c891882c43cd051f"
+    },
+    {
+      "build": 6968,
+      "date": "2027-01-01",
+      "proof": "c16089578aa8f90c",
+      "owner": "lash_ghost_gauntlet",
+      "file": "pak21_dir.vpk",
+      "crc32": "da03e391",
+      "sha256": "35650eaabb78c23780ee56974d0d8bc39fdc2e9931e7cb5a980bf12409d73666",
+      "evidence_sha256": "086338cd6abcf22bdf2a411926ae4bfb662873373052b05033ea893245b58538",
+      "resources": "4785a5b19241fecd659e2b15549567e09236603cfcd859076884574decf95075"
     }
   ]
 }
