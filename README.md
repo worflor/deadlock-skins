@@ -6,6 +6,7 @@ How many times the store has been added in Deadlock Mod Manager. It keeps itself
 
 | Day | Total | New | Place | Out that day |
 |---|---:|---:|---|---|
+| 1 Jan 2027 | 133 | +0 | #1 of 23 |  |
 | 31 Dec 2026 | 133 | +1 | #1 of 23 |  |
 | 30 Dec 2026 | 132 | +3 | #1 of 23 |  |
 | 29 Dec 2026 | 129 | +8 | #1 of 19 | I Hate You. 1.0.0 |
