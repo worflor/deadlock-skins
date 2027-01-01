@@ -288,6 +288,7 @@
   color: color-mix(in srgb, var(--fb-accent) 85%, var(--ink, #F5F5F5));
 }
 .fb-card .fb-status[hidden] { display: none; }
+.fb-card .fb-status[data-error] { color: color-mix(in srgb, #e06c60 85%, var(--ink, #F5F5F5)); }
 
 /* The folded receipt slip shown after sending */
 .fb-receipt {

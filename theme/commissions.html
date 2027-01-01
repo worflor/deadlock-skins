@@ -151,15 +151,60 @@
           <p>Or message me on Discord: <b>woflo</b></p>
         </div>
         <p class="com-done" id="commission-done" role="status" hidden>Got it. I'll reply by email soon.</p>
+        <p class="com-done com-error" id="commission-error" role="alert" hidden></p>
       </form>
     </div>
   </details>
   <p class="com-pro">Running a league, a tournament or a stream? I can make matching sets for whole teams. <a href="#projects">Talk to me about a project</a></p>
   <script>{
   const form = document.getElementById("commission-form"), done = document.getElementById("commission-done"),
-    trap = document.getElementById("company_website");
-  // The off-screen field only a bot fills in: it is told it worked, and nothing is sent.
-  form.addEventListener("submit", e => { if (trap.value.trim()) { e.preventDefault(); done.hidden = false; } });
+    errEl = document.getElementById("commission-error"), trap = document.getElementById("company_website"),
+    sendBtn = form.querySelector('button[type="submit"]'), defaultBtnText = (sendBtn && sendBtn.textContent || "").trim() || "Send the idea";
+  let submitting = false;
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    if (submitting) return;
+    done.hidden = true;
+    errEl.hidden = true;
+    errEl.textContent = "";
+    const honey = form.elements._honey;
+    // The off-screen field only a bot fills in: it is told it worked, and nothing is sent.
+    if ((trap && trap.value.trim()) || (honey && honey.value.trim())) { done.hidden = false; return; }
+    const data = new FormData(form);
+    data.delete("company_website");
+    data.delete("_next");
+    data.set("_honey", "");
+    const ajaxUrl = form.action.replace(/^(https:\/\/formsubmit\.co\/)(?!ajax\/)/, "$1ajax/");
+    submitting = true;
+    if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = "Sending…"; }
+    const controller = typeof AbortController === "function" ? new AbortController() : null;
+    const timeoutId = controller ? setTimeout(() => controller.abort(), 15000) : 0;
+    try {
+      const res = await fetch(ajaxUrl, {
+        method: "POST",
+        body: data,
+        headers: { Accept: "application/json" },
+        ...(controller ? { signal: controller.signal } : {}),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      let payload = null;
+      try { payload = await res.json(); } catch {}
+      if (!payload || (payload.success !== true && payload.success !== "true")) throw new Error("rejected");
+      form.reset();
+      mark();
+      done.hidden = false;
+    } catch {
+      const offline = typeof navigator !== "undefined" && navigator.onLine === false;
+      errEl.textContent = offline
+        ? "You appear to be offline, so this couldn't be sent. Reconnect and try again."
+        : "FormSubmit (our form delivery service) is currently down, so this couldn't be sent. Please try again later or message me on Discord: woflo.";
+      errEl.hidden = false;
+    } finally {
+      if (timeoutId) clearTimeout(timeoutId);
+      submitting = false;
+      if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = defaultBtnText; }
+    }
+  });
   // A project says so in the subject line. The button, and a shared link to #projects, open the form ready for one.
   const who = document.getElementById("commission-for"), tier = form.elements.tier, subject = form.elements._subject;
   const mark = () => { subject.value = (who.selectedIndex ? "Project" : "Commission") + " request from Deadlock skins"; };
