@@ -273,6 +273,7 @@ a.card-title:hover { text-decoration: none; text-shadow: var(--fringe); }
 .trap { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }
 .com-done { grid-column: 1 / -1; margin: 0; padding: 0.75rem 1rem; border-radius: var(--radius); background: var(--soft); }
 .com-done[hidden] { display: none; }
+.com-error { border-left: 2px solid #b8473a; }
 
 .why { margin: 1.75rem 0 0; padding-top: 1.25rem; border-top: 1px solid var(--line); }
 .why h3 { margin: 0 0 0.5rem; font-size: 1.1rem; }

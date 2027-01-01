@@ -1,4 +1,17 @@
 // Feedback submission, cooldown and receipt. The detector is loaded in the same module.
+const FORMSUBMIT_DOWN_MSG =
+  "FormSubmit (our form delivery service) is currently down, so your note couldn't be sent. Please try again later.";
+const OFFLINE_MSG = "You appear to be offline, so your note couldn't be sent. Reconnect and try again.";
+const SUBMIT_TIMEOUT_MS = 15000;
+
+function toAjaxEndpoint(action) {
+  return String(action || '').replace(/^(https:\/\/formsubmit\.co\/)(?!ajax\/)/, '$1ajax/');
+}
+
+function isFormSubmitOk(payload) {
+  return Boolean(payload && (payload.success === true || payload.success === 'true'));
+}
+
 for (const root of document.querySelectorAll('[data-fb]')) {
   const disclosure = root.closest('[data-fb-disclosure]');
   const split = disclosure.querySelector('[data-fb-split]');
@@ -26,6 +39,7 @@ for (const root of document.querySelectorAll('[data-fb]')) {
   const honey = form.elements._honey;
   const msg = form.elements.message;
   const btn = form.querySelector('.fb-send');
+  const defaultBtnText = (btn.textContent || '').trim() || 'Send';
   const status = root.querySelector('[data-fb-status]');
   const receipt = root.querySelector('[data-fb-receipt]');
   const leftEl = root.querySelector('[data-fb-left]');
@@ -71,9 +85,10 @@ for (const root of document.querySelectorAll('[data-fb]')) {
     else btn.click();
   });
 
-  const setStatus = text => {
+  const setStatus = (text, isError = false) => {
     status.textContent = text;
     status.hidden = !text;
+    status.toggleAttribute('data-error', Boolean(text && isError));
   };
 
   const waitToSend = ms => {
@@ -94,6 +109,7 @@ for (const root of document.querySelectorAll('[data-fb]')) {
       clearTimeout(waitTimer);
       setStatus('');
       btn.disabled = false;
+      btn.textContent = defaultBtnText;
     }
   });
 
@@ -106,6 +122,7 @@ for (const root of document.querySelectorAll('[data-fb]')) {
     fit();
     setStatus('');
     btn.disabled = false;
+    btn.textContent = defaultBtnText;
     setTimeout(() => {
       if (root.dataset.state === 'unfolding') root.dataset.state = 'open';
     }, unfoldMs);
@@ -136,15 +153,12 @@ for (const root of document.querySelectorAll('[data-fb]')) {
     receiptTimer = setInterval(tick, 200);
   };
 
-  form.addEventListener('submit', e => {
-    if (submitting || composing || root.dataset.state === 'sent') {
-      e.preventDefault();
-      return;
-    }
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (submitting || composing || root.dataset.state === 'sent') return;
 
     const message = msg.value.trim();
     if (!message) {
-      e.preventDefault();
       msg.setCustomValidity('Write a quick note first.');
       msg.reportValidity();
       return;
@@ -152,26 +166,55 @@ for (const root of document.querySelectorAll('[data-fb]')) {
 
     const remaining = readUntil() - Date.now();
     if (remaining > 0) {
-      e.preventDefault();
       waitToSend(remaining);
       return;
     }
 
     if ((trap && trap.value.trim()) || (honey && honey.value.trim()) || detectInstructionOverrideV3(message).matched) {
-      e.preventDefault();
       fold();
       return;
     }
 
-    // Leave named fields enabled so they are included in the native POST.
     const picked = document.querySelector('.pick input[type="radio"]:checked');
     if (variant && picked) variant.value = picked.value;
+
+    const data = new FormData(form);
+    data.delete('slot_9k2');
+    data.delete('_next');
+    data.set('_honey', '');
+
     submitting = true;
     btn.disabled = true;
-    writeUntil(Date.now() + cooldownMs);
+    btn.textContent = 'Sending…';
+    setStatus('');
+
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    const timeoutId = controller ? setTimeout(() => controller.abort(), SUBMIT_TIMEOUT_MS) : 0;
+
+    try {
+      const res = await fetch(toAjaxEndpoint(form.action), {
+        method: 'POST',
+        body: data,
+        headers: { Accept: 'application/json' },
+        ...(controller ? { signal: controller.signal } : {}),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      let payload = null;
+      try { payload = await res.json(); } catch {}
+      if (!isFormSubmitOk(payload)) throw new Error('FormSubmit rejected submission');
+      fold();
+    } catch {
+      const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+      setStatus(offline ? OFFLINE_MSG : FORMSUBMIT_DOWN_MSG, true);
+      btn.disabled = false;
+      btn.textContent = defaultBtnText;
+    } finally {
+      if (timeoutId) clearTimeout(timeoutId);
+      submitting = false;
+    }
   });
 
-  // Returning from FormSubmit (?feedback=sent#thoughts) folds into the sent slip and starts the reopen timer.
+  // Backwards compatibility if a visitor returns via ?feedback=sent#thoughts.
   const params = new URLSearchParams(location.search);
   if (params.get('feedback') === 'sent') {
     params.delete('feedback');
