@@ -202,13 +202,14 @@
       },
       "served": "https://woflo.dev/deadlock-skins/files/XOXOWitch_1.0.2.zip",
       "valve_check": {
-        "baseline_build": 6965,
+        "baseline_build": 6968,
         "files": 137,
         "listing_sha256": "ecf9e29fa6dd4b5eb49c8e5c4265a81f44467dac52b6e1284c04ae57a523a6fa",
         "identical": 0
       },
       "proven_on": [
-        6965
+        6965,
+        6968
       ],
       "pending_on": []
     }
@@ -300,6 +301,17 @@
       "crc32": "776387a5",
       "sha256": "8f303be1b89469e2f808cb6158a3e4bcac81c955c3fe5d26c2cc57bcc4da4141",
       "evidence_sha256": "844ed4c5f40e9960640192277b559e96936a49f9440ff3b4097239bed0f912dc",
+      "resources": "94548f18833207e55805097d5da5c63248054289b915af96c0155a4b2519b272"
+    },
+    {
+      "build": 6968,
+      "date": "2027-01-01",
+      "proof": "c9332965cb516dbd",
+      "owner": "baba_coven_hotline",
+      "file": "pak09_dir.vpk",
+      "crc32": "776387a5",
+      "sha256": "8f303be1b89469e2f808cb6158a3e4bcac81c955c3fe5d26c2cc57bcc4da4141",
+      "evidence_sha256": "6f2e3e7d49eeeb1d868bb34e3d8788ca5a1daf30f5212e5996985a77e9ea63bb",
       "resources": "94548f18833207e55805097d5da5c63248054289b915af96c0155a4b2519b272"
     }
   ]

@@ -157,13 +157,14 @@
       },
       "served": "https://woflo.dev/deadlock-skins/files/OfficialLightStick_1.0.1.zip",
       "valve_check": {
-        "baseline_build": 6965,
+        "baseline_build": 6968,
         "files": 110,
         "listing_sha256": "525f1404473d3f8b320146cc5a875dd3bc6668f8916eeeaa880218a221b6e868",
         "identical": 0
       },
       "proven_on": [
-        6965
+        6965,
+        6968
       ],
       "pending_on": []
     }
@@ -209,6 +210,17 @@
       "crc32": "6a356307",
       "sha256": "334e226c7eeb9251500fdbffbb4e709774e5e84d421c31bfbaa8aef71959f343",
       "evidence_sha256": "febfaaf55aac4d37f56388a62860f128ec1068892fb4d8d33eab798937da81b5",
+      "resources": "f27d2ca2f0973320929b02194701a72b543a75226bb14463c823385f73fe9498"
+    },
+    {
+      "build": 6968,
+      "date": "2027-01-01",
+      "proof": "e12a2c152ecb04db",
+      "owner": "fazclair_light_stick",
+      "file": "pak17_dir.vpk",
+      "crc32": "6a356307",
+      "sha256": "334e226c7eeb9251500fdbffbb4e709774e5e84d421c31bfbaa8aef71959f343",
+      "evidence_sha256": "950acef4792d820d87bd2c947f50f5c68041bf89f71e6f8aff6e19ea705a61a3",
       "resources": "f27d2ca2f0973320929b02194701a72b543a75226bb14463c823385f73fe9498"
     }
   ]

@@ -394,13 +394,14 @@
       },
       "served": "https://woflo.dev/deadlock-skins/files/LoopsViscous_1.0.5.zip",
       "valve_check": {
-        "baseline_build": 6965,
+        "baseline_build": 6968,
         "files": 499,
         "listing_sha256": "c9141a266491a2dcbb4b5c085d5c2b717439eae63c1e9c2c3227624df5cb8f7d",
         "identical": 0
       },
       "proven_on": [
-        6965
+        6965,
+        6968
       ],
       "pending_on": []
     }
@@ -543,6 +544,17 @@
       "crc32": "f47d05ea",
       "sha256": "35b9cc2f2a4de33dd826a14103a176db4706c32cd4e840dd7624fd7bdf915bab",
       "evidence_sha256": "f491c43c1940ede1c654be49498f6a35d74bb17e4bd8f3cb10d4990a145f9d57",
+      "resources": "81a59c2d8aa7962ea75719b929c85caae42238c26a442f60029be4de773f24a7"
+    },
+    {
+      "build": 6968,
+      "date": "2027-01-01",
+      "proof": "964e33576f3f60ef",
+      "owner": "loops_viscous",
+      "file": "pak20_dir.vpk",
+      "crc32": "f47d05ea",
+      "sha256": "35b9cc2f2a4de33dd826a14103a176db4706c32cd4e840dd7624fd7bdf915bab",
+      "evidence_sha256": "9cc57a2373b6c7f5aff4529723a208ae2ae1828a0d14b3b960f3545f74fa68b8",
       "resources": "81a59c2d8aa7962ea75719b929c85caae42238c26a442f60029be4de773f24a7"
     }
   ]

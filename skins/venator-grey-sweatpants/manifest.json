@@ -247,13 +247,14 @@
       },
       "served": "https://woflo.dev/deadlock-skins/files/VenatorGreySweatpants_1.0.2.zip",
       "valve_check": {
-        "baseline_build": 6965,
+        "baseline_build": 6968,
         "files": 246,
         "listing_sha256": "c5b23537622cd26b9d769ed72ec38a1e52cf04e017e445b282eaab786f4a3ec1",
         "identical": 0
       },
       "proven_on": [
-        6965
+        6965,
+        6968
       ],
       "pending_on": []
     }
@@ -323,6 +324,17 @@
       "crc32": "f9095f07",
       "sha256": "87467ec251ea4e5fe2a71daa781228dec94e5be9066308acd18c4e796da3a2d3",
       "evidence_sha256": "f6720f4a96ec106ad244b5d96076a3ae1802106dced6cc17ee8f1238630305af",
+      "resources": "f5109ff8c892e8da0bd163118cdeef27636b47c813813c75494deba1364b3114"
+    },
+    {
+      "build": 6968,
+      "date": "2027-01-01",
+      "proof": "cbf50d02e53bc7ac",
+      "owner": "venator_grey_sweatpants",
+      "file": "pak16_dir.vpk",
+      "crc32": "f9095f07",
+      "sha256": "87467ec251ea4e5fe2a71daa781228dec94e5be9066308acd18c4e796da3a2d3",
+      "evidence_sha256": "56b13d03313c4a087dca6de3451245ad9b31db7bbaa10d86e5460deb7b67bf6b",
       "resources": "f5109ff8c892e8da0bd163118cdeef27636b47c813813c75494deba1364b3114"
     }
   ]

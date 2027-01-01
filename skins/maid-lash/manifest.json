@@ -537,13 +537,14 @@
       },
       "served": "https://woflo.dev/deadlock-skins/files/MaidLash_N7-Grand-Service_1.0.8.zip",
       "valve_check": {
-        "baseline_build": 6965,
+        "baseline_build": 6968,
         "files": 770,
         "listing_sha256": "8bb78594f36d5ba000c97d6daf237513a3dc03bde7c5ed110464cf20eaf5f2f6",
         "identical": 0
       },
       "proven_on": [
-        6965
+        6965,
+        6968
       ],
       "pending_on": []
     }
@@ -806,6 +807,17 @@
       "crc32": "d74f53cb",
       "sha256": "3add32583e9054c43eea276d6f2665f4820b6dc1e8c4060f89915d3c40e1353d",
       "evidence_sha256": "1f009711456d5231049c31f7357c7ed2c998428fe1a15a483856740e3dfe7b3d",
+      "resources": "5c854a0aada096b0dec7978ac705589a211d8d9b4fb620374c5c075f5635a209"
+    },
+    {
+      "build": 6968,
+      "date": "2027-01-01",
+      "proof": "cd35ba233ecad5f9",
+      "owner": "maid_lash",
+      "file": "pak10_dir.vpk",
+      "crc32": "d74f53cb",
+      "sha256": "3add32583e9054c43eea276d6f2665f4820b6dc1e8c4060f89915d3c40e1353d",
+      "evidence_sha256": "84b7acf07ac9d913757dd2c265c3027bbe07161e1af3de63c8a462a96599031c",
       "resources": "5c854a0aada096b0dec7978ac705589a211d8d9b4fb620374c5c075f5635a209"
     }
   ]
